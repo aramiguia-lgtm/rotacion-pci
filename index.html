@@ -464,8 +464,8 @@ function ctx(){
 const posts=S.posts.filter(postActive);
 const dd=S.days[date],full=new Set(((dd&&dd.rt)||[]).filter(e=>e.from<=0&&e.to>=dd.n-1).map(e=>e.pid));
 const P=S.people.filter(p=>here(p)&&!full.has(p.id));
-const ops=P.filter(p=>p.role!=='util'&&p.role!=='senior'&&p.role!=='utl'&&p.role!=='sup');
-const uts=P.filter(p=>p.role==='util').concat(P.filter(p=>p.role==='utl'),P.filter(p=>p.role==='senior'));
+const ops=P.filter(p=>(p.role!=='util'&&p.role!=='senior'&&p.role!=='utl'&&p.role!=='sup')||asOp(p));
+const uts=P.filter(p=>!asOp(p)).filter(p=>p.role==='util').concat(P.filter(p=>p.role==='utl'&&!asOp(p)),P.filter(p=>p.role==='senior'&&!asOp(p)));
 const need=Math.max(0,Math.min(uts.length,posts.length-ops.length));
 const E=ops.concat(uts.slice(0,need));
 return {posts,ids:E.map(p=>p.id)};
@@ -668,7 +668,11 @@ return S.people.find(p=>norm(p.name)===n)||S.people.find(p=>norm(p.name).indexOf
 function ensureBreaks(){if(!S.brk||!Array.isArray(S.brk.g)){S.brk=S.shift==='noche'?{bS:'21:00',bM:15,lS:'01:00',lM:30,g:[[],[],[]]}:{bS:'07:00',bM:15,lS:'12:00',lM:30,g:[[],[],[]]}}S.brkInit=1;S.brkOrd=2}
 const isUtil=p=>p&&(p.role==='util'||p.role==='senior'||p.role==='utl');
 /* Reemplazos entre iguales: un operario por un operario, un utility por un utility (ej. un utility de otro equipo). */
-const sameKind=(a,b)=>!!a&&!!b&&(isUtil(a)?isUtil(b):a.role==='op'&&b.role==='op');
+const sameKind=(a,b)=>!!a&&!!b&&(isUtil(a)?isUtil(b):a.role==='op'&&b.role==='op')
+/* Un Utility puede reemplazar a cualquiera: a otro Utility o a un operario. Un operario solo reemplaza a otro operario. */
+const canSub=(c,p)=>sameKind(p,c)||(isUtil(c)&&!!p&&p.role==='op')
+/* Utility que hoy viene por un operario que falta: ocupa el lugar del operario en la rotación. */
+const asOp=p=>isUtil(p)&&S.people.some(q=>q.sub===p.id&&q.role==='op'&&!q.extra&&!here(q));
 /* Supervisor: no rota ni sale en los turnos; en desayuno y almuerzo cubre UNA máquina solo si los utility no dan abasto. */
 const isSup=p=>!!p&&p.role==='sup';
 const uLine=p=>p&&(p.uline===1||p.uline===2)?p.uline:0;
@@ -712,7 +716,7 @@ const n=b.posts.length,busy=new Set();
 const UP=new Set();b.arr.slice(0,n).forEach((id,j)=>{const p=S.posts.find(x=>x.id===b.posts[j]);if(id&&p&&postUT(p))UP.add(id);if(id&&p&&!p.util&&(!postHeld(p)||postZC(p).length))busy.add(id)});
 const key=r.orig||r.id,cur=((d.cov&&d.cov[s.kind+s.turn])||{})[key]||'';
 const C=S.people.filter(p=>here(p)&&s.ids.indexOf(p.id)<0&&p.id!==r.id&&(isUtil(p)?!busy.has(p.id):!busy.has(p.id)));
-const UT=utIds(d,i),ops=C.filter(p=>!isUtil(p)&&!isSup(p)&&!UT.has(p.id)&&!UP.has(p.id)),uts=C.filter(p=>isUtil(p)||UT.has(p.id)||UP.has(p.id)),sps=C.filter(isSup);
+const UT=utIds(d,i),ops=C.filter(p=>(!isUtil(p)||asOp(p))&&!isSup(p)&&!UT.has(p.id)&&!UP.has(p.id)),uts=C.filter(p=>(isUtil(p)&&!asOp(p))||UT.has(p.id)||UP.has(p.id)),sps=C.filter(isSup);
 const lab=p=>{const j=b.arr.slice(0,n).indexOf(p.id);const q=j>=0?S.posts.find(x=>x.id===b.posts[j]):null;return esc(p.name)+(isUtil(p)?' (U)':UT.has(p.id)||UP.has(p.id)?' (cubriendo como Utility)':q?' · máq. '+esc(postLabel(q))+(postRT(q)?' (retrabajo)':postUT(q)?' (utility)':' (detenida)'):' · libre')};
 return `<select class="mv" aria-label="Quién cubre a ${esc(pname(key))}" onchange="setCov('${s.kind}',${s.turn},'${key}',this.value)"><option value="">${cur?'Volver a automático':'Quién cubre: automático'}</option>`+(ops.length?`<optgroup label="Operarios">`+ops.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(uts.length?`<optgroup label="Utility">`+uts.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(sps.length?`<optgroup label="Supervisor">`+sps.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)} (supervisor)</option>`).join('')+`</optgroup>`:'')+`</select>`;
 }
@@ -738,11 +742,11 @@ const qid=subs[id]||(p&&p.sub),q=qid&&S.people.find(x=>x.id===qid);
 return q&&here(q)?{id:q.id,orig:id}:{id,orig:null,abs:true};
 });
 const effIds=eff.map(e=>e.id);
-const UTP=new Set();const UT=utIds(d,i),U=S.people.filter(p=>(isUtil(p)||UT.has(p.id))&&here(p)&&onPost.indexOf(p.id)<0&&effIds.indexOf(p.id)<0);
+const UTP=new Set();const UT=utIds(d,i),U=S.people.filter(p=>((isUtil(p)&&!asOp(p))||UT.has(p.id))&&here(p)&&onPost.indexOf(p.id)<0&&effIds.indexOf(p.id)<0);
 const uL=p=>UTP.has(p.id)?0:UT.has(p.id)?utLine(d,i,p.id):uLine(p);
 /* Operarios libres (su máquina está parada o sobran): cubren primero, menos los que están en su propio descanso. */
 const R=rtIds(d,i,b);
-const F=S.people.filter(p=>!isUtil(p)&&!isSup(p)&&!UT.has(p.id)&&here(p)&&!R.has(p.id)&&onPost.indexOf(p.id)<0&&effIds.indexOf(p.id)<0);
+const F=S.people.filter(p=>(!isUtil(p)||asOp(p))&&!isSup(p)&&!UT.has(p.id)&&here(p)&&!R.has(p.id)&&onPost.indexOf(p.id)<0&&effIds.indexOf(p.id)<0);
 const H=onPost.map((id,j)=>{const p=S.posts.find(x=>x.id===b.posts[j]);return id&&p&&postHeld(p)&&!postRT(p)&&!postUT(p)&&!postZC(p).length&&effIds.indexOf(id)<0?S.people.find(x=>x.id===id&&here(x)):null}).filter(Boolean);
 onPost.forEach((id,j)=>{const p=S.posts.find(x=>x.id===b.posts[j]);if(id&&p&&postUT(p)&&effIds.indexOf(id)<0){const q=S.people.find(x=>x.id===id&&here(x));if(q){UTP.add(id);U.push(q)}}});
 const used=new Set();
@@ -1437,7 +1441,7 @@ function addPost(){const v=$('#np').value,ms=parseNums(v),bad=badNums(v);if(!ms.
 function movePost(id,dir){const i=S.posts.findIndex(p=>p.id===id),j=i+dir;if(j<0||j>=S.posts.length)return;const t=S.posts[i];S.posts[i]=S.posts[j];S.posts[j]=t;postsChanged();save();rr()}
 
 function personalHTML(){
-let h=`<p class="sub">Marca quién está hoy. Los Utility y Utility senior cubren puestos cuando faltan operarios. El <b>Supervisor</b> no entra en la rotación; en desayuno y almuerzo cubre una máquina solo si los utility no dan abasto. A quien no vino le eliges el motivo y quién lo reemplaza. Marca como <b>Extra</b> a los operarios y Utility que vienen de fuera del grupo y elige por quién viene cada uno (un utility extra viene por el utility que falta); los que no reemplazan a nadie salen en el reporte como extras necesitados.</p>`;
+let h=`<p class="sub">Marca quién está hoy. Los Utility y Utility senior cubren puestos cuando faltan operarios. El <b>Supervisor</b> no entra en la rotación; en desayuno y almuerzo cubre una máquina solo si los utility no dan abasto. A quien no vino le eliges el motivo y quién lo reemplaza. Marca como <b>Extra</b> a los operarios y Utility que vienen de fuera del grupo y elige por quién viene cada uno (un utility extra puede venir por un utility o por un operario que falta); los que no reemplazan a nadie salen en el reporte como extras necesitados.</p>`;
 h+=`<label for="addp">Agregar personal (uno por línea)</label><textarea id="addp" placeholder="Nombre y apellido"></textarea><label for="addr">Función</label><select id="addr"><option value="op">Operario</option><option value="utl">Utility</option><option value="senior">Utility senior</option><option value="sup">Supervisor</option></select><button class="btn" onclick="addPeople()">Agregar</button><h2 class="lh">Tu personal</h2>`+evBarHTML();
 h+=`<p class="tag" style="margin:0 0 4px">Usa las flechas ↑ ↓ para ponerlos en el orden en que caen: cada uno va detrás del de arriba.</p>`;
 h+=S.people.map((p,pi)=>`<div class="prow"><span class="num" aria-label="Orden">${pi+1}</span><input class="nm" value="${esc(p.name)}" aria-label="Nombre" onchange="ren('${p.id}',this.value)"><select aria-label="Función" onchange="setRole('${p.id}',this.value)"><option value="op" ${p.role==='op'?'selected':''}>Operario</option><option value="utl" ${p.role==='utl'?'selected':''}>Utility</option><option value="senior" ${p.role==='senior'?'selected':''}>Utility senior</option><option value="sup" ${p.role==='sup'?'selected':''}>Supervisor</option></select>${isUtil(p)?`<select aria-label="Línea que cubre" onchange="setULine('${p.id}',this.value)">${[1,2,0].map(l=>`<option value="${l}" ${uLine(p)===l?'selected':''}>${LN[l]}</option>`).join('')}</select>`:''}${onVac(p.id,todayStr())?'<span class="tag">'+(vKind(vacOf(p.id,todayStr()))==='enf'?'Ausente por enfermedad':'De vacaciones')+'</span>':leftOn(p.id,todayStr())?`<button class="pill hold" aria-label="Deshacer la salida de ${esc(p.name)}" onclick="undoLeft('${p.id}')">${armed==='left'+p.id?'¿Deshacer salida?':'Se fue '+esc(hm12(leftOn(p.id,todayStr()).t))+' ✕'}</button>`:`<button class="pill ${p.present?'on':''}" onclick="togglePresent('${p.id}')">${p.present?'Hoy sí':'Hoy no'}</button>`}${lateOn(p.id,todayStr())?`<span class="chip ch">Llegó ${esc(hm12(lateOn(p.id,todayStr()).t))}</span>`:''}${p.role==='op'||isUtil(p)?`<button class="pill ${p.extra?'on':'ghost'}" aria-pressed="${!!p.extra}" onclick="toggleExtra('${p.id}')">Extra</button>`:''}<button class="x" aria-label="Subir a ${esc(p.name)}" ${pi===0?'disabled style="opacity:.3"':''} onclick="movePerson('${p.id}',-1)">↑</button><button class="x" aria-label="Bajar a ${esc(p.name)}" ${pi===S.people.length-1?'disabled style="opacity:.3"':''} onclick="movePerson('${p.id}',1)">↓</button><button class="x del" onclick="rm('people','${p.id}')">${armed==='people'+p.id?'¿Borrar?':'Quitar'}</button>${absentCtl(p)}${isSup(p)||p.extra?'':scoreHTML(p)}</div>`).join('');
@@ -1498,7 +1502,7 @@ const T=todayStr();if(p.extra&&!absentOn(p,T))return forCtl(p);
 if(p.extra||!absentOn(p,T))return '';
 const vac=onVac(p.id,T);
 const used=new Set(S.people.filter(q=>q.id!==p.id&&q.sub).map(q=>q.sub));
-const C=S.people.filter(c=>sameKind(p,c)&&!absentOn(c,T)&&!used.has(c.id)).sort((a,b)=>(b.extra?1:0)-(a.extra?1:0));
+const C=S.people.filter(c=>c.id!==p.id&&canSub(c,p)&&!absentOn(c,T)&&!used.has(c.id)).sort((a,b)=>((b.extra?2:0)+(sameKind(p,b)?1:0))-((a.extra?2:0)+(sameKind(p,a)?1:0)));
 let h=`<div style="flex-basis:100%;display:grid;gap:6px">`;
 if(!vac)h+=`<select class="${p.why?'':'miss'}" aria-label="Motivo de la ausencia de ${esc(p.name)}" onchange="setWhy('${p.id}',this.value)"><option value="">¿Por qué no vino?</option>${WHY.map(([k,l])=>`<option value="${k}" ${p.why===k?'selected':''}>${l}</option>`).join('')}</select>`;
 const cur=p.sub&&S.people.find(x=>x.id===p.sub);
@@ -1507,10 +1511,10 @@ else h+=`<span class="tag">${isUtil(p)?'No hay Utility disponibles para reemplaz
 return h+`</div>`;
 }
 function forCtl(p){
-const T=todayStr(),A=S.people.filter(q=>!q.extra&&sameKind(p,q)&&absentOn(q,T)&&(!q.sub||q.sub===p.id||!S.people.some(x=>x.id===q.sub&&!absentOn(x,T))));
+const T=todayStr(),A=S.people.filter(q=>!q.extra&&q.id!==p.id&&canSub(p,q)&&absentOn(q,T)&&(!q.sub||q.sub===p.id||!S.people.some(x=>x.id===q.sub&&!absentOn(x,T))));
 const cur=S.people.find(q=>q.sub===p.id);
-if(!A.length)return `<span class="tag" style="flex-basis:100%">${isUtil(p)?'Viene como Utility extra (no falta ningún Utility).':'Viene como operario extra (no falta nadie).'}</span>`;
-return `<select style="flex-basis:100%" aria-label="Por quién viene ${esc(p.name)}" onchange="setFor('${p.id}',this.value)"><option value="">${cur?'No reemplaza a nadie (extra)':isUtil(p)?'¿Viene por algún Utility? (si no, es extra)':'¿Viene por alguien? (si no, es extra)'}</option>${A.map(q=>`<option value="${q.id}" ${cur&&cur.id===q.id?'selected':''}>Viene por ${esc(q.name)}</option>`).join('')}</select>`;
+if(!A.length)return `<span class="tag" style="flex-basis:100%">${isUtil(p)?'Viene como Utility extra (no falta nadie a quien reemplazar).':'Viene como operario extra (no falta nadie).'}</span>`;
+return `<select style="flex-basis:100%" aria-label="Por quién viene ${esc(p.name)}" onchange="setFor('${p.id}',this.value)"><option value="">${cur?'No reemplaza a nadie (extra)':'¿Viene por alguien? (si no, es extra)'}</option>${A.sort((a,b)=>(sameKind(p,b)?1:0)-(sameKind(p,a)?1:0)).map(q=>`<option value="${q.id}" ${cur&&cur.id===q.id?'selected':''}>Viene por ${esc(q.name)}</option>`).join('')}</select>`;
 }
 function setFor(pid,v){S.people.forEach(q=>{if(q.sub===pid)delete q.sub});const q=v&&S.people.find(x=>x.id===v);if(q)q.sub=pid;save();notice={t:q?pname(pid)+' reemplaza a '+q.name+'.':pname(pid)+' queda como extra.'};rr()}
 function setWhy(id,v){const p=S.people.find(x=>x.id===id);if(v)p.why=v;else delete p.why;save();rr()}

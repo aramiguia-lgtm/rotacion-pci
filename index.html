@@ -326,7 +326,11 @@ if(ch)applyRemote();
 }
 
 /* Día de trabajo */
-function day(){if(!S.days[date])S.days[date]={start:S.shift==='noche'?'18:00':'06:00',hours:2,n:6,blocks:[],dirty:false,nextRing:null};return S.days[date]}
+function day(){if(!S.days[date]){S.days[date]={start:S.shift==='noche'?'18:00':'06:00',hours:2,n:6,blocks:[],dirty:false,nextRing:null};
+/* Máquinas fijas marcadas «seguir igual los próximos días»: pasan del último día anterior que las tenga. */
+const ks=Object.keys(S.days).filter(k=>k<date).sort(),src=ks.length?S.days[ks[ks.length-1]]:null;
+if(src){const K=(src.rt||[]).filter(e=>e.k==='m'&&e.keep).map(e=>Object.assign({},e,{ms:e.ms.slice()}));if(K.length)S.days[date].rt=K}}
+return S.days[date]}
 const toMin=s=>{const p=String(s||'06:00').split(':').map(Number);return (p[0]||0)*60+(p[1]||0)};
 const hm=(start,add)=>{const t=(toMin(start)+Math.round(add))%1440;return pad(Math.floor(t/60))+':'+pad(t%60)};
 const blockLabel=(d,i)=>hm(d.start,i*d.hours*60)+' – '+hm(d.start,(i+1)*d.hours*60);
@@ -461,9 +465,9 @@ vacOpen=false;save();notice={t:(kind!=='vac'?'Ausencia por enfermedad registrada
 }
 
 /* Motor de rotación: todos suben un puesto cada bloque y el primero pasa al último. */
-function ctx(){
-const posts=S.posts.filter(postActive);
-const dd=S.days[date],full=new Set(((dd&&dd.rt)||[]).filter(e=>e.from<=0&&e.to>=dd.n-1).map(e=>e.pid));
+function ctx(i){
+const dd=S.days[date],MF=mfMs(dd,i),posts=S.posts.filter(p=>postActive(p)&&!postMF(p,MF));
+const full=new Set(((dd&&dd.rt)||[]).filter(e=>e.from<=0&&e.to>=dd.n-1).map(e=>e.pid));
 const P=S.people.filter(p=>here(p)&&!full.has(p.id));
 const ops=P.filter(p=>(p.role!=='util'&&p.role!=='senior'&&p.role!=='utl'&&p.role!=='sup')||asOp(p));
 const uts=P.filter(p=>!asOp(p)).filter(p=>p.role==='util').concat(P.filter(p=>p.role==='utl'&&!asOp(p)),P.filter(p=>p.role==='senior'&&!asOp(p)));
@@ -524,7 +528,7 @@ seq.forEach((x,t)=>{out[(first+t)%L]=x});
 return out;
 }
 function gen(from,reorder,keepCur){
-const d=day(),c=ctx(),old=d.blocks.slice();
+const d=day(),c=ctx(from),old=d.blocks.slice();
 while(d.blocks.length<d.n)d.blocks.push(null);
 d.blocks.length=d.n;
 let arr;
@@ -537,18 +541,30 @@ else if(d.blocks[from])arr=adapt(base(d.blocks[from]),c);
 else{arr=seed(prevRing(),c);reorder=true}
 const was=keepCur&&arr.was&&Object.keys(arr.was).length?arr.was:null;
 if(reorder)arr=byPersonal(arr);
-const ids=c.posts.map(p=>p.id);
+let ids=c.posts.map(p=>p.id),wasM=arr.was||null;
 arr=pinFix(d,from,arr,ids);
 const same=(a,b)=>a&&b&&a.length===b.length&&a.every((x,i)=>(x||null)===(b[i]||null));
 for(let i=from;i<d.n;i++){const o=old[i];
 /* Si el bloque queda igual que estaba, se respetan los cambios a mano (intercambios con extras o Utility). */
 if(keepCur&&o&&o.base&&same(o.posts,ids)&&same(o.base,arr))d.blocks[i]=o;
 else d.blocks[i]={posts:ids.slice(),arr:applyRT(d,i,arr,ids.length),base:arr.slice()};
-if(i===from){if(was)d.blocks[i].was=was;else delete d.blocks[i].was}if(i+1<d.n){arr=rotP(d,i+1,arr,ids);arr=pinFix(d,i+1,arr,ids)}else arr=rotate(arr)}
+if(i===from){if(was)d.blocks[i].was=was;else delete d.blocks[i].was}
+if(i+1<d.n){arr=rotP(d,i+1,arr,ids);
+/* Máquinas fijas que empiezan o terminan en el bloque siguiente: sus puestos salen o vuelven a la rotación. */
+const c2=ctx(i+1),ids2=c2.posts.map(p=>p.id);if(!same(ids,ids2)){arr=adapt({posts:ids,arr,was:wasM},c2);wasM=arr.was;ids=ids2}
+arr=pinFix(d,i+1,arr,ids)}else arr=rotate(arr)}
 d.nextRing=arr.filter(Boolean);
 d.dirty=false;
 save();
 }
+/* Cubrir máquinas fijas (e.k==='m'): la persona sale de la rotación y se queda con esas máquinas en esos bloques;
+   los puestos de esas máquinas salen de la rotación de los demás. Sin bloque (i==null): solo las de todo el turno. */
+function mfAt(d,i){return ((d&&d.rt)||[]).filter(e=>e.k==='m'&&Array.isArray(e.ms)&&(i==null?e.from<=0&&e.to>=d.n-1:i>=e.from&&i<=e.to)&&S.people.some(p=>p.id===e.pid&&here(p)))}
+function mfMs(d,i){const o={};mfAt(d,i).forEach(e=>e.ms.forEach(n=>{if(!(n in o))o[n]=e.pid}));return o}
+function mfIds(d,i){return new Set(mfAt(d,i).map(e=>e.pid))}
+const postMF=(p,M)=>{if(!p||p.util||!p.ms.length)return false;const a=p.ms.filter(machOn),L=a.length?a:p.ms;return L.every(n=>n in M)};
+/* Máquinas que cubre cada persona fija en el bloque i (solo las encendidas o detenidas; si ninguna, todas). */
+function mfList(d,i){return mfAt(d,i).map(e=>{const on=e.ms.filter(n=>machOn(n)||S.machines.some(m=>m.n===n&&m.on));return {pid:e.pid,ms:(on.length?on:e.ms).slice().sort((a,b)=>lineN(a)-lineN(b)||a-b)}})}
 /* Puesto de retrabajo, fuera de la rotación: fijos por bloques, o los libres de cada bloque. */
 const rtFixed=(d,i)=>new Set((d.rt||[]).filter(e=>i>=e.from&&i<=e.to).map(e=>e.pid));
 function applyRT(d,i,arr,n){
@@ -560,8 +576,8 @@ return out;
 }
 function rtIds(d,i,b){
 const R=new Set();
-(d.rt||[]).forEach(e=>{if(e.k==='u')return;const p=S.people.find(x=>x.id===e.pid);if(p&&here(p)&&i>=e.from&&i<=e.to)R.add(e.pid)});
-if(d.rtLib&&b){const UT=utIds(d,i);b.arr.slice(b.posts.length).forEach(x=>{const p=S.people.find(q=>q.id===x);if(p&&!isUtil(p)&&!UT.has(x))R.add(x)})}
+(d.rt||[]).forEach(e=>{if(e.k==='u'||e.k==='m')return;const p=S.people.find(x=>x.id===e.pid);if(p&&here(p)&&i>=e.from&&i<=e.to)R.add(e.pid)});
+if(d.rtLib&&b){const UT=utIds(d,i),MF=mfIds(d,i);b.arr.slice(b.posts.length).forEach(x=>{const p=S.people.find(q=>q.id===x);if(p&&!isUtil(p)&&!UT.has(x)&&!MF.has(x))R.add(x)})}
 return R;
 }
 /* Operarios sacados de la línea a cubrir como Utility en esos bloques: cubren descansos como un utility. */
@@ -569,25 +585,58 @@ function utIds(d,i){const U=new Set();(d.rt||[]).forEach(e=>{if(e.k!=='u')return
 function utLine(d,i,id){const e=(d.rt||[]).find(x=>x.k==='u'&&x.pid===id&&i>=x.from&&i<=x.to);return e&&(e.line===1||e.line===2)?e.line:0}
 function rtRegen(msg){const d=day();if(d.blocks.some(Boolean)&&canGen()){const cur=curBlock(d);gen(Math.max(cur,0))}save();notice={t:msg};rr()}
 function addRT(){
+if($('#rtk').value==='m')return addMF();
 const d=day(),pid=$('#rtp').value,k=$('#rtk').value==='u'?'u':'',ln=Number($('#rtl').value)||0;let f=Number($('#rtf').value),t=Number($('#rtt').value);
 if(!pid){notice={t:k?'Elige quién sale a cubrir como Utility.':'Elige quién va a retrabajo.',bad:true};return rr()}
 if(t<f){const x=f;f=t;t=x}
 d.rt=(d.rt||[]).filter(e=>!(e.pid===pid&&e.from<=t&&f<=e.to));d.rt.push(k?{pid,from:f,to:t,k:'u',line:ln}:{pid,from:f,to:t});
 rtRegen(pname(pid)+(k?' cubriendo como Utility'+(ln?' ('+LN[ln]+')':'')+': ':' en retrabajo: ')+hm(d.start,f*d.hours*60)+' – '+hm(d.start,(t+1)*d.hours*60)+'.');
 }
-function rmRT(k){const d=day(),e=(d.rt||[])[k];if(!e)return;d.rt.splice(k,1);rtRegen(pname(e.pid)+' vuelve a la rotación.')}
-function rtKind(v){const l=$('#rtlw');if(l)l.hidden=v!=='u';const b=$('#rtgo');if(b)b.textContent=v==='u'?'Sacar a cubrir como Utility':'Agregar a retrabajo'}
+function rmRT(k){const d=day(),e=(d.rt||[])[k];if(!e)return;d.rt.splice(k,1);
+if(e.k==='m'&&e.keep)mfFuture(x=>x.filter(z=>!(z.k==='m'&&z.keep&&z.pid===e.pid)));
+rtRegen(pname(e.pid)+' vuelve a la rotación'+(e.k==='m'?' y sus máquinas también':'')+(e.k==='m'&&e.keep?', desde hoy y los días siguientes':'')+'.')}
+function rtKind(v){const l=$('#rtlw');if(l)l.hidden=v!=='u';const m=$('#mfw');if(m)m.hidden=v!=='m';const b=$('#rtgo');if(b)b.textContent=v==='u'?'Sacar a cubrir como Utility':v==='m'?'Sacar a cubrir esas máquinas':'Agregar a retrabajo'}
+/* Cubrir máquinas fijas: elegir puestos o máquinas (sin puesto) y bloques. */
+let mfSel=new Set();
+const mfLineOf=ms=>{const m=S.machines.find(x=>ms.indexOf(x.n)>=0);return m?m.line:0};
+function mfOpts(){const P=S.posts.filter(p=>!p.util&&p.ms.length&&postActive(p)).map(p=>({k:'p'+p.id,lab:postLabel(p),ms:p.ms.slice(),line:mfLineOf(p.ms),z:false}));
+const Z=zeroM().map(m=>({k:'z'+m.n,lab:String(m.n),ms:[m.n],line:m.line,z:true}));return P.concat(Z)}
+function mfPickHTML(){const d=day(),O=mfOpts(),taken={};(d.rt||[]).forEach(e=>{if(e.k==='m')(e.ms||[]).forEach(n=>taken[n]=pname(e.pid))});
+const on=o=>o.ms.every(n=>mfSel.has(n));let h='';
+h+=`<div class="pills">`+[1,2].map(l=>`<button class="pill" type="button" onclick="mfLine(${l})">Toda la línea ${l}</button>`).join('')+`<button class="pill ghost" type="button" onclick="mfSel=new Set();mfDraw()">Ninguna</button></div>`;
+[1,2,0].forEach(l=>{const L=O.filter(o=>o.line===l);if(!L.length)return;h+=`<div class="tag" style="margin-top:6px">${l?'Línea '+l:'Otras'}</div><div class="pills">`+L.map(o=>{const t=o.ms.map(n=>taken[n]).find(Boolean);return `<button class="pill ${on(o)?'on':''}${o.z&&!on(o)?' zero':''}" type="button" aria-pressed="${on(o)}" onclick="mfTog('${o.k}')">${o.z?'Sin puesto '+esc(o.lab):'Máq. '+esc(o.lab)}${t?' <small>(ya con '+esc(t)+')</small>':''}</button>`}).join('')+`</div>`});
+const n=[...mfSel].length;h+=`<div class="sub" style="margin:4px 0 0">${n?'Elegidas: <b>'+[...mfSel].sort((a,b)=>a-b).join(', ')+'</b>':'Toca los puestos o máquinas que va a cubrir.'}</div>`;
+return h}
+function mfDraw(){const e=$('#mfpick');if(e)e.innerHTML=mfPickHTML()}
+function mfTog(k){const o=mfOpts().find(x=>x.k===k);if(!o)return;const all=o.ms.every(n=>mfSel.has(n));o.ms.forEach(n=>all?mfSel.delete(n):mfSel.add(n));mfDraw()}
+function mfLine(l){const L=mfOpts().filter(o=>o.line===l);const all=L.every(o=>o.ms.every(n=>mfSel.has(n)));L.forEach(o=>o.ms.forEach(n=>all?mfSel.delete(n):mfSel.add(n)));mfDraw()}
+/* Aplica un cambio a las entradas «máquinas fijas» de los días siguientes ya creados, y los recalcula. */
+function mfFuture(fn){Object.keys(S.days).filter(k=>k>date).forEach(k=>{const x=S.days[k];if(!x)return;x.rt=fn(x.rt||[]);if(x.blocks.some(Boolean))regenDay(k,0)})}
+function addMF(){
+const d=day(),pid=$('#rtp').value,keep=!!($('#mfk')&&$('#mfk').checked);let f=Number($('#rtf').value),t=Number($('#rtt').value);
+if(!pid){notice={t:'Elige quién va a cubrir las máquinas.',bad:true};return rr()}
+const ms=[...mfSel].sort((a,b)=>a-b);if(!ms.length){notice={t:'Elige los puestos o máquinas que va a cubrir.',bad:true};return rr()}
+if(t<f){const x=f;f=t;t=x}
+/* Quien ya tenía esas máquinas en esos bloques las suelta; la misma persona no puede estar en dos cosas a la vez. */
+const fix=(L,a,b)=>L.filter(e=>!(e.pid===pid&&e.from<=b&&a<=e.to)).map(e=>e.k==='m'&&e.from<=b&&a<=e.to?Object.assign({},e,{ms:e.ms.filter(n=>ms.indexOf(n)<0)}):e).filter(e=>e.k!=='m'||e.ms.length);
+const ent={pid,from:f,to:t,k:'m',ms};if(keep)ent.keep=1;
+d.rt=fix(d.rt||[]);d.rt.push(ent);
+if(keep)mfFuture(L=>{return fix(L.filter(e=>!(e.k==='m'&&e.keep&&e.pid===pid)),f,t).concat([Object.assign({},ent,{ms:ms.slice()})])});
+mfSel=new Set();
+rtRegen(pname(pid)+' sale de la rotación y cubre fijo las máquinas '+ms.join(', ')+': '+hm(d.start,f*d.hours*60)+' – '+hm(d.start,(t+1)*d.hours*60)+(keep?', también los días siguientes':'')+'. Esas máquinas ya no entran en la rotación de los demás.');
+}
 function toggleRTLib(){const d=day();d.rtLib=!d.rtLib;save();notice={t:d.rtLib?'Los libres de cada bloque van a retrabajo.':'Los libres ya no van a retrabajo; cubren descansos.'};rr()}
 function rtCfgHTML(d){
-let h=`<div class="rtbox"><h2>Retrabajo y Utility</h2><p class="sub" style="margin:0 0 6px">Puesto aparte, fuera de la rotación. Pon personas fijas todo el turno o por bloques (ej. dos hasta las 12:00 y otras dos después), o manda ahí a los que quedan libres en cada bloque. En desayuno y almuerzo salen solos a cubrir la máquina más cercana, antes que los utility, y luego vuelven a retrabajo. También puedes sacar a un operario de la línea a <b>cubrir como Utility</b>: sale de la rotación en esos bloques y cubre descansos igual que un utility.</p>`;
+let h=`<div class="rtbox"><h2>Retrabajo y Utility</h2><p class="sub" style="margin:0 0 6px">Puesto aparte, fuera de la rotación. Pon personas fijas todo el turno o por bloques (ej. dos hasta las 12:00 y otras dos después), o manda ahí a los que quedan libres en cada bloque. En desayuno y almuerzo salen solos a cubrir la máquina más cercana, antes que los utility, y luego vuelven a retrabajo. También puedes sacar a un operario de la línea a <b>cubrir como Utility</b>: sale de la rotación en esos bloques y cubre descansos igual que un utility. O a <b>cubrir máquinas fijas</b> (ej. toda la línea 1 las 12 horas): eliges qué puestos o máquinas y en qué bloques; esas máquinas salen de la rotación de los demás y en desayuno y almuerzo lo relevan como a cualquier operario.</p>`;
 h+=`<button class="pill ${d.rtLib?'hold':''}" aria-pressed="${!!d.rtLib}" onclick="toggleRTLib()">${d.rtLib?'✓ ':''}Los libres de cada bloque van a retrabajo</button>`;
 const L=(d.rt||[]);
-h+=L.map((e,k)=>`<div class="prow"><div class="nm"><b>${esc(pname(e.pid))}</b> <span class="chip ${e.k==='u'?'c'+(e.line||0):'ch'}" style="font-size:14px;padding:2px 10px">${e.k==='u'?'Cubriendo como Utility'+(e.line?' · L'+e.line:''):'Retrabajo'}</span><br><span class="tag">${e.from<=0&&e.to>=d.n-1?'Todo el turno · ':''}${hm(d.start,e.from*d.hours*60)} – ${hm(d.start,(e.to+1)*d.hours*60)}</span></div><button class="x del" onclick="rmRT(${k})">Quitar</button></div>`).join('');
+h+=L.map((e,k)=>`<div class="prow"><div class="nm"><b>${esc(pname(e.pid))}</b> <span class="chip ${e.k==='u'?'c'+(e.line||0):e.k==='m'?'cf':'ch'}" style="font-size:14px;padding:2px 10px">${e.k==='u'?'Cubriendo como Utility'+(e.line?' · L'+e.line:''):e.k==='m'?'Cubre fijo máq. '+esc((e.ms||[]).join(', ')):'Retrabajo'}</span><br><span class="tag">${e.k==='m'&&e.keep?'Todos los días · ':''}${e.from<=0&&e.to>=d.n-1?'Todo el turno · ':''}${hm(d.start,e.from*d.hours*60)} – ${hm(d.start,(e.to+1)*d.hours*60)}</span></div><button class="x del" onclick="rmRT(${k})">Quitar</button></div>`).join('');
 const used=new Set(L.map(e=>e.pid)),C=S.people.filter(p=>here(p)&&!isUtil(p)&&!isSup(p));
 const bo=sel=>Array.from({length:d.n},(_,i)=>`<option value="${i}" ${i===sel?'selected':''}>${i+1} · ${blockLabel(d,i)}</option>`).join('');
-h+=`<label for="rtk">Qué va a hacer</label><select id="rtk" onchange="rtKind(this.value)"><option value="">Retrabajo</option><option value="u">Cubrir como Utility</option></select>`;
+h+=`<label for="rtk">Qué va a hacer</label><select id="rtk" onchange="rtKind(this.value)"><option value="">Retrabajo</option><option value="u">Cubrir como Utility</option><option value="m">Cubrir máquinas fijas</option></select>`;
 h+=`<label for="rtp">Persona</label><select id="rtp"><option value="">Elige la persona</option>${C.map(p=>`<option value="${p.id}">${esc(p.name)}${used.has(p.id)?' (ya tiene horario)':''}</option>`).join('')}</select>`;
 h+=`<div class="row2"><div><label for="rtf">Desde el bloque</label><select id="rtf">${bo(0)}</select></div><div><label for="rtt">Hasta el bloque</label><select id="rtt">${bo(d.n-1)}</select></div></div>`;
+h+=`<div id="mfw" hidden><label>Máquinas o puestos que cubre</label><div id="mfpick">${mfPickHTML()}</div><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="mfk" checked style="width:auto"> Seguir igual los próximos días (hasta que lo quites)</label></div>`;
 h+=`<div id="rtlw" hidden><label for="rtl">Cubre en</label><select id="rtl">${LN.map((l,n)=>`<option value="${n}">${l}</option>`).join('')}</select></div>`;
 h+=`<button class="btn soft" id="rtgo" onclick="addRT()">Agregar a retrabajo</button></div>`;
 return h;
@@ -605,6 +654,7 @@ function zeroAssign(d,i,b){
 const Z=zeroM();if(!Z.length)return [];
 const by={};
 if(b)b.posts.forEach((pid,j)=>{const p=S.posts.find(x=>x.id===pid),id=b.arr[j];const q=id&&S.people.find(x=>x.id===id);if(p&&q&&here(q)){postZC(p).forEach(n=>{if(!by[n])by[n]={pid:id,from:p,src:'det'}});postZCX(p).forEach(n=>{if(!by[n])by[n]={pid:id,from:p,src:'post'}})}});
+const MF=mfMs(d,i);Object.keys(MF).forEach(n=>{n=Number(n);if(!by[n])by[n]={pid:MF[n],from:null,src:'mf'}});
 return Z.map(m=>{const a=by[m.n];if(a)return {n:m.n,line:m.line,pid:a.pid,src:a.src,from:a.from};const u=lineUtil(m.line);return {n:m.n,line:m.line,pid:u?u.id:null,src:'util'}});
 }
 function heldOf(p){return S.machines.filter(m=>p.ms.indexOf(m.n)>=0&&idleM(m))}
@@ -628,7 +678,8 @@ const slot=breakSlots().find(slotNow),rows=slot?cover(d,slot)||[]:[];
 const brk=new Set(rows.filter(r=>r.st!=='fuera').map(r=>r.id)),cov={};rows.forEach(r=>{if(r.st==='ok'&&r.u)cov[r.u]=r});
 const R=rtIds(d,i,b),UT=utIds(d,i),Z=zeroAssign(d,i,b),zOf={},RTH=new Set();
 const UTH=new Set();b.posts.forEach((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(p&&postRT(p)&&b.arr[j])RTH.add(b.arr[j]);if(p&&postUT(p)&&b.arr[j])UTH.add(b.arr[j])});Z.forEach(z=>{if(z.src==='det')(zOf[z.pid]=zOf[z.pid]||[]).push(z.n)});
-const where=id=>brk.has(id)?'en '+slot.kind.toLowerCase():cov[id]?'cubriendo '+mql(cov[id]):R.has(id)||RTH.has(id)?'en retrabajo':UTH.has(id)?'cubriendo como utility':UT.has(id)?'cubriendo como Utility':zOf[id]?'cubriendo '+zOf[id].join(', ')+' (sin puesto)':'libre';
+const MFL=mfList(d,i),mfOf={};MFL.forEach(x=>mfOf[x.pid]=x.ms);
+const where=id=>brk.has(id)?'en '+slot.kind.toLowerCase():cov[id]?'cubriendo '+mql(cov[id]):mfOf[id]?'cubriendo fijo '+mfOf[id].join(', '):R.has(id)||RTH.has(id)?'en retrabajo':UTH.has(id)?'cubriendo como utility':UT.has(id)?'cubriendo como Utility':zOf[id]?'cubriendo '+zOf[id].join(', ')+' (sin puesto)':'libre';
 const A=[];
 b.posts.forEach((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p||p.util)return;const id=b.arr[j],ms=p.ms.filter(machOn),n0=ms[0]||p.ms[0];
 if(postHeld(p)){A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:'h',pp:'Detenida',sm:esc(heldReason(p))+(id?' · '+esc(pname(id))+' está '+where(id):'')});return}
@@ -636,9 +687,13 @@ if(!id){A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:'x',pp:'Sin
 if(brk.has(id)){const r=rows.find(x=>x.id===id);A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:r&&r.u?'':'x',pp:r&&r.u?esc(pname(r.u)):'SIN CUBRIR',sm:'cubre a '+esc(pname(id))+' ('+slot.kind.toLowerCase()+')'});return}
 A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:'',pp:esc(pname(id))+pmark(id),sm:''});
 });
-const ZG=[];Z.forEach(z=>{let who=z.pid,sm=z.src==='det'?'operario de la '+esc(postLabel(z.from))+' (detenida)':z.src==='post'?'operario de la '+esc(postLabel(z.from)):'Utility';const busy=who&&(brk.has(who)||cov[who]);
+const ZG=[];Z.forEach(z=>{let who=z.pid,sm=z.src==='mf'?'fijo, fuera de la rotación':z.src==='det'?'operario de la '+esc(postLabel(z.from))+' (detenida)':z.src==='post'?'operario de la '+esc(postLabel(z.from)):'Utility';const busy=who&&(brk.has(who)||cov[who]);
 if(busy){sm=esc(pname(who))+' está '+where(who);const fr=S.people.filter(p=>isUtil(p)&&here(p)&&!cov[p.id]&&!brk.has(p.id));const u=fr.find(p=>uLine(p)===z.line)||fr.find(p=>uLine(p)===0)||fr[0];who=u?u.id:null}
 const k=(who||'')+'|'+sm,g=ZG.find(x=>x.k===k);if(g)g.ns.push(z.n);else ZG.push({k,who,sm,ns:[z.n],det:z.src==='det'&&!busy})});
+/* Máquinas fijas: una fila por línea con quien las cubre (o quien lo releva en su descanso). */
+const zN=new Set(Z.map(z=>z.n));MFL.forEach(x=>[1,2,0].forEach(l=>{const ms=x.ms.filter(n=>lineN(n)===l&&!zN.has(n));if(!ms.length)return;
+if(brk.has(x.pid)){const r=rows.find(y=>y.id===x.pid);A.push({n:ms[0],line:l,mq:ms.join(', '),cls:r&&r.u?'':'x',pp:r&&r.u?esc(pname(r.u)):'SIN CUBRIR',sm:'cubre a '+esc(pname(x.pid))+' ('+slot.kind.toLowerCase()+')'});return}
+A.push({n:ms[0],line:l,mq:ms.join(', '),cls:'',pp:esc(pname(x.pid))+pmark(x.pid),sm:'fijo · fuera de la rotación'})}));
 A.sort((x,y)=>x.line-y.line||x.n-y.n);
 const t=new Date(),hh=pad(t.getHours())+':'+pad(t.getMinutes());
 let h=`<div class="ahora"><h2>Ahora · ${hh}</h2><p class="sub" style="margin:0">Bloque ${i+1} (${blockLabel(d,i)})${slot?' · '+slot.kind+' turno '+slot.turn:''}</p>`;
@@ -649,7 +704,7 @@ if(rtNow.length)h+=`<div class="lnh">Retrabajo</div><div class="arow"><span clas
 if(brk.size)h+=`<div class="lnh">${esc(slot.kind)} ahora</div><div class="arow"><span class="mq">${hmAbs(slot.start+slot.len)}</span><span class="pp">${[...brk].map(x=>esc(pname(x))).join(', ')}<small>regresan a esta hora</small></span></div>`;
 const utNow=[...UT].filter(id=>!brk.has(id)&&!cov[id]);
 if(utNow.length)h+=`<div class="lnh">Cubriendo como Utility</div><div class="arow"><span class="mq">—</span><span class="pp">${utNow.map(x=>esc(pname(x))+(utLine(d,i,x)?' <small style="display:inline">(L'+utLine(d,i,x)+')</small>':'')).join(', ')}</span></div>`;
-const zs=new Set(Object.keys(zOf)),lib=b.arr.slice(b.posts.length).filter(x=>x&&!R.has(x)&&!UT.has(x)&&!zs.has(x)&&!brk.has(x)&&!cov[x]);
+const zs=new Set(Object.keys(zOf)),lib=b.arr.slice(b.posts.length).filter(x=>x&&!R.has(x)&&!UT.has(x)&&!mfOf[x]&&!zs.has(x)&&!brk.has(x)&&!cov[x]);
 if(lib.length)h+=`<div class="lnh">Libres</div><div class="arow"><span class="mq">—</span><span class="pp">${lib.map(x=>esc(pname(x))).join(', ')}</span></div>`;
 return h+`</div>`;
 }
@@ -669,7 +724,7 @@ if(k===T){const f=todayFrom(d);if(f>=0){regenDay(T,f);regenMsg.push('hoy desde e
 else{regenDay(k,0);regenMsg.push(fmtD(k))}});
 }
 /* Rotación armada con puestos que ya no existen. */
-const stale=d=>{if(d.blocks.some(b=>b&&b.posts.some(pid=>!S.posts.some(p=>p.id===pid))))return true;const L=d.blocks.filter(Boolean);if(!L.length)return false;const now=ctx().posts.map(p=>p.id).sort().join(','),last=L[L.length-1].posts.slice().sort().join(',');return now!==last}
+const stale=d=>{if(d.blocks.some(b=>b&&b.posts.some(pid=>!S.posts.some(p=>p.id===pid))))return true;const L=d.blocks.filter(Boolean);if(!L.length)return false;const li=d.blocks.lastIndexOf(L[L.length-1]),now=ctx(li).posts.map(p=>p.id).sort().join(','),last=L[L.length-1].posts.slice().sort().join(',');return now!==last}
 
 /* Desayuno y almuerzo: salen 3 operarios por turno y los utility cubren su máquina. */
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
@@ -727,7 +782,7 @@ const i=blockOf(d,s.start),b=i>=0?d.blocks[i]:null;if(!b)return '';
 const n=b.posts.length,busy=new Set();
 const UP=new Set();b.arr.slice(0,n).forEach((id,j)=>{const p=S.posts.find(x=>x.id===b.posts[j]);if(id&&p&&postUT(p))UP.add(id);if(id&&p&&!p.util&&(!postHeld(p)||postZC(p).length))busy.add(id)});
 const key=r.orig||r.id,cur=((d.cov&&d.cov[s.kind+s.turn])||{})[key]||'';
-const C=S.people.filter(p=>here(p)&&s.ids.indexOf(p.id)<0&&p.id!==r.id&&(isUtil(p)?!busy.has(p.id):!busy.has(p.id)));
+const MFc=mfIds(d,i),C=S.people.filter(p=>here(p)&&!MFc.has(p.id)&&s.ids.indexOf(p.id)<0&&p.id!==r.id&&(isUtil(p)?!busy.has(p.id):!busy.has(p.id)));
 const UT=utIds(d,i),ops=C.filter(p=>(!isUtil(p)||asOp(p))&&!isSup(p)&&!UT.has(p.id)&&!UP.has(p.id)),uts=C.filter(p=>(isUtil(p)&&!asOp(p))||UT.has(p.id)||UP.has(p.id)),sps=C.filter(isSup);
 const lab=p=>{const j=b.arr.slice(0,n).indexOf(p.id);const q=j>=0?S.posts.find(x=>x.id===b.posts[j]):null;return esc(p.name)+(isUtil(p)?' (U)':UT.has(p.id)||UP.has(p.id)?' (cubriendo como Utility)':q?' · máq. '+esc(postLabel(q))+(postRT(q)?' (retrabajo)':postUT(q)?' (utility)':' (detenida)'):' · libre')};
 return `<select class="mv" aria-label="Quién cubre a ${esc(pname(key))}" onchange="setCov('${s.kind}',${s.turn},'${key}',this.value)"><option value="">${cur?'Volver a automático':'Quién cubre: automático'}</option>`+(ops.length?`<optgroup label="Operarios">`+ops.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(uts.length?`<optgroup label="Utility">`+uts.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(sps.length?`<optgroup label="Supervisor">`+sps.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)} (supervisor)</option>`).join('')+`</optgroup>`:'')+`</select>`;
@@ -757,8 +812,8 @@ const effIds=eff.map(e=>e.id);
 const UTP=new Set();const UT=utIds(d,i),U=S.people.filter(p=>((isUtil(p)&&!asOp(p))||UT.has(p.id))&&here(p)&&onPost.indexOf(p.id)<0&&effIds.indexOf(p.id)<0);
 const uL=p=>UTP.has(p.id)?0:UT.has(p.id)?utLine(d,i,p.id):uLine(p);
 /* Operarios libres (su máquina está parada o sobran): cubren primero, menos los que están en su propio descanso. */
-const R=rtIds(d,i,b);
-const F=S.people.filter(p=>(!isUtil(p)||asOp(p))&&!isSup(p)&&!UT.has(p.id)&&here(p)&&!R.has(p.id)&&onPost.indexOf(p.id)<0&&effIds.indexOf(p.id)<0);
+const R=rtIds(d,i,b),MFL=mfList(d,i),MF=new Set(MFL.map(x=>x.pid));
+const F=S.people.filter(p=>(!isUtil(p)||asOp(p))&&!isSup(p)&&!UT.has(p.id)&&!MF.has(p.id)&&here(p)&&!R.has(p.id)&&onPost.indexOf(p.id)<0&&effIds.indexOf(p.id)<0);
 const H=onPost.map((id,j)=>{const p=S.posts.find(x=>x.id===b.posts[j]);return id&&p&&postHeld(p)&&!postRT(p)&&!postUT(p)&&!postZC(p).length&&effIds.indexOf(id)<0?S.people.find(x=>x.id===id&&here(x)):null}).filter(Boolean);
 onPost.forEach((id,j)=>{const p=S.posts.find(x=>x.id===b.posts[j]);if(id&&p&&postUT(p)&&effIds.indexOf(id)<0){const q=S.people.find(x=>x.id===id&&here(x));if(q){UTP.add(id);U.push(q)}}});
 const used=new Set();
@@ -766,7 +821,7 @@ const rows=eff.map(e=>{
 const id=e.id,orig=e.orig;
 if(e.abs)return {id,st:'fuera'};
 const j=onPost.indexOf(id);
-if(j<0)return {id,orig,st:R.has(id)?'rtp':UT.has(id)?'utp':'libre'};
+if(j<0){const mf=MFL.find(x=>x.pid===id);if(mf)return {id,orig,st:'ok',mf:true,ms:mf.ms,sx:'',line:lineN(mf.ms[0]),u:null,off:false};return {id,orig,st:R.has(id)?'rtp':UT.has(id)?'utp':'libre'}}
 const post=S.posts.find(x=>x.id===b.posts[j]);
 const ms=post?post.ms.filter(machOn):[];
 const m=S.machines.find(x=>x.n===(ms[0]||(post&&post.ms[0])));
@@ -817,7 +872,7 @@ let h=`<div class="brk ${on?'on':''}"><div class="bh"><b class="tn tn${(s.turn-1
 if(!s.ids.length)return h+`<p class="free">No hay operarios en este turno. Ajústalo en Personal.</p>`+xtAdd(s)+`</div>`;
 if(!rows)return h+`<p class="free">Genera la rotación de este bloque para ver la cobertura.</p></div>`;
 h+=rows.map(r=>{
-const info=[r.orig?'por '+esc(pname(r.orig)):'',r.st==='ok'?'Máq. '+esc(mql(r))+' · línea '+r.line+(r.zc?' · sin puesto':''):r.st==='det'?(r.ms&&r.ms.length?'Máq. '+esc(mql(r))+(r.rt?' · retrabajo':r.utk?' · cubre como utility':' · detenida'):'Puesto Utility'):''].filter(Boolean).join(' · ')||'&nbsp;';
+const info=[r.orig?'por '+esc(pname(r.orig)):'',r.st==='ok'?'Máq. '+esc(mql(r))+' · línea '+r.line+(r.zc?' · sin puesto':'')+(r.mf?' · fijo':''):r.st==='det'?(r.ms&&r.ms.length?'Máq. '+esc(mql(r))+(r.rt?' · retrabajo':r.utk?' · cubre como utility':' · detenida'):'Puesto Utility'):''].filter(Boolean).join(' · ')||'&nbsp;';
 const o=r.orig||(r.st==='fuera'?r.id:null),key=r.orig||r.id,bt=baseTurn(key),mv=bt>=0&&bt!==s.turn-1?'<b class="mvd">cambiado del turno '+(bt+1)+'</b>':'';
 return `<div class="brow"><span class="op">${esc(pname(r.id))}${mv}<small>${info}</small></span>${chip(r)}${r.man?'<b class="mvd" style="flex-basis:100%">elegido a mano</b>':''}${o?subSel(d,o,r.orig?r.id:''):''}${r.st==='ok'?covSel(d,s,r):''}${moveSel(s,key)}</div>`;
 }).join('');
@@ -1179,11 +1234,13 @@ return `<div class="${cls}"><span>${lab}${pn?'<small style="display:block;color:
 }
 function personSel(i,j,p,sel){return `<select class="${sel?'':'miss'}" aria-label="Persona en ${esc(postLabel(p))}" onchange="setCell(${i},${j},this.value)"><option value="">Sin cubrir</option>`+S.people.filter(q=>here(q)||q.id===sel).map(q=>`<option value="${q.id}" ${q.id===sel?'selected':''}>${esc(q.name)}${mk(q)}</option>`).join('')+`</select>`}
 function heldReason(p){const m=S.machines.find(x=>(held(x.n)||stopM(x.n))&&p.ms.indexOf(x.n)>=0&&x.reason)||S.machines.find(x=>(held(x.n)||stopM(x.n))&&p.ms.indexOf(x.n)>=0);return m&&m.reason?m.reason:'sin motivo'}
-function blockFree(b,R,UT){
-R=R||new Set();UT=UT||new Set();
-const libres=b.arr.slice(b.posts.length).filter(x=>x&&!R.has(x)&&!UT.has(x));
+/* Máquinas fijas: quién las cubre en este bloque, fuera de la rotación. */
+function mfRowsHTML(d,i){return mfList(d,i).map(x=>`<div class="mrow"><span>${esc(x.ms.join(', '))} <small>Fijo · fuera de la rotación</small></span><span class="rtname">${esc(pname(x.pid))}${pmark(x.pid)}</span></div>`).join('')}
+function blockFree(b,R,UT,MF){
+R=R||new Set();UT=UT||new Set();MF=MF||new Set();
+const libres=b.arr.slice(b.posts.length).filter(x=>x&&!R.has(x)&&!UT.has(x)&&!MF.has(x));
 const inArr=new Set(b.arr.filter(Boolean));
-const apoyo=S.people.filter(p=>here(p)&&!inArr.has(p.id)&&!R.has(p.id)&&!UT.has(p.id));
+const apoyo=S.people.filter(p=>here(p)&&!inArr.has(p.id)&&!R.has(p.id)&&!UT.has(p.id)&&!MF.has(p.id));
 let h='';
 if(R.size)h+=`<div class="mrow held"><span>Retrabajo<small>fuera de la rotación</small></span><span class="rtname">${[...R].map(x=>esc(pname(x))).join(', ')}</span></div>`;
 if(UT.size)h+=`<div class="mrow zero"><span>Cubriendo como Utility<small>fuera de la rotación</small></span><span class="rtname">${[...UT].map(x=>esc(pname(x))).join(', ')}</span></div>`;
@@ -1192,7 +1249,7 @@ if(apoyo.length)h+=`<p class="free">Apoyo: ${apoyo.map(p=>esc(p.name)+mk(p)).joi
 return h;
 }
 function blockHTML(d,b,i,now){
-return `<div class="blk ${now?'now':''}" id="blk${i}" style="scroll-margin-top:12px"><h3>${blockLabel(d,i)}<span>bloque ${i+1}${now?' · ahora':''}</span></h3>`+(i===0?pasteHTML():'')+blockRows(b,i)+(now||(curBlock(d)<0&&i===0)?outHTML():'')+blockFree(b,rtIds(d,i,b),utIds(d,i))+(i>0&&d.blocks[i-1]?`<button class="rt noprint" onclick="followPrev(${i})">↺ Seguir la rotación del bloque ${i}</button>`:'')+blockBreaks(d,i)+`</div>`;
+return `<div class="blk ${now?'now':''}" id="blk${i}" style="scroll-margin-top:12px"><h3>${blockLabel(d,i)}<span>bloque ${i+1}${now?' · ahora':''}</span></h3>`+(i===0?pasteHTML():'')+blockRows(b,i)+(now||(curBlock(d)<0&&i===0)?outHTML():'')+mfRowsHTML(d,i)+blockFree(b,rtIds(d,i,b),utIds(d,i),mfIds(d,i))+(i>0&&d.blocks[i-1]?`<button class="rt noprint" onclick="followPrev(${i})">↺ Seguir la rotación del bloque ${i}</button>`:'')+blockBreaks(d,i)+`</div>`;
 }
 /* Puestos parados que el supervisor sacó de la rotación: se pueden volver a meter. */
 function outHTML(){const O=S.posts.filter(p=>p.out&&postHeld(p));if(!O.length)return '';
@@ -1248,7 +1305,7 @@ function setCell(i,j,pid){
 const d=day(),b=d.blocks[i],n=b.posts.length;
 /* Si pones a un operario del grupo en un puesto, la rotación arranca desde ahí: el resto del bloque se llena
    siguiendo el orden de Personal (saltando a quien está de Utility o en retrabajo) y los bloques siguientes siguen desde este. */
-const skip=new Set([...rtFixed(d,i),...utIds(d,i)]);
+const skip=new Set([...rtFixed(d,i),...utIds(d,i),...mfIds(d,i)]);
 /* Quitar al extra fijo de este puesto (o de donde estaba fijo) desde este bloque. */
 const post=b.posts[j];
 if(d.pins){d.pins=d.pins.filter(e=>!(e.post===post&&e.pid!==pid)&&!(e.pid===pid&&e.post!==post));if(!d.pins.length)delete d.pins}
@@ -1291,7 +1348,7 @@ rr();
 async function copyDay(){
 const d=day(),c=ctx(),s=$('#cs');
 let t='Rotación '+date+'\n';
-d.blocks.forEach((b,i)=>{if(!b)return;t+='\n'+blockLabel(d,i)+'\n';b.posts.forEach((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(p)t+='Máq. '+postLabel(p)+': '+(b.arr[j]?pname(b.arr[j]):'sin cubrir')+'\n'});const R=rtIds(d,i,b),UT=utIds(d,i),l=b.arr.slice(b.posts.length).filter(x=>x&&!R.has(x)&&!UT.has(x));if(R.size)t+='Retrabajo: '+[...R].map(pname).join(', ')+'\n';if(UT.size)t+='Cubriendo como Utility: '+[...UT].map(pname).join(', ')+'\n';if(l.length)t+='Libre: '+l.map(pname).join(', ')+'\n'});
+d.blocks.forEach((b,i)=>{if(!b)return;t+='\n'+blockLabel(d,i)+'\n';b.posts.forEach((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(p)t+='Máq. '+postLabel(p)+': '+(b.arr[j]?pname(b.arr[j]):'sin cubrir')+'\n'});const R=rtIds(d,i,b),UT=utIds(d,i),MF=mfIds(d,i),l=b.arr.slice(b.posts.length).filter(x=>x&&!R.has(x)&&!UT.has(x)&&!MF.has(x));mfList(d,i).forEach(x=>{t+='Máq. '+x.ms.join(', ')+' (fijo): '+pname(x.pid)+'\n'});if(R.size)t+='Retrabajo: '+[...R].map(pname).join(', ')+'\n';if(UT.size)t+='Cubriendo como Utility: '+[...UT].map(pname).join(', ')+'\n';if(l.length)t+='Libre: '+l.map(pname).join(', ')+'\n'});
 if(d.nextRing&&c.posts.length){const nb={posts:c.posts.map(p=>p.id),arr:seed(d.nextRing,c)};t+='\nArranque próximo turno ('+nextWorkAfter(date)+')\n';nb.posts.forEach((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(p)t+='Máq. '+postLabel(p)+': '+(nb.arr[j]?pname(nb.arr[j]):'sin cubrir')+'\n'})}
 t+='\nDesayuno y almuerzo\n';
 breakSlots().forEach(s=>{const rows=cover(d,s);if(!rows||!s.ids.length)return;t+=hmAbs(s.start)+' '+s.kind+' T'+s.turn+': '+rows.map(r=>pname(r.id)+(r.orig?' por '+pname(r.orig):'')+(r.st==='ok'?' (máq. '+mql(r)+') → '+(r.u?pname(r.u):'SIN MATERIAL HANDLER'):r.st==='libre'?' (libre)':r.st==='rtp'?' (retrabajo)':r.st==='det'?' (máq. detenida)':' (no está)')).join('; ')+'\n'});

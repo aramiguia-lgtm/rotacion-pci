@@ -255,6 +255,13 @@ body.scr #totop,body.scr #plfab,body.scr .remnext{display:none!important}
 .sxkpi .bad{border-color:var(--bad)}.sxkpi .bad b{color:var(--bad)}
 .sxkpi .hold{border-color:var(--warnink)}.sxkpi .hold b{color:var(--warnink)}
 .sxkpi .ok b{color:var(--accent)}
+.sxkpi.kp5{grid-template-columns:repeat(5,1fr)}@media (max-width:560px){.sxkpi.kp5{grid-template-columns:repeat(2,1fr)}.sxkpi.kp5>:last-child{grid-column:1/-1}}
+.sxkpi button{font:inherit;cursor:pointer;border-radius:14px;padding:.3em .5em;text-align:center;font-weight:700;color:var(--muted);border:3px solid var(--line);background:var(--card)}
+.sxkpi button.sel{outline:4px solid var(--ink);outline-offset:2px}
+.sxkpi .grn{border-color:#1f9d55}.sxkpi .grn b{color:#1f9d55}
+.sxrow.grn{border-left-color:#1f9d55}
+.sxkpl{margin-bottom:.6em;border-width:3px}
+.sxgreen{display:flex;flex-wrap:wrap;gap:.4em}.sxgreen .g{display:inline-flex;align-items:center;gap:.2em;background:#1f9d55;color:#fff;border-radius:12px;padding:.2em .6em;font-size:1.2em}.sxgreen .g.w{background:#b7791f}
 .sxgrid{display:grid;gap:.6em}
 .sxenc{border:3px solid var(--accent);border-radius:14px;padding:.3em .6em;margin-bottom:.6em;font-weight:700;font-size:1.1em;background:var(--card)}.sxenc.no{border-color:var(--line);color:var(--muted)}
 @media (orientation:landscape){body.scr .sxgrid{grid-template-columns:1fr 1fr}body.scr .sxgrid>section:first-child{grid-row:span 2}}
@@ -2334,6 +2341,20 @@ async function gerCopy(){try{await navigator.clipboard.writeText(gerText());noti
 function encBanner(M){const G=Object.values(M.gente||{}).filter(p=>p&&p.id&&!p.del).sort((a,b)=>String(a.name).localeCompare(String(b.name))),e=(M.enc||{})[encKey()],cur=e&&e.who||'',en=encName(M);
 if(!mtCanAct()||!G.length)return `<div class="sxenc ${en?'':'no'}">🧰 Técnico encargado de planta: <b>${en?esc(en):'sin elegir'}</b></div>`;
 return `<label class="sxenc sxc ${en?'':'no'}" style="display:flex;flex-wrap:wrap;align-items:center;gap:.4em;margin-top:0">🧰 Técnico encargado de planta: <select class="sxc" style="font-size:inherit;font-weight:800;flex:1;min-width:10em" aria-label="Técnico encargado de planta en este turno" onchange="encSet(this.value)"><option value="">Toca para elegir…</option>${G.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`}
+/* Cuadros de la Pantalla: al tocar uno se abre la lista de esas máquinas y ahí mismo se asigna o se quita mecánico. */
+let scrKp='';function scrKpi(k){scrKp=scrKp===k?'':k;armed=null;render()}
+function scrKpHTML(k){const {M,open}=pctx(),G=mtData().gente,A=corAll(),P=A.filter(x=>!x.fin),act=mtCanAct(),now=Date.now(),GL=Object.values(G).filter(p=>p&&p.id&&!p.del).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const T={det:'Detenidas',par:'Paradas',cor:'Correctivos en curso',sin:'Sin mecánico',fun:'Funcionando'}[k];
+const ctl=n=>{const x=P.filter(y=>Number(y.n)===n).sort((a,b)=>(a.e==='Máquina'?0:1)-(b.e==='Máquina'?0:1))[0];if(x)return act?corCtl(x,G):`<div class="sxwho">${corNames(x,G).length?'👷 '+esc(andJoin(corNames(x,G))):'⚠️ Sin mecánico'}</div>`;
+return act&&GL.length?`<div class="sxcw"><select class="sxc" aria-label="Asignar mecánico a la máquina ${n}" onchange="corAssignM(${n},this.value)"><option value="">👷 Asignar mecánico…</option>${GL.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>`:''};
+const mrow=m=>{const kk=bitKind(m),o=kk&&open(m.n);return `<div class="sxrow ${kk==='off'?'bad':kk==='hold'?'hold':'grn'}"><b class="sxn">${m.n}</b><div class="sxtx"><b>${kk?bitKL(kk):'✓ Funcionando'}</b>${kk?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):''):' · línea '+(m.line||'?')}${o?`<div class="sxmeta">desde ${bitHM(o.a)}${o.por?' · '+esc(o.por):''}</div>`:''}${ctl(m.n)}</div><div class="sxdur">${o?bitDur(now-o.a):''}</div></div>`};
+let h='';
+if(k==='det'||k==='par'){const L=M.filter(m=>bitKind(m)===(k==='det'?'hold':'off')).sort((a,b)=>a.n-b.n);h=L.length?L.map(mrow).join(''):`<p class="sxok">✓ Ninguna</p>`}
+else if(k==='fun'){const L=M.filter(m=>!bitKind(m)).sort((a,b)=>(a.line||0)-(b.line||0)||a.n-b.n);h=L.length?`<div class="sxgreen">${L.map(m=>{const x=P.find(y=>Number(y.n)===m.n);return `<span class="g${x?' w':''}" title="${x?'Tiene un correctivo abierto':''}"><b>${m.n}</b>${x?'🛠️':''}</span>`}).join('')}</div>`+(P.some(x=>L.some(m=>m.n===Number(x.n)))?`<p class="sxsub">🛠️ = funcionando pero con un correctivo abierto (por ejemplo la bagger).</p>`:''):`<p class="sxsub">Ninguna máquina funcionando.</p>`}
+else{const Q=corNoSol(A,M);let L=P.map(x=>corRowHTML(x,G,stopTxt(M,open,x.n),act));let QQ=Q.map(m=>mrow(m));
+if(k==='sin'){L=P.filter(x=>!corNames(x,G).length).map(x=>corRowHTML(x,G,stopTxt(M,open,x.n),act))}
+h=L.concat(QQ).join('')||`<p class="sxok">✓ Ninguno</p>`}
+return `<section class="sxsec sxkpl"><h2>${T} <button class="pill sxc" style="float:right" onclick="scrKpi('')">✕ Cerrar</button></h2>${act&&!GL.length&&k!=='fun'?'<p class="sxsub">Para asignar, agrega a los mecánicos en Personal → Mantenimiento.</p>':''}${h}</section>`}
 let scrTab='hoy';function scrSetTab(t){scrTab=t;armed=null;render();window.scrollTo(0,0)}
 function screenHTML(){date=todayStr();const d=day(),t=new Date(),nS=S.machines.filter(m=>bitKind(m)==='hold').length,nP=S.machines.filter(m=>bitKind(m)==='off').length,L=corPend(),G=mtData().gente,nQ=corNoSol(corAll(),S.machines).length,nU=L.filter(x=>!corNames(x,G).length).length+nQ;
 const fecha=(s=>s.charAt(0).toUpperCase()+s.slice(1))(t.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}));
@@ -2345,7 +2366,8 @@ if(window.cloud&&cloud.mode==='compartido'&&(cloud.mantErr||cloud.bitErr))h+=`<d
 const foot=`<div class="sxfoot"><span>Se actualiza sola · ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}</span><span><button class="pill" onclick="scrFull()">⛶ Pantalla completa</button> <button class="pill" onclick="scrClose()">Salir</button></span></div>`;
 if(scrTab==='px')return h+`<div class="sxpx">`+pxHTML()+`</div>`+foot;
 if(scrTab==='ger')return h+gerHTML(S.machines,bitOpen,mtData(),S.g)+foot;
-h+=`<div class="sxkpi"><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${L.length+nQ?'hold':'ok'}"><b>${L.length+nQ}</b>correctivos</div><div class="${nU?'bad':'ok'}"><b>${nU}</b>sin mecánico</div></div>`;
+{const K=[['det',nS,nS?'hold':'ok','detenidas'],['par',nP,nP?'bad':'ok','paradas'],['cor',L.length+nQ,L.length+nQ?'hold':'ok','correctivos'],['sin',nU,nU?'bad':'ok','sin mecánico'],['fun',S.machines.length-nS-nP,'grn','funcionando']];
+h+=`<div class="sxkpi kp5">${K.map(([k,n,c,l])=>`<button class="${c}${scrKp===k?' sel':''}" aria-expanded="${scrKp===k}" onclick="scrKpi('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`+(scrKp?scrKpHTML(scrKp):'')}
 h+=`<div class="sxgrid"><section class="sxsec"><h2>🔄 Rotación ahora</h2>${scrRot(d)}${breakBanner(d)}</section>`;
 h+=`<section class="sxsec"><h2>🛠️ Correctivos en curso</h2>${scrCor()}</section>`;
 h+=`<section class="sxsec"><h2>⛔ Máquinas detenidas y paradas</h2>${scrStops()}</section></div>`;
@@ -2573,7 +2595,7 @@ const T=[['hoy','Hoy'],['maquinas','Máquinas'],['puestos','Puestos'],['personal
 if(window.cloud&&cloud.isAdmin&&cloud.isAdmin()&&!S.example)T.splice(T.length-1,0,['equipo','Equipo']);
 return T}
 /* Solo ver: se desactiva todo lo que cambia datos; quedan pestañas, fechas, imprimir y copiar. */
-const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','scrOpen','scrClose','scrFull']);
+const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','scrKpi','scrOpen','scrClose','scrFull']);
 const roName=a=>{const m=String(a||'').trim().match(/^[A-Za-z_$][\w$.]*/);return m?m[0]:''};
 function roAllowed(el){for(const at of ['onclick','onchange','oninput']){const v=el.getAttribute(at);if(v&&!RO_OK.has(roName(v)))return false}return true}
 function roLock(){const app=$('#app');if(!app)return;const ro=isRO();app.classList.toggle('ro',ro);if(!ro)return;

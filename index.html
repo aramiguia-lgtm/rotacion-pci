@@ -1429,14 +1429,17 @@ if(j<0){const nums=nl.split(',').filter(Boolean);j=labs.findIndex(x=>x&&x!=='uti
 if(j<0){noPost.push(lab.replace(/^m[aá]q\.?\s*/i,''));return}
 if(set[j]!==undefined)return;
 const p=findPerson(who);
-if(p===null){set[j]=null;return}
+/* «Sin cubrir» en el texto no deja el puesto vacío: se llena con quien hoy quedó sin puesto. */
+if(p===null)return;
 if(!p){miss.push(who);return}
 if(used.has(p.id))return;
 set[j]=p.id;used.add(p.id);
 });
 if(!set.some(x=>x!==undefined)){notice={t:'No reconocí ningún puesto de hoy en el texto.'+(noPost.length?' Puestos que no están hoy: '+noPost.join(', ')+'.':''),bad:true};return rr()}
 /* Lo que no venía en el texto se completa con quien quedó sin puesto, en el orden que tenía el bloque. */
-const old=(b.base||b.arr).slice(),rest=old.filter(x=>x&&!used.has(x));
+const ok0=new Set(ctx(0).ids),old=(b.base||b.arr).slice(),rest=old.filter(x=>x&&!used.has(x));
+/* También entra quien está presente hoy aunque no estuviera en el bloque anterior (marcado después). */
+ok0.forEach(x=>{if(!used.has(x)&&rest.indexOf(x)<0)rest.push(x)});
 const arr=set.map(x=>x===undefined?null:x);
 for(let j=0;j<n;j++)if(set[j]===undefined)arr[j]=rest.shift()||null;
 const out=arr.concat(rest);

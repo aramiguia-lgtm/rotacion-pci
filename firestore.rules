@@ -12,7 +12,8 @@ service cloud.firestore {
     function hasGroup(gid) { return isMember() && gid in me().docs; }
     function canEdit(gid) { return isAdmin() || (hasGroup(gid) && me().rol == 'supervisor'); }
     function isSup() { return isMember() && me().rol in ['admin', 'supervisor']; }
-    function validRole() { return request.resource.data.rol in ['admin', 'supervisor', 'utility']; }
+    function validRole() { return request.resource.data.rol in ['admin', 'supervisor', 'utility', 'mecanico']; }
+    function isMec() { return isMember() && me().rol == 'mecanico'; }
 
     // Grupos personales (antes de activar el administrador). Solo el dueño.
     match /usuarios/{uid}/{rest=**} {
@@ -41,7 +42,14 @@ service cloud.firestore {
     // Planta compartida: máquinas y puestos de los 4 grupos. Todos la ven; la cambian supervisores y administrador.
     match /planta/{doc} {
       allow read: if isMember();
-      allow write: if isAdmin() || (isMember() && me().rol == 'supervisor');
+      allow write: if isAdmin() || (isMember() && me().rol == 'supervisor')
+        || (isMec() && doc in ['main', 'bitacora']);
+    }
+
+    // Distribución del día de cada grupo para el área común: la ven todos, la escribe el supervisor del grupo.
+    match /turnos/{gid} {
+      allow read: if isMember();
+      allow write: if canEdit(gid);
     }
 
     // Lista de supervisores (la mantiene el administrador) y avisos a supervisores.

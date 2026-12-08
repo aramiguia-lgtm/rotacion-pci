@@ -325,13 +325,14 @@ const GKEY='rotgrupos:';
 const URLG=(()=>{try{const v=new URLSearchParams(location.search).get('grupo');const g=String(v==null?'':v).trim().replace(/^grupo\s*/i,'');return g||null}catch(e){return null}})();
 const inFrame=(()=>{try{return window.top!==window.self}catch(e){return true}})();
 let urlDone=false;
+const URLAREA=(()=>{try{return new URLSearchParams(location.search).has('area')}catch(e){return false}})();
 const lsGet=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 let saveT=null,saveFail=false,cDirty=false;
 let autoGen=false;
 function save(){if(!S||!S.g||S.example)return;if(!plantApplying)bitTick();if(!autoGen)cDirty=true;clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
-function saveNow(){clearTimeout(saveT);saveT=null;if(!S||!S.g||S.example)return;S.saved=Date.now();const dirty=cDirty;if(dirty)S.edit=S.saved;const ok=lsSet(GKEY+'g:'+S.g,S);lsSet(GKEY+'last',S.g);if(ok&&dirty){cDirty=false;window.cloud&&cloud.changed(S.g)}if(ok)plantCheck();if(!ok&&!saveFail){saveFail=true;notice={t:'No se pudo guardar en este dispositivo. Revisa que el navegador permita guardar datos de sitios.',bad:true};rr()}}
+function saveNow(){clearTimeout(saveT);saveT=null;if(!S||!S.g||S.example)return;S.saved=Date.now();const dirty=cDirty;if(dirty)S.edit=S.saved;const ok=lsSet(GKEY+'g:'+S.g,S);lsSet(GKEY+'last',S.g);if(ok&&dirty){cDirty=false;window.cloud&&cloud.changed(S.g)}if(ok){plantCheck();turnoCheck()}if(!ok&&!saveFail){saveFail=true;notice={t:'No se pudo guardar en este dispositivo. Revisa que el navegador permita guardar datos de sitios.',bad:true};rr()}}
 window.addEventListener('pagehide',()=>{if(saveT)saveNow()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow()});
 const mainOf=()=>{const o=Object.assign({},S);delete o.days;return clone(o)};
@@ -1104,6 +1105,7 @@ function rr(){const y=window.scrollY;render();window.scrollTo(0,y)}
 function render(){
 if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
 teamOpen=false;
+if(areaShown()){document.body.classList.remove('scr');$('#app').innerHTML=areaHTML();notice=null;return}
 document.body.classList.toggle('scr',!!(scrOn&&S&&S.g&&!printing));
 if(!S||!S.g){$('#app').innerHTML=startHTML();return}
 if(!bitSnap||bitSnap._g!==S.g)bitSnapNow();
@@ -1113,7 +1115,7 @@ if(printing){$('#app').innerHTML=printHTML(d);nightDom($('#app'));if(onZebra())f
 if(tab==='hoy'&&!d.blocks.some(Boolean)&&canGen()&&isWork(date)){autoGen=true;try{gen(0)}finally{autoGen=false}}
 else if(tab==='hoy'&&date>todayStr()&&stale(d)&&canGen()){autoGen=true;try{gen(0)}finally{autoGen=false}notice=notice||{t:'La rotación de '+fmtD(date)+' se rehízo con los puestos actuales.'}}
 else if(stale(d))d.dirty=true;
-let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
+let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Área común</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
 if(S.example)h+=`<div class="ex">Estás viendo un ejemplo con nombres inventados. No se guarda. Para tu grupo, toca «+ Nuevo grupo».</div>`;
 const TABS=myTabs();if(!TABS.some(t=>t[0]===tab))tab='hoy';
 h+=unlockBox()+(devLocked()?'':avisosHTML());
@@ -2229,6 +2231,73 @@ h+=`<section class="sxsec"><h2>⛔ Máquinas detenidas y paradas</h2>${scrStops(
 h+=`<div class="sxfoot"><span>Se actualiza sola · ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}</span><span><button class="pill" onclick="scrFull()">⛶ Pantalla completa</button> <button class="pill" onclick="scrClose()">Salir</button></span></div>`;
 return h}
 
+
+/* ---------- Área común: lo que ven todos (también utility y mecánicos) ----------
+   Máquinas detenidas y paradas, prioridades, distribución del turno que está trabajando y solicitudes de asistencia.
+   Nadie cambia la rotación aquí. Supervisores, administrador y mecánicos pueden detener o activar una máquina. */
+let areaOn=false,areaPick=null,turnoSig='',turnoT=null;
+function areaShown(){return !!(URLAREA||areaOn||(window.cloud&&cloud.isMec&&cloud.isMec()))}
+function areaOpenF(){areaOn=true;areaPick=null;armed=null;render();window.scrollTo(0,0)}
+function areaCloseF(){areaOn=false;areaPick=null;render();window.scrollTo(0,0)}
+function turnoData(){const T=todayStr(),d=S.days&&S.days[T];if(!d||!isWork(T))return {day:T,off:true,shift:S.shift||'dia'};
+const B=(d.blocks||[]).map((b,i)=>{if(!b)return null;const r=b.posts.map((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p)return null;const sel=b.arr[j]||'';return [postLabel(p),sel?pname(sel)+pmark(sel):'',postHeld(p)?1:0]}).filter(Boolean);
+let fx=[],u=[];try{fx=mfList(d,i).map(e=>[e.ms.join(', '),pname(e.pid)])}catch(e){}try{u=Array.from(utIds(d,i)).map(pname)}catch(e){}return {r,fx,u}});
+return {day:T,shift:S.shift||'dia',start:d.start,hours:d.hours,n:d.n,blocks:B}}
+function turnoCheck(){if(!S||!S.g||S.example||!window.cloud||cloud.mode!=='compartido'||!cloud.canWrite||!cloud.canWrite(S.g))return;
+let x;try{x=turnoData()}catch(e){return}const sg=S.g+'|'+JSON.stringify(x);if(sg===turnoSig)return;
+clearTimeout(turnoT);turnoT=setTimeout(()=>cloud.pushTurno(S.g,x).then(r=>{if(r==='ok')turnoSig=sg}),1500)}
+const aKind=m=>!m.on?'off':m.hold?'hold':'';
+function aOpen(n){return Object.values(cloud.bit||{}).filter(r=>r&&r.n===n&&!r.b&&!r.del&&r.a).sort((a,b)=>b.a-a.a)[0]}
+function aTurnos(){const now=Date.now(),out=[];Object.values(cloud.turnos||{}).forEach(t=>{if(!t||t.off||!t.start||!t.day)return;
+const s0=new Date(t.day+'T'+t.start+':00').getTime(),bl=(t.hours||2)*36e5,e0=s0+bl*(t.n||6);if(now<s0||now>=e0)return;
+out.push({t,i:Math.floor((now-s0)/bl),s0,bl})});return out.sort((a,b)=>String(a.t.g).localeCompare(String(b.t.g),'es',{numeric:true}))}
+function aRows(b){if(!b)return `<p class="sxsub">Este bloque todavía no está generado.</p>`;
+let h=b.r.map(x=>`<div class="rr${x[2]?' h':''}"><b>${esc(x[0])}</b><span>${x[1]?esc(x[1]):'Sin cubrir'}${x[2]?'<small>Detenida</small>':''}</span></div>`).join('');
+if(b.fx&&b.fx.length)h+=b.fx.map(x=>`<div class="rr"><b>${esc(x[0])}</b><span>${esc(x[1])} <small>fijo</small></span></div>`).join('');
+if(b.u&&b.u.length)h+=`<div class="rr"><b>Utility</b><span>${b.u.map(esc).join(', ')}</span></div>`;return h}
+function aRot(){const L=aTurnos();if(!L.length)return `<p class="sxsub">Ahora no hay ningún grupo en turno, o su supervisor todavía no abrió la app hoy.</p>`;
+return L.map(({t,i,s0,bl})=>{const lab=k=>bitHM(s0+k*bl)+' – '+bitHM(s0+(k+1)*bl),nb=(t.blocks||[])[i+1];
+return `<div class="rnow"><div class="rh">Grupo ${esc(t.g)} · ${lab(i)}<span>${t.shift==='noche'?'Noche':'Día'} · bloque ${i+1} de ${t.n||6}</span></div>${aRows((t.blocks||[])[i])}</div>`+(nb?`<div class="sxnext"><div class="sxh3">Siguiente: ${lab(i+1)}</div>${nb.r.map(x=>`<span class="sxnx"><b>${esc(x[0])}</b> ${x[1]?esc(x[1]):'Sin cubrir'}</span>`).join('')}</div>`:'')}).join('')}
+function aMachines(can){const M=((cloud.plant||{}).machines||[]).slice(),now=Date.now();if(!M.length)return `<p class="sxsub">Todavía no hay máquinas en la planta compartida.</p>`;
+const n=M.filter(m=>m.prio).length,col=m=>{if(!m.prio||!n)return 'var(--muted)';return `hsl(${n<2?0:Math.round(120*(m.prio-1)/(n-1))} 72% 40%)`};
+M.sort((a,b)=>(a.prio||999)-(b.prio||999)||a.n-b.n);
+return M.map(m=>{const k=aKind(m),o=k&&aOpen(m.n);let act='';
+if(can){if(k)act=`<button class="pill" onclick="areaStart(${m.n})">▶ Activar</button>`;else act=areaPick===m.n?'':`<button class="pill" onclick="areaPick=${m.n};rr()">⏸ Detener</button>`}
+let h=`<div class="sxrow ${k==='off'?'bad':k==='hold'?'hold':''}"><b class="sxn">${m.n}</b><div class="sxtx">${m.prio?`<span style="background:${col(m)};color:#fff;font-weight:800;padding:2px 8px;border-radius:8px">Prioridad ${m.prio}</span> `:''}<b>${k?bitKL(k):'✓ Funcionando'}</b>${k?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):''):''}<div class="sxmeta">Línea ${m.line||'?'}${o?' · desde '+bitHM(o.a)+(o.por?' · '+esc(o.por):''):''}</div></div><div class="sxdur">${o?bitDur(now-o.a):''} ${act}</div></div>`;
+if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p style="margin:0 0 6px"><b>Detener máquina ${m.n}</b></p><select id="ar_r"><option value="">Motivo…</option>${reasonOpts('')}</select><input id="ar_n" placeholder="Nota (opcional)" style="margin-top:6px"><div class="pbar" style="margin-top:8px"><button class="btn" style="margin-top:0" onclick="areaStop(${m.n})">Detener</button><button class="btn soft" style="margin-top:0" onclick="areaPick=null;rr()">Cancelar</button></div></div>`;
+return h}).join('')}
+function aCor(){const C2=(cloud.mant||{}).cor||{},G=(cloud.mant||{}).gente||{},now=Date.now(),L=Object.values(C2).filter(x=>x&&x.id&&!x.del&&!x.fin&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0));
+if(!L.length)return `<p class="sxok">✓ No hay solicitudes pendientes</p>`;
+return L.map(x=>{const w=x.who&&G[x.who]&&!G[x.who].del?G[x.who].name:'';return `<div class="sxrow ${w?'asg':'una'}"><b class="sxn">${esc(x.n)}</b><div class="sxtx"><b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}<div class="sxwho">${w?'👷 '+esc(w):'⚠️ Sin asignar'}</div><div class="sxmeta">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day||todayStr()))} ${bitHM(x.a)}${x.g?' · grupo '+esc(x.g):''}</div></div><div class="sxdur">${bitDur(now-x.a)}</div></div>`}).join('')}
+function areaHTML(){const c=window.cloud||{},t=new Date();
+let h=`<div class="sxtop"><div><div class="sxg">🏭 Área común</div><div class="sxdate">Lo ven todos · la rotación solo se cambia en la página de cada grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
+if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
+if(!c.user&&!c.ready){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
+if(!c.user){h+=`<div class="cbox"><p style="margin:0"><b>Entra con tu correo de Google</b> para ver la planta.</p><p class="sub">El administrador tiene que haberte agregado al equipo.</p><button class="btn" onclick="cloud.signIn()">Entrar con Google</button>${c.err?`<div class="warn">${esc(c.err)}</div>`:''}</div>`;return h+areaFoot(c)}
+if(c.mode==='sinacceso'){h+=`<div class="cbox"><p style="margin:0"><b>🔒 Sin acceso</b></p><p class="sub">Tu correo ${esc(c.user.email)} no está en el equipo. Pide a la administradora que te agregue (como Mecánico / pantalla o Solo ver).</p></div>`;return h+areaFoot(c)}
+if(c.mode!=='compartido'){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
+const can=!!(c.canStop&&c.canStop()),M=(c.plant||{}).machines||[],nS=M.filter(m=>aKind(m)==='hold').length,nP=M.filter(m=>aKind(m)==='off').length,nC=Object.values((c.mant||{}).cor||{}).filter(x=>x&&!x.del&&!x.fin&&x.n!=null).length;
+h+=`<div class="sxkpi"><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${nC?'hold':'ok'}"><b>${nC}</b>solicitudes</div><div class="ok"><b>${M.length-nS-nP}</b>funcionando</div></div>`;
+if(c.plantErr||c.bitErr)h+=`<div class="warn">${esc(c.plantErr||c.bitErr)}</div>`;
+h+=`<div class="sxgrid"><section class="sxsec"><h2>🔄 Distribución del turno</h2>${aRot()}</section>`;
+h+=`<section class="sxsec"><h2>⛔ Máquinas y prioridades</h2>${can?'<p class="sub" style="margin-top:0">Al detener o activar una máquina, el tiempo empieza o deja de contar en la bitácora.</p>':''}${aMachines(can)}</section>`;
+h+=`<section class="sxsec"><h2>🛠️ Solicitudes de asistencia</h2>${aCor()}</section></div>`;
+return h+areaFoot(c)}
+function areaFoot(c){const back=!URLAREA&&!(c.isMec&&c.isMec())&&S&&S.g;
+return `<div class="sxfoot"><span>${c.user?esc(c.name||c.user.email)+' · ':''}se actualiza sola</span><span>${back?'<button class="pill" onclick="areaCloseF()">‹ Volver al grupo</button> ':''}<button class="pill" onclick="scrFull()">⛶ Pantalla completa</button>${c.user?` <button class="pill" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir'}</button>`:''}</span></div>`}
+function aEdit(n,f){const c=cloud;if(!c.canStop||!c.canStop()){notice={t:'Tu acceso es solo para ver.',bad:true};rr();return null}
+const P=JSON.parse(JSON.stringify(c.plant||{})),m=(P.machines||[]).find(x=>x.n===n);if(!m){notice={t:'No se encontró la máquina '+n+'.',bad:true};rr();return null}
+const now=Date.now(),who=c.name||(c.user&&c.user.email)||'',op=aOpen(n),out=[];if(op)out.push(Object.assign({},op,{b:now,porFin:who}));f(m,now,who,out);return {P,out}}
+async function areaStop(n){const r=($('#ar_r')||{}).value||'',nt=String(($('#ar_n')||{}).value||'').trim();if(!r){notice={t:'Elige el motivo.',bad:true};return rr()}
+const x=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note=nt;out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt,a:now,b:0,por:who,g:''})});if(!x)return;
+const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
+await cloud.pushBit(x.out);areaPick=null;notice={t:'Máquina '+n+' detenida. El tiempo empezó a contar.'};rr()}
+async function areaStart(n){if(armed!=='ast'+n){armed='ast'+n;notice={t:'Toca otra vez «▶ Activar» para poner la máquina '+n+' a funcionar.'};return rr()}armed=null;
+const x=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note=''});if(!x)return;
+const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
+if(x.out.length)await cloud.pushBit(x.out);notice={t:'Máquina '+n+' activa. Se dejó de contar el tiempo.'};rr()}
+setInterval(()=>{if(ready&&areaShown()&&!printing&&!cloudBusy())rr()},30000);
+
 /* ---------- Avisos a supervisores (cloud.js): se quedan hasta que todos los marcan como vistos ---------- */
 let avOpen=false;const avAlerted=new Set();
 function avisosHTML(){const c=window.cloud;if(!c||!c.isSup||!c.isSup())return '';let h='';
@@ -2378,7 +2447,7 @@ app.querySelectorAll('input:not([type=date]):not([type=month]),textarea,select')
 function openTeam(){teamOpen=true;teamEdit=null;armed=null;render();window.scrollTo(0,0)}
 let claimName='';
 async function claimAdmin(){const v=($('#adn')&&$('#adn').value||'').trim();if(v)claimName=v;if(armed!=='claim'){armed='claim';rr();const i=$('#adn');if(i)i.value=claimName;return}armed=null;const n=claimName;notice={t:'Activando el equipo…'};rr();const r=await cloud.claimAdmin(n);notice=r==='ok'?{t:'Listo: eres el administrador. Ahora agrega a tu equipo en «👥 Administrar equipo».'}:{t:r,bad:true};rr()}
-const ROLES=[['supervisor','Supervisor','Edita la rotación de su grupo'],['utility','Solo ver','Ve la rotación y los descansos, no cambia nada'],['admin','Administrador','Maneja el equipo y todos los grupos']];
+const ROLES=[['supervisor','Supervisor','Edita la rotación de su grupo'],['utility','Solo ver','Ve la rotación y los descansos, no cambia nada'],['admin','Administrador','Maneja el equipo y todos los grupos'],['mecanico','Mecánico / pantalla','Sin grupo: ve el área común y detiene o activa máquinas']];
 const parseGs=v=>String(v||'').split(/[,;\s]+/).map(x=>x.trim().replace(/^grupo/i,'')).filter(Boolean);
 function memberForm(m){const isMe=m&&m.email===String(cloud.user.email||'').toLowerCase();const r=m?m.rol:'supervisor';
 return `<div class="cbox"><h2 style="margin-top:0">${m?'Cambiar a '+esc(m.nombre||m.email):'Agregar a una persona'}</h2>
@@ -2402,7 +2471,7 @@ return h}
 async function saveMember(email){const isNew=!email;email=email||($('#tm_e')&&$('#tm_e').value)||'';const n=$('#tm_n')?$('#tm_n').value:'';const me=String(cloud.user.email||'').toLowerCase();const self=email.toLowerCase()===me;
 const r=self?'admin':($('#tm_r')?$('#tm_r').value:'supervisor');const gs=self?[]:parseGs($('#tm_g')?$('#tm_g').value:'');
 if(isNew&&cloud.members.some(m=>m.email===email.trim().toLowerCase())){notice={t:'Esa persona ya está en el equipo. Toca «Cambiar» en su tarjeta.',bad:true};return rr()}
-if(r!=='admin'&&!gs.length){notice={t:'Escribe al menos un grupo para esa persona.',bad:true};return rr()}
+if(r!=='admin'&&r!=='mecanico'&&!gs.length){notice={t:'Escribe al menos un grupo para esa persona.',bad:true};return rr()}
 const res=await cloud.saveMember(email,r,n,gs);if(res==='ok'){teamEdit=null;notice={t:'Guardado. La persona entra a la app con ese correo y verá su grupo.'}}else notice={t:res,bad:true};rr()}
 async function delMember(email){const k='dm:'+email;if(armed!==k){armed=k;return rr()}armed=null;const res=await cloud.delMember(email);notice=res==='ok'?{t:'Quitada del equipo. Su grupo se borra de sus aparatos la próxima vez que abran la app.'}:{t:res,bad:true};rr()}
 /* Nube: entrar con Google y sincronizar los grupos entre aparatos (cloud.js). */
@@ -2411,7 +2480,7 @@ const err=c.err?`<p class="sub" style="color:var(--bad);margin:8px 0 0">${esc(c.
 if(!c.ready)return `<div class="cbox"><b>☁ Conectando con la nube…</b>${err}</div>`;
 if(!c.user)return `<div class="cbox"><h2 style="margin-top:0">☁ Sincronizar con tu correo</h2><p class="sub">Entra con tu cuenta de Google y tus grupos se guardan en la nube. Lo que cambies en el teléfono aparece solo en la computadora o la tablet donde entres con el mismo correo.</p><button class="btn" style="margin-top:0" onclick="cloud.signIn()">Entrar con Google</button>${err}</div>`;
 if(!c.mode)return `<div class="cbox"><b>☁ Revisando tu acceso…</b> ${esc(c.user.email)}${err}</div>`;
-const outB=`<button class="btn soft" style="margin-top:10px" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir de la cuenta'}</button>`;
+const outB=`<button class="btn soft" style="margin-top:10px" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir (tus grupos se borran de este aparato; siguen en la nube)':'Salir de la cuenta'}</button>`;
 if(c.mode==='sinacceso')return `<div class="cbox"><p style="margin:0"><b>🔒 Sin acceso</b></p><p class="sub" style="margin:4px 0 0">Tu correo ${esc(c.user.email)} no está en el equipo. Pide al administrador que te agregue con este correo. Mientras tanto, lo que hagas queda solo en este aparato.</p>${err}${outB}</div>`;
 const roleTxt=c.mode==='compartido'?` · ${({admin:'Administrador',supervisor:'Supervisor',utility:'Solo ver'})[c.role]||''}${c.role!=='admin'?' · '+(c.groups.length?'Grupo '+c.groups.map(esc).join(', '):'sin grupo asignado'):''}`:'';
 const claim=c.canClaim?`<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--line)"><b>👥 Activar el equipo</b><p class="sub" style="margin:4px 0 8px">Te vuelves administrador: agregas a los supervisores y utilities con su correo, les das su rol y su grupo, y los quitas cuando se vayan. Tus grupos pasan a la nube del equipo. Antes tienen que estar pegadas las reglas nuevas en Firebase.</p><label for="adn" style="margin-top:0">Tu nombre</label><input id="adn" placeholder="Ej. Aramis" autocomplete="off"><button class="btn" onclick="claimAdmin()">${armed==='claim'?'Toca otra vez para activar':'Hacerme administrador'}</button></div>`:'';
@@ -2423,7 +2492,7 @@ async function syncPush(){if(!S||!S.g)return;if(armed!=='spush'){armed='spush';r
 function cloudOut(){if(armed!=='cout'){armed='cout';return rr()}armed=null;cloud.signOut()}
 function cloudBusy(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 let cloudKey='';
-function cloudUI(){if(!ready||printing)return;const c=window.cloud||{};const k=[c.mode,c.role,(c.groups||[]).join(','),c.user&&c.user.uid,(c.avisos||[]).map(a=>a.id+':'+Object.keys(a.vistos||{}).length).join(','),c.avErr||''].join('|');const roleChanged=k!==cloudKey;cloudKey=k;if((roleChanged||teamOpen||!S||!S.g||tab==='grupo'||tab==='equipo'||tab==='plan')&&!cloudBusy()){const keep={};document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>{if(e.value)keep[e.id]=e.value});rr();for(const id in keep){const e=document.getElementById(id);if(e&&!e.value)e.value=keep[id]}}}
+function cloudUI(){if(!ready||printing)return;const c=window.cloud||{};const k=[c.mode,c.role,(c.groups||[]).join(','),c.user&&c.user.uid,(c.avisos||[]).map(a=>a.id+':'+Object.keys(a.vistos||{}).length).join(','),c.avErr||''].join('|');const roleChanged=k!==cloudKey;cloudKey=k;if((roleChanged||teamOpen||areaShown()||!S||!S.g||tab==='grupo'||tab==='equipo'||tab==='plan')&&!cloudBusy()){const keep={};document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>{if(e.value)keep[e.id]=e.value});rr();for(const id in keep){const e=document.getElementById(id);if(e&&!e.value)e.value=keep[id]}}}
 let cloudWait=null;
 function cloudApply(g,o,force){g=String(g);if(!o||typeof o!=='object')return;o.g=g;
 if(S&&String(S.g)===g&&!S.example){if(!force&&(saveT||cloudBusy())){clearTimeout(cloudWait);cloudWait=setTimeout(()=>cloudApply(g,o),2000);return}

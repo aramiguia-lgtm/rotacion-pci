@@ -61,7 +61,7 @@ select.miss{border-color:var(--bad)}
 .prow .nm{flex:1 1 130px}
 .prow select{width:auto;flex:none}
 .prow .num{font-size:22px;min-width:34px;font-variant-numeric:tabular-nums}
-.pill{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+a.pill{text-decoration:none;display:inline-block}.pill{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 .pill.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .pill.stop{border-color:var(--bad);color:var(--bad)}
 .tag{font-size:15px;color:var(--muted)}
@@ -321,6 +321,10 @@ const kvPut=(k,v)=>{if(!db)return;try{db.transaction('kv','readwrite').objectSto
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* Guardado: solo en este dispositivo, separado por número de grupo. Un grupo nunca toca los datos de otro. */
 const GKEY='rotgrupos:';
+/* Enlace directo a un grupo (?grupo=3), para las páginas de cada grupo en la web. */
+const URLG=(()=>{try{const v=new URLSearchParams(location.search).get('grupo');const g=String(v==null?'':v).trim().replace(/^grupo\s*/i,'');return g||null}catch(e){return null}})();
+const inFrame=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+let urlDone=false;
 const lsGet=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
@@ -1109,7 +1113,7 @@ if(printing){$('#app').innerHTML=printHTML(d);nightDom($('#app'));if(onZebra())f
 if(tab==='hoy'&&!d.blocks.some(Boolean)&&canGen()&&isWork(date)){autoGen=true;try{gen(0)}finally{autoGen=false}}
 else if(tab==='hoy'&&date>todayStr()&&stale(d)&&canGen()){autoGen=true;try{gen(0)}finally{autoGen=false}notice=notice||{t:'La rotación de '+fmtD(date)+' se rehízo con los puestos actuales.'}}
 else if(stale(d))d.dirty=true;
-let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
+let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
 if(S.example)h+=`<div class="ex">Estás viendo un ejemplo con nombres inventados. No se guarda. Para tu grupo, toca «+ Nuevo grupo».</div>`;
 const TABS=myTabs();if(!TABS.some(t=>t[0]===tab))tab='hoy';
 h+=unlockBox()+(devLocked()?'':avisosHTML());
@@ -2424,12 +2428,12 @@ let cloudWait=null;
 function cloudApply(g,o,force){g=String(g);if(!o||typeof o!=='object')return;o.g=g;
 if(S&&String(S.g)===g&&!S.example){if(!force&&(saveT||cloudBusy())){clearTimeout(cloudWait);cloudWait=setTimeout(()=>cloudApply(g,o),2000);return}
 const t=tab;lsSet(GKEY+'g:'+g,o);S=o;prepS();if(plantOn())plantMerge(cloud.plant);tab=t;if(!printing)rr();return}
-lsSet(GKEY+'g:'+g,o);if(!S||!S.g)render()}
+lsSet(GKEY+'g:'+g,o);if(URLG===g&&!urlDone&&(!S||!S.g)){urlDone=true;return openGroup(g)}if(!S||!S.g)render()}
 function cloudRemove(g){g=String(g);lsDel(GKEY+'g:'+g);if(S&&String(S.g)===g&&!S.example){clearTimeout(saveT);saveT=null;S=defaults();SHIFT='dia';tab='hoy';notice={t:'El grupo '+g+' se borró desde otro aparato.'};render()}else if(!S||!S.g)render()}
 
 /* Arranque: abre el último grupo usado en este dispositivo. */
 (function(){
-const last=lsGet(GKEY+'last');let o=last!=null?lsGet(GKEY+'g:'+last):null;
+const last=URLG!=null?URLG:lsGet(GKEY+'last');let o=last!=null?lsGet(GKEY+'g:'+last):null;if(URLG!=null&&o)urlDone=true;
 if(o){let msg=null;if(!o.machines){o=convertSimple(o);msg='El grupo '+o.g+' se pasó a la versión completa. Revisa Máquinas, Personal y Desayuno y almuerzo.'}S=o;prepS();date=nextShift();notice=msg?{t:msg}:null;if(msg)saveNow()}
 else{S=defaults();SHIFT='dia'}
 ready=true;render();

@@ -78,7 +78,16 @@ C.signIn = async () => {
     C.err = msg(e); ui();
   }
 };
-C.signOut = async () => { if (!auth) return; stopAll(); const m = getMeta(); m.base = {}; m.uid = null; m.mode = null; setMeta(m); await A.signOut(auth).catch(() => { }); };
+C.signOut = async () => {
+  if (!auth) return;
+  /* Al salir con el equipo activado, los grupos que vinieron de la nube se borran de este aparato,
+     para que nadie más que use este teléfono o computadora los vea. Antes se sube lo pendiente. */
+  if (C.mode === 'compartido') {
+    for (const g of Object.keys(getMeta().dirty)) { if (C.canWrite(g)) { try { await C.pushNow(g) } catch (e) { } } }
+    const left = getMeta().dirty;
+    Object.keys(getMeta().base).forEach(g => { if (!left[g]) gone(g) });
+  }
+  stopAll(); const m = getMeta(); m.base = {}; m.uid = null; m.mode = null; setMeta(m); await A.signOut(auth).catch(() => { }); };
 
 function msg(e) {
   const c = e && e.code || '';

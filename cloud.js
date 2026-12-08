@@ -37,9 +37,9 @@ const ui = () => { try { window.cloudUI && window.cloudUI() } catch (e) { } };
 
 let A, F, auth, db, timers = {};
 let subs = [];            // escuchas activas de grupos
-let subMe = null, subTeam = null, subAll = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null;
+let subMe = null, subTeam = null, subAll = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null, subAs = null;
 const stopGroups = () => { subs.forEach(u => { try { u() } catch (e) { } }); subs = [] };
-const stopAll = () => { stopGroups(); [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
+const stopAll = () => { stopGroups(); [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (subAs) { try { subAs() } catch (e) { } subAs = null } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
 
 const shared = () => C.mode === 'compartido';
 const gref = g => shared() ? F.doc(db, 'grupos', docId(g)) : F.doc(db, 'usuarios', C.user.uid, 'grupos', docId(g));
@@ -184,13 +184,14 @@ async function decide(u) {
       if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false }
       if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false }
       if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false }
+      if (subAs) { try { subAs() } catch (e) { } subAs = null }
       if (was) dropLocal(null);
       setMode('sinacceso'); ui(); return;
     }
     const x = d.data();
     setMode('compartido');
     C.role = x.rol; C.name = x.nombre || '';
-    listenPlant(); listenPx(); listenBit(); listenAvisos();
+    listenPlant(); listenPx(); listenBit(); listenAs(); listenAvisos();
     C.groups = (x.grupos || []).map(normG).filter(Boolean);
     if (C.role === 'admin') {
       listenCol(F.collection(db, 'grupos'));
@@ -313,6 +314,23 @@ C.pushBit = async list => {
   const ev = {}; list.forEach(r => { ev[r.id] = r; C.bit[r.id] = r }); lsSet(LS + 'bitacora', C.bit);
   try { await F.setDoc(F.doc(db, 'planta', 'bitacora'), { ev }, { merge: true }); return 'ok' }
   catch (e) { C.bitErr = msg(e); ui(); return C.bitErr }
+};
+
+/* ---------- Solicitud de asistencia a mantenimiento: una lista para todos los supervisores ----------
+   planta/asistencia guarda it: { id: solicitud }, cada una por su cuenta (merge), como la bitácora. */
+C.as = lsGet(LS + 'asistencia') || {}; C.asErr = '';
+function listenAs() {
+  if (subAs) return;
+  subAs = F.onSnapshot(F.doc(db, 'planta', 'asistencia'), d => {
+    C.asErr = ''; C.as = d.exists() ? (d.data().it || {}) : {}; lsSet(LS + 'asistencia', C.as);
+    window.asApply && window.asApply();
+  }, e => { C.asErr = 'No se pudo leer la solicitud compartida: ' + msg(e); ui() });
+}
+C.pushAs = async list => {
+  if (!C.canEditPlant() || !list || !list.length) return 'no';
+  const it = {}; list.forEach(r => { it[r.id] = r; C.as[r.id] = r }); lsSet(LS + 'asistencia', C.as);
+  try { await F.setDoc(F.doc(db, 'planta', 'asistencia'), { it }, { merge: true }); C.asErr = ''; return 'ok' }
+  catch (e) { C.asErr = msg(e); ui(); return C.asErr }
 };
 
 /* ---------- Avisos a supervisores: quedan hasta que todos los marquen como vistos ---------- */

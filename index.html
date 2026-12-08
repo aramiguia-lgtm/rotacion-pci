@@ -1714,7 +1714,7 @@ return repHead().concat([
 '3. ¿Qué hubo con los periféricos?','',v('perif')||'(Sin novedades )','',
 P4,'',repAsis(),'',
 '5. Nombre y apellidos de los implicados en violaciones a las Buenas Prácticas de Manufactura:','',v('bpm')||'(Sin incidencias)','',
-'6. Otras observaciones generales:',v('otras')]).join('\n').replace(/\n{4,}/g,'\n\n\n').trimEnd();
+'6. Otras observaciones generales:',...(ppAuto()?['Problemas persistentes (pedidos a mantenimiento):',ppAuto(),'']:[]),v('otras')]).join('\n').replace(/\n{4,}/g,'\n\n\n').trimEnd();
 }
 function repRH(){return repHead().concat([P4,'',repAsis()]).join('\n').trimEnd()}
 function setRep(k,v){repD()[k]=v;save();if(repShow===date)repFill()}
@@ -1737,7 +1737,7 @@ h+=box('2. Moldes',ta('moldes','Cómo funcionaron los moldes',''));
 h+=box('3. Periféricos',ta('perif','Qué hubo con los periféricos','','Si lo dejas vacío se pone «(Sin novedades )».'));
 h+=box('4. Asistencia y puntualidad',`<b style="font-size:16px">De Personal</b>${auto(asisAuto())}${noW.length?`<div class="warn">Falta el motivo de ${esc(noW.join(', '))}. Ponlo en la pestaña Personal.</div>`:''}`+ta('asis','Agregar (llegadas tarde, máquinas apagadas por esto…)',''));
 h+=box('5. Buenas Prácticas de Manufactura',ta('bpm','Implicados (nombre y apellidos)','','Si lo dejas vacío se pone «(Sin incidencias)».'));
-h+=box('6. Otras observaciones',ta('otras','Otras observaciones generales',''));
+h+=box('6. Otras observaciones',(ppAuto()?`<b style="font-size:16px">⚠️ Problemas persistentes (de la Solicitud de asistencia)</b>${auto(ppAuto())}`:'')+ta('otras','Otras observaciones generales',''));
 h+=`<button class="btn" onclick="genRep()">Generar reporte</button>`;
 if(repShow===date){
 h+=`<div id="rout" class="blk"><h3>Reporte completo</h3><button class="btn" onclick="repCopy(false)">Copiar reporte</button><a class="btn soft" id="rwa" href="#" target="_blank" rel="noopener" style="text-decoration:none">Abrir en WhatsApp</a><div class="tag" id="rcs" style="margin-top:6px"></div><pre id="rpv" style="white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.45;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 0"></pre></div>`;
@@ -2188,6 +2188,8 @@ const corNew=()=>corPend().filter(corIsNew),corCurso=()=>corPend().filter(x=>!co
 /* Problema persistente: la máquina (o su bagger, EMI…) no se detiene pero el problema se repite y mantenimiento tiene que darle solución. */
 const ppB=x=>x.pp?'<span class="ppb">⚠️ Problema persistente</span> ':'';
 function corPPHTML(x){return `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" style="width:24px;height:24px" ${x.pp?'checked':''} onchange="corSetF('${x.id}','pp',this.checked)"> ⚠️ Problema persistente <span class="tag" style="font-weight:400">(no se detiene, pero sigue fallando)</span></label>`}
+/* Reporte diario, punto 6: problemas persistentes abiertos y los que se resolvieron ese día. */
+function ppAuto(){if(!S||!S.g)return '';const G=mtData().gente;return corAll().filter(x=>x.pp&&(!x.fin||bitYMD(x.fin)===date)).map(x=>{let d=String(x.d||'').trim();const N=corNames(x,G);return '• '+eqLab(x.n,x.e)+(d?': '+d:'')+(N.length?' – atiende '+andJoin(N):' – sin mecánico')+(x.fin?' (resuelto)':'')}).join('\n')}
 function corSent(){const L=corNew();if(!L.length)return;const now=Date.now();mtPut('cor',L.map(x=>Object.assign({},x,{env:now})));setTimeout(()=>{notice={t:'Enviado: '+L.length+' solicitud'+(L.length>1?'es pasaron':' pasó')+' a «En curso».'};rr()},300)}
 function corAgain(id){const x=corFind(id);if(!x||!mtCanAct())return;mtPut('cor',[Object.assign({},x,{env:0})]);notice={t:eqLab(x.n,x.e)+': vuelve a «Para enviar».'};rr()}
 function corGet(d){return {x:d?corAll().filter(x=>x.day===d&&String(x.g)===String(S.g)):corPend()}}

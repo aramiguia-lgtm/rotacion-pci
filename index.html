@@ -2394,28 +2394,31 @@ return h+foot}
 /* ---------- Área común: lo que ven todos (también utility y mecánicos) ----------
    Máquinas detenidas y paradas, prioridades, distribución del turno que está trabajando y solicitudes de asistencia.
    Nadie cambia la rotación aquí. Supervisores, administrador y mecánicos pueden detener o activar una máquina. */
-let areaOn=false,areaTab='hoy',areaPick=null,turnoSig='',turnoT=null;
+let areaOn=false,areaTab='hoy',areaPick=null,turnoSig='',turnoT=null,turnoErr='';
 function areaShown(){return !!(URLAREA||areaOn||(window.cloud&&cloud.isMec&&cloud.isMec()))}
-function areaOpenF(){areaOn=true;areaPick=null;armed=null;render();window.scrollTo(0,0)}
+function areaOpenF(){try{turnoCheck()}catch(e){}areaOn=true;areaPick=null;armed=null;render();window.scrollTo(0,0)}
 function areaCloseF(){areaOn=false;areaPick=null;render();window.scrollTo(0,0)}
-function turnoData(){const T=todayStr(),d=S.days&&S.days[T];if(!d||!isWork(T))return {day:T,off:true,shift:S.shift||'dia'};
+/* Día del turno que corre ahora: el de noche que empezó ayer sigue siendo "ayer" pasada la medianoche. */
+function turnoDay(){const now=Date.now(),t=todayStr(),y=addDays(t,-1);for(const ds of [y,t]){const d=S.days&&S.days[ds];if(!d||!isWork(ds)||!d.start)continue;const s0=new Date(ds+'T'+d.start+':00').getTime();if(now>=s0&&now<s0+(d.hours||2)*36e5*(d.n||6))return ds}return t}
+function turnoData(){const T=turnoDay(),d=S.days&&S.days[T];if(!d||!isWork(T))return {day:T,off:true,shift:S.shift||'dia'};
 const B=(d.blocks||[]).map((b,i)=>{if(!b)return null;const r=b.posts.map((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p)return null;const sel=b.arr[j]||'';return [postLabel(p),sel?pname(sel)+pmark(sel):'',postHeld(p)?1:0]}).filter(Boolean);
 let fx=[],u=[];try{fx=mfList(d,i).map(e=>[e.ms.join(', '),pname(e.pid)])}catch(e){}try{u=Array.from(utIds(d,i)).map(pname)}catch(e){}return {r,fx,u}});
 return {day:T,shift:S.shift||'dia',start:d.start,hours:d.hours,n:d.n,blocks:B}}
 function turnoCheck(){if(!S||!S.g||S.example||!window.cloud||cloud.mode!=='compartido'||!cloud.canWrite||!cloud.canWrite(S.g))return;
 let x;try{x=turnoData()}catch(e){return}const sg=S.g+'|'+JSON.stringify(x);if(sg===turnoSig)return;
-clearTimeout(turnoT);turnoT=setTimeout(()=>cloud.pushTurno(S.g,x).then(r=>{if(r==='ok')turnoSig=sg}),1500)}
+clearTimeout(turnoT);turnoT=setTimeout(()=>cloud.pushTurno(S.g,x).then(r=>{const e=r==='ok'||r==='no'?'':String(r||'');if(r==='ok')turnoSig=sg;if(e!==turnoErr){turnoErr=e;if(areaShown())rr()}}),1500)}
+setInterval(()=>{try{turnoCheck()}catch(e){}},60000);
 const aKind=m=>!m.on?'off':m.hold?'hold':'';
 function aOpen(n){return Object.values(cloud.bit||{}).filter(r=>r&&r.n===n&&!r.b&&!r.del&&r.a).sort((a,b)=>b.a-a.a)[0]}
-function aTurnos(){const now=Date.now(),out=[];Object.values(cloud.turnos||{}).forEach(t=>{if(!t||t.off||!t.start||!t.day)return;
+function aTurnos(){const now=Date.now(),out=[],T=Object.assign({},cloud.turnos||{});if(S&&S.g&&!S.example){const k=Object.keys(T).find(k=>String(T[k]&&T[k].g)===String(S.g));const c=k&&T[k];let x=null;try{x=turnoData()}catch(e){}if(x&&!x.off&&(!c||c.off||c.day!==x.day))T[k||('_'+S.g)]=Object.assign({},x,{g:String(S.g)})}Object.values(T).forEach(t=>{if(!t||t.off||!t.start||!t.day)return;
 const s0=new Date(t.day+'T'+t.start+':00').getTime(),bl=(t.hours||2)*36e5,e0=s0+bl*(t.n||6);if(now<s0||now>=e0)return;
 out.push({t,i:Math.floor((now-s0)/bl),s0,bl})});return out.sort((a,b)=>String(a.t.g).localeCompare(String(b.t.g),'es',{numeric:true}))}
 function aRows(b){if(!b)return `<p class="sxsub">Este bloque todavía no está generado.</p>`;
 let h=b.r.map(x=>`<div class="rr${x[2]?' h':''}"><b>${esc(x[0])}</b><span>${x[1]?esc(x[1]):'Sin cubrir'}${x[2]?'<small>Detenida</small>':''}</span></div>`).join('');
 if(b.fx&&b.fx.length)h+=b.fx.map(x=>`<div class="rr"><b>${esc(x[0])}</b><span>${esc(x[1])} <small>fijo</small></span></div>`).join('');
 if(b.u&&b.u.length)h+=`<div class="rr"><b>Utility</b><span>${b.u.map(esc).join(', ')}</span></div>`;return h}
-function aRot(){const L=aTurnos();if(!L.length)return `<p class="sxsub">Ahora no hay ningún grupo en turno, o su supervisor todavía no abrió la app hoy.</p>`;
-return L.map(({t,i,s0,bl})=>{const lab=k=>bitHM(s0+k*bl)+' – '+bitHM(s0+(k+1)*bl),nb=(t.blocks||[])[i+1];
+function aRot(){const L=aTurnos(),w=turnoErr?`<p class="sxsub" style="color:#b42318">No se pudo publicar el turno de tu grupo en la planta (${esc(turnoErr)}). Si dice permisos, hay que publicar las reglas nuevas de Firebase.</p>`:'';if(!L.length)return w+`<p class="sxsub">Ahora no hay ningún grupo en turno, o su supervisor todavía no abrió la app hoy.</p>`;
+return w+L.map(({t,i,s0,bl})=>{const lab=k=>bitHM(s0+k*bl)+' – '+bitHM(s0+(k+1)*bl),nb=(t.blocks||[])[i+1];
 return `<div class="rnow"><div class="rh">Grupo ${esc(t.g)} · ${lab(i)}<span>${t.shift==='noche'?'Noche':'Día'} · bloque ${i+1} de ${t.n||6}</span></div>${aRows((t.blocks||[])[i])}</div>`+(nb?`<div class="sxnext"><div class="sxh3">Siguiente: ${lab(i+1)}</div>${nb.r.map(x=>`<span class="sxnx"><b>${esc(x[0])}</b> ${x[1]?esc(x[1]):'Sin cubrir'}</span>`).join('')}</div>`:'')}).join('')}
 function aMachines(can){const M=((cloud.plant||{}).machines||[]).slice(),now=Date.now();if(!M.length)return `<p class="sxsub">Todavía no hay máquinas en la planta compartida.</p>`;
 const n=M.filter(m=>m.prio).length,col=m=>{if(!m.prio||!n)return 'var(--muted)';return `hsl(${n<2?0:Math.round(120*(m.prio-1)/(n-1))} 72% 40%)`};

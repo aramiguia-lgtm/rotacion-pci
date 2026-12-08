@@ -1962,7 +1962,7 @@ function guideBody(){return `<div id="gbody">
 <div class="step"><h3><b>9</b>Recordatorios (Avisos)</h3><p>En <b>Avisos</b> escribe lo que no se te puede olvidar y elige cuándo: <b>Cada…</b> (ej. chequear los secadores cada 1 hora), <b>Dentro de…</b> (ej. en 40 minutos encender temperatura) o <b>A una hora</b> (todos los días o una sola vez). A la hora suena una alarma, vibra y sale el aviso en pantalla: toca «Hecho» o «En 5 min». En Hoy, arriba, ves el próximo recordatorio.</p><p><b>Solo suenan con la app abierta en pantalla.</b> Si apagas la pantalla o cambias de app, el teléfono la pausa; al volver te salen los que se pasaron. Usa «Probar la alarma» para comprobar el volumen.</p></div>
 <div class="step"><h3><b>10</b>Vacaciones</h3><p>En <b>Vacaciones</b> registra las aprobadas. Esos días la persona sale de la rotación y la app avisa el día antes.</p></div>
 <div class="step"><h3><b>10b</b>Bitácora de máquinas detenidas</h3><p>En <b>Bitácora</b> queda anotada cada máquina que marcas <b>Detenida</b> o <b>Parada</b>: el motivo, la descripción, a qué hora, quién la marcó y cuánto tiempo estuvo así (se cierra cuando la vuelves a poner Encendida). Filtra por periodo, máquina o motivo, mira el total de horas por motivo, y cópiala, mándala por WhatsApp o descárgala para Excel. Si una hora quedó mal (por ejemplo, se avisó a mantenimiento antes de marcarla, u olvidaste encenderla), en <b>Ahora</b> toca «🕓 Ajustar hora» para la hora en que se detuvo, o en el Historial toca «Corregir» para cambiar fecha y hora de inicio y de fin.</p><p><b>Solicitud de asistencia:</b> arriba en Máquinas toca el botón «🛠️ Solicitud de asistencia», toca las máquinas que dieron problemas aunque no se detuvieron, elige si es la máquina o su bagger, EMI, paletizador, detector o ANDO, escribe el problema y toca «Enviar por WhatsApp». Sale «Buen día, se requiere asistencia en:» con tu lista, y lo mismo pasa al reporte diario.</p></div>
-<div class="step"><h3><b>10c</b>Mantenimiento y 🖥️ Pantalla del supervisor</h3><p>En <b>Personal → Mantenimiento</b> agrega a los mecánicos, técnicos y electricistas (no entran en la rotación). En <b>Máquinas → 🛠️ Solicitud de asistencia</b>, en cada máquina elige <b>quién la atiende</b> y toca <b>✓ Resuelto</b> cuando quede lista; la lista sigue de un turno al otro. Arriba, <b>🖥️ Pantalla</b> deja la app fija para un monitor: rotación de ahora, descansos, solicitudes con su mecánico y máquinas detenidas, con letra grande y actualizándose sola. Toca <b>Salir</b> abajo para volver.</p></div>
+<div class="step"><h3><b>10c</b>Mantenimiento y 🖥️ Pantalla del supervisor</h3><p>En <b>Personal → Mantenimiento</b> agrega a los mecánicos, técnicos y electricistas (no entran en la rotación). En <b>Máquinas → 🛠️ Solicitud de asistencia</b>, en cada máquina elige <b>quién la atiende</b> (pueden ser varios) y toca <b>✓ Resuelto</b> cuando quede lista; la lista sigue de un turno al otro. Desde que asignas empieza a contar el tiempo; en <b>Bitácora</b> quedan la espera, el trabajo y el total de cada correctivo, y el tiempo de cada mecánico. Arriba, <b>🖥️ Pantalla</b> deja la app fija para un monitor: rotación de ahora, descansos, solicitudes con su mecánico y máquinas detenidas, con letra grande y actualizándose sola. Toca <b>Salir</b> abajo para volver.</p></div>
 <div class="step"><h3><b>11</b>El reporte sale solo</h3><p>En <b>Reporte</b> las máquinas y la asistencia se llenan con lo que marcaste. Si marcas bien las máquinas detenidas y paradas con su motivo, quién faltó y por quién viene cada extra, el reporte sale completo. Agrega lo demás y toca «Generar reporte» para copiarlo o mandarlo por WhatsApp. También sale el reporte para Recursos Humanos.</p></div>
 <div class="step"><h3><b>12</b>Guarda un respaldo</h3><p>Todo queda guardado <b>solo en este teléfono o computadora</b>. En <b>Grupo</b> toca «Copiar código de respaldo», mándatelo y pégalo en la primera pantalla del otro teléfono, en «Cargar un respaldo».</p></div>
 <div class="step"><h3><b>13</b>Manda tus sugerencias</h3><p>Al final de <b>Cómo usar</b> hay un formulario de <b>Sugerencias</b>. Escribe qué te gustaría cambiar y mándalo por WhatsApp.</p></div>
@@ -2105,6 +2105,7 @@ h+=L.length?L.map(r=>{if(bitEdit===r.id&&ed)return `<div class="prow" style="dis
 return `<div class="prow"><b class="num">${r.n}</b><span style="flex:1;min-width:180px"><b>${bitKL(r.k)}</b> · ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''}<br><span class="tag">${esc(bitDT(r.a))} → ${r.b?esc(bitDT(r.b)):'<b>sigue</b>'} · <b>${bitDur((r.b||now)-r.a)}</b>${r.por?' · '+esc(r.por):''}${r.g?' · grupo '+esc(r.g):''}</span></span>${ed?`<button class="x" onclick="bitEdit='${r.id}';rr()">Corregir</button><button class="x del" onclick="bitDel('${r.id}')">${bitArm===r.id?'¿Quitar?':'Quitar'}</button>`:''}</div>`}).join(''):`<p class="sub">No hay máquinas detenidas en este periodo.</p>`;
 const t=bitText();
 h+=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn soft" style="flex:1" onclick="bitCopy()">Copiar</button><a class="btn soft" style="flex:1;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn soft" style="flex:1" onclick="bitCSV()">Descargar Excel</button></div>`;
+{const [cs,ce]=bitRange(),CL=corHistList(cs,ce);corCSVL=CL;corCSVG=null;h+=corHistHTML(CL,mtData().gente)}
 return h}
 
 /* ---------- Pedir asistencia a mantenimiento (correctivos) ----------
@@ -2139,21 +2140,36 @@ const EQX={1:['Bagger'],2:['Bagger'],6:['Bagger'],8:['Bagger','Paletizador'],3:[
 const EQOPT=['Detector de fugas','Detector de metales','ANDO'];
 const eqOf=n=>['Máquina'].concat(EQX[n]||[],EQOPT);
 const eqLab=(n,e)=>!e||e==='Máquina'?'Máq. '+n:e+' de la máq. '+n;
+/* Quién atiende cada solicitud: ws=[{id, a: hora en que se le asignó, b: hora en que la soltó (0 = sigue)}].
+   Puede haber más de uno (ej. cambio de molde con dos mecánicos). Las viejas tenían un solo «who». */
+function corWs(x){if(Array.isArray(x.ws))return x.ws.filter(w=>w&&w.id);return x.who?[{id:x.who,a:x.wa||x.a,b:0}]:[]}
+const corNowWs=x=>x.fin?corWs(x):corWs(x).filter(w=>!w.b);
+const mtNameG=(G,id)=>{const p=G&&G[id];return p&&!p.del?p.name:''};
+const corNames=(x,G)=>[...new Set(corNowWs(x).map(w=>mtNameG(G,w.id)).filter(Boolean))];
+const andJoin=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' y '+L[L.length-1];
+/* Tiempos: espera = de pedida a la primera asignación; trabajo = de la primera asignación a resuelto (o ahora); total. */
+function corTm(x){const W=corWs(x),f=W.length?Math.min(...W.map(w=>w.a||x.a)):0,e=x.fin||Date.now();return {f,esp:Math.max(0,(f||e)-x.a),trab:f?Math.max(0,e-f):0,tot:Math.max(0,e-x.a)}}
 /* Si la máquina está detenida o parada, sale sola el motivo y cuánto tiempo lleva así. */
 function corStop(n){const m=S.machines.find(y=>y.n===Number(n)),k=m&&bitKind(m);if(!k)return '';const o=bitOpen(m.n);
 return (k==='off'?'⛔ Parada':'Detenida')+(m.reason?' por '+m.reason:'')+(m.note?' ('+m.note+')':'')+(o?', lleva '+bitDur(Date.now()-o.a)+' (desde '+bitHM(o.a)+')':'')}
-const corLine=x=>{const st=corStop(x.n),d=String(x.d||'').trim(),w=x.who&&mtName(x.who);return eqLab(x.n,x.e)+(st||d?': ':'')+[st,d].filter(Boolean).join('. ')+(w?' → '+w:'')};
+const corLine=x=>{const st=corStop(x.n),d=String(x.d||'').trim(),w=andJoin(corNames(x,mtData().gente));return eqLab(x.n,x.e)+(st||d?': ':'')+[st,d].filter(Boolean).join('. ')+(w?' → '+w:'')};
 function corGet(d){return {x:d?corAll().filter(x=>x.day===d&&String(x.g)===String(S.g)):corPend()}}
 function corFind(id){return corAll().find(x=>x.id===id)}
 function corPick(n,e){if(!mtCanEdit())return;const now=Date.now(),old=corAll().filter(x=>x.fin&&now-x.fin>45*864e5).map(x=>x.id);
-mtPut('cor',[{id:'c'+now.toString(36)+uid(),n,e:e||'Máquina',d:'',a:now,day:todayStr(),g:String(S.g),por:bitWho(),who:'',fin:0}],old);rr()}
+mtPut('cor',[{id:'c'+now.toString(36)+uid(),n,e:e||'Máquina',d:'',a:now,day:todayStr(),g:String(S.g),por:bitWho(),ws:[],fin:0}],old);rr()}
 let corT={};
-function corSetF(id,k,v){const x=corFind(id);if(!x)return;const y=Object.assign({},x,{[k]:v});if(k==='who'){y.wa=v?Date.now():0}
+function corSetF(id,k,v){const x=corFind(id);if(!x)return;const y=Object.assign({},x,{[k]:v});
 if(k==='d'){if(mtShared()){cloud.mant=cloud.mant||{};(cloud.mant.cor=cloud.mant.cor||{})[id]=y;clearTimeout(corT[id]);corT[id]=setTimeout(()=>{delete corT[id];const z=corFind(id);if(z)mtPut('cor',[z])},900)}else mtPut('cor',[y]);return corFill()}
-mtPut('cor',[y]);if(k==='who')notice={t:v?eqLab(x.n,x.e)+': la atiende '+mtName(v)+'.':eqLab(x.n,x.e)+': sin asignar.'};rr()}
-function corDone(id){const x=corFind(id);if(!x)return;mtPut('cor',[Object.assign({},x,{fin:Date.now(),porFin:bitWho()})]);notice={t:eqLab(x.n,x.e)+': resuelto.'};rr()}
+mtPut('cor',[y]);rr()}
+function corAddW(id,mid){if(!mid)return;const x=corFind(id);if(!x)return;const W=corWs(x).map(w=>Object.assign({},w));if(W.some(w=>w.id===mid&&!w.b))return rr();
+W.push({id:mid,a:Date.now(),b:0});mtPut('cor',[Object.assign({},x,{ws:W,who:'',wa:0})]);notice={t:eqLab(x.n,x.e)+': la atiende '+andJoin(corNames(Object.assign({},x,{ws:W}),mtData().gente))+'. El tiempo empezó a contar.'};rr()}
+/* Quitar a alguien: si fue un error (menos de 2 min) se borra; si ya estuvo trabajando, queda su tiempo en el historial. */
+function corRmW(id,mid){const x=corFind(id);if(!x)return;const now=Date.now();let W=corWs(x).map(w=>Object.assign({},w));
+W=W.filter(w=>!(w.id===mid&&!w.b&&now-(w.a||0)<120000)).map(w=>w.id===mid&&!w.b?Object.assign(w,{b:now}):w);mtPut('cor',[Object.assign({},x,{ws:W,who:'',wa:0})]);rr()}
+const corClose=(x,now,who)=>Object.assign({},x,{fin:now,porFin:who,ws:corWs(x).map(w=>w.b?w:Object.assign({},w,{b:now})),who:'',wa:0});
+function corDone(id){const x=corFind(id);if(!x)return;const y=corClose(x,Date.now(),bitWho()),t=corTm(y);mtPut('cor',[y]);notice={t:eqLab(x.n,x.e)+': resuelto. Total '+bitDur(t.tot)+(t.f?' (esperó '+bitDur(t.esp)+', trabajo '+bitDur(t.trab)+')':'')+'.'};rr()}
 function corDel(id){const x=corFind(id);if(!x)return;mtPut('cor',[Object.assign({},x,{del:true})]);rr()}
-function corClear(){if(armed!=='cor'){armed='cor';return rr()}armed=null;const now=Date.now(),who=bitWho();mtPut('cor',corPend().map(x=>Object.assign({},x,{fin:now,porFin:who})));notice={t:'Todas las solicitudes quedaron como resueltas.'};rr()}
+function corClear(){if(armed!=='cor'){armed='cor';return rr()}armed=null;const now=Date.now(),who=bitWho();mtPut('cor',corPend().map(x=>corClose(x,now,who)));notice={t:'Todas las solicitudes quedaron como resueltas.'};rr()}
 /* Para el reporte diario del día elegido: lo que pidió este grupo ese día. */
 function eqAuto(){if(!S||!S.g)return '';return corGet(date).x.map(x=>'• '+corLine(x)+(x.fin?' (resuelto)':'')).join('\n')}
 function corText(){const h=new Date().getHours(),L=corPend();
@@ -2162,8 +2178,14 @@ function corFill(){const t=corText(),w=$('#cr_wa'),pv=$('#cr_pv');if(w)w.href='h
 async function corCopy(){try{await navigator.clipboard.writeText(corText());notice={t:'Mensaje copiado.'}}catch(e){notice={t:'No se pudo copiar solo.',bad:true}}rr()}
 function corTop(){corMigrate();const nA=corPend().length;return `<button class="btn" style="margin-top:0;font-size:20px" aria-expanded="${corOpen}" onclick="corOpen=!corOpen;rr()">🛠️ Solicitud de asistencia${nA?' ('+nA+')':''} ${corOpen?'▲':'▼'}</button>`+(corOpen?corHTML():'')}
 const corAgo=ms=>bitDur(Date.now()-ms);
-function corWhoSel(x){const G=mtGente();if(!G.length)return `<span class="tag">Para asignar a un mecánico o técnico, agrégalos en <b>Personal → Mantenimiento</b>.</span>`;
-return `<label style="margin-top:6px" for="cw_${x.id}">¿Quién la atiende?</label><select id="cw_${x.id}" class="${x.who?'':'miss'}" onchange="corSetF('${x.id}','who',this.value)"><option value="">Sin asignar</option>${G.map(p=>`<option value="${p.id}" ${x.who===p.id?'selected':''}>${esc(p.name)} · ${mtKL(p.k)}</option>`).join('')}${x.who&&!G.some(p=>p.id===x.who)?`<option value="${x.who}" selected>(ya no está en la lista)</option>`:''}</select>`}
+function corWhoSel(x){const G=mtGente(),GM=mtData().gente,now=Date.now(),W=corWs(x),on=W.filter(w=>!w.b),off=W.filter(w=>w.b),t=corTm(x);
+if(!G.length&&!W.length)return `<span class="tag">Para asignar a un mecánico o técnico, agrégalos en <b>Personal → Mantenimiento</b>.</span>`;
+let h=`<div style="margin-top:6px"><b>¿Quién la atiende?</b>${t.f?` <span class="tag">esperó ${bitDur(t.esp)} · trabajando ${bitDur(t.trab)}</span>`:''}</div>`;
+h+=on.map(w=>`<div style="display:flex;gap:8px;align-items:center;margin-top:4px;padding:6px 10px;border:2px solid var(--accent);border-radius:12px"><span style="flex:1">👷 <b>${esc(mtNameG(GM,w.id)||'(ya no está en la lista)')}</b><br><span class="tag">desde ${bitHM(w.a)} · ${bitDur(now-w.a)}</span></span><button class="x del" aria-label="Quitar a ${esc(mtNameG(GM,w.id))}" onclick="corRmW('${x.id}','${w.id}')">✕</button></div>`).join('');
+if(off.length)h+=`<div class="tag" style="margin-top:4px">Antes: ${off.map(w=>esc(mtNameG(GM,w.id)||'?')+' ('+bitDur(w.b-w.a)+')').join(', ')}</div>`;
+const free=G.filter(p=>!on.some(w=>w.id===p.id));
+if(free.length)h+=`<select style="margin-top:6px" class="${on.length?'':'miss'}" aria-label="Asignar a alguien de mantenimiento" onchange="corAddW('${x.id}',this.value)"><option value="">${on.length?'+ Agregar a otro…':'Sin asignar: elige quién la atiende…'}</option>${free.map(p=>`<option value="${p.id}">${esc(p.name)} · ${mtKL(p.k)}</option>`).join('')}</select>`;
+return h}
 function corHTML(){const L=corPend(),has=new Set(L.map(x=>Number(x.n))),t=corText(),ed=mtCanEdit();
 let h=`<div class="cbox" id="corbox" style="border-color:var(--warnink)"><p class="sub" style="margin-top:0">Toca las máquinas que necesitan mantenimiento. Si está detenida (⛔), sale sola el motivo y cuánto tiempo lleva. Si no se ha detenido pero dio problemas, escribe el problema. En cada una elige el equipo y, cuando mantenimiento te diga, <b>quién la atiende</b>. La lista sigue de un turno al otro${mtShared()?' y es la misma para los 4 grupos':''} hasta que tocas <b>✓ Resuelto</b>. Sale en la 🖥️ Pantalla y en el reporte diario.</p>`;
 if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
@@ -2178,13 +2200,33 @@ function mtAdd(){const ns=String($('#mt_n').value||'').split('\n').map(x=>x.trim
 const have=new Set(mtGente().map(p=>norm(p.name)));const L=ns.filter(n=>!have.has(norm(n))).map(n=>({id:'m'+uid()+Date.now().toString(36).slice(-3),name:n,k}));mtPut('gente',L);notice={t:L.length?'Agregado a mantenimiento: '+L.map(p=>p.name).join(', ')+'.':'Ya estaban en la lista.'};rr()}
 function mtSet(id,k,v){const p=mtData().gente[id];if(!p)return;v=String(v).trim();if(k==='name'&&!v)return rr();mtPut('gente',[Object.assign({},p,{[k]:v})]);rr()}
 function mtDel(id){if(armed!=='mt'+id){armed='mt'+id;return rr()}armed=null;const p=mtData().gente[id];if(!p)return;mtPut('gente',[Object.assign({},p,{del:true})]);notice={t:p.name+' salió de la lista de mantenimiento.'};rr()}
+/* Los que mantenimiento asigna en su WhatsApp (dic. 2026). Se corrige la función tocando la lista. */
+const MT_SEED=[['Alberto Fernández','mec'],['Jesús Ampueda','mec'],['Raúl Arrozarena','tec'],['Dailan','mec'],['Niko Kravitz','mec']];
+function mtSeedMiss(){const have=new Set(mtGente().map(p=>norm(p.name)));return MT_SEED.filter(x=>!have.has(norm(x[0])))}
+function mtSeed(){const L=mtSeedMiss().map(([name,k])=>({id:'m'+uid()+Date.now().toString(36).slice(-3),name,k}));mtPut('gente',L);notice={t:'Agregados: '+L.map(p=>p.name).join(', ')+'. Si alguno no es mecánico, cámbialo en la lista.'};rr()}
 function mtHTML(){const G=mtGente(),ed=mtCanEdit();
 let h=`<h2 class="lh">🔧 Mantenimiento</h2><p class="sub">Mecánicos, técnicos y electricistas. <b>No entran en la rotación</b> ni en los descansos: solo sirven para asignarles las solicitudes de asistencia (en <b>Máquinas → 🛠️ Solicitud de asistencia</b>).${mtShared()?' La lista es la misma para los 4 grupos.':''}</p>`;
 if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
 if(ed)h+=`<label for="mt_n">Agregar (uno por línea)</label><textarea id="mt_n" placeholder="Nombre y apellido"></textarea><label for="mt_k">Qué es</label><select id="mt_k">${MTKIND.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn" onclick="mtAdd()">Agregar a mantenimiento</button>`;
+{const F=mtSeedMiss();if(ed&&F.length)h+=`<button class="btn soft" onclick="mtSeed()">+ Agregar a los del grupo de WhatsApp de mantenimiento: ${esc(F.map(x=>x[0]).join(', '))}</button>`}
 h+=G.length?G.map(p=>`<div class="prow"><input class="nm" value="${esc(p.name)}" aria-label="Nombre" onchange="mtSet('${p.id}','name',this.value)" ${ed?'':'disabled'}><select aria-label="Qué es" onchange="mtSet('${p.id}','k',this.value)" ${ed?'':'disabled'}>${MTKIND.map(([k,l])=>`<option value="${k}" ${p.k===k?'selected':''}>${l}</option>`).join('')}</select>${ed?`<button class="x del" onclick="mtDel('${p.id}')">${armed==='mt'+p.id?'¿Quitar?':'Quitar'}</button>`:''}</div>`).join(''):`<p class="sub">Todavía no hay nadie de mantenimiento.</p>`;
 return h}
 window.mantApply=function(){if(!ready||printing)return;if(scrOn&&S&&S.g)return render();if((tab==='maquinas'||tab==='personal'||tab==='reporte')&&!cloudBusy())rr()};
+/* ---------- Historial de correctivos: cuánto esperó cada uno, cuánto se trabajó y el tiempo de cada mecánico ---------- */
+function corHistList(s,e,C){return Object.values(C||mtData().cor).filter(x=>x&&x.id&&!x.del&&x.n!=null&&x.a<e&&(x.fin||Date.now())>s).sort((a,b)=>b.a-a.a)}
+function corHistHTML(L,G){const now=Date.now();
+let h=`<h2 class="lh">🛠️ Correctivos: tiempos</h2>`;if(!L.length)return h+`<p class="sub">No hay solicitudes de asistencia en este periodo.</p>`;
+const M={};L.forEach(x=>corWs(x).forEach(w=>{const k=w.id,o=M[k]=M[k]||{id:k,c:new Set(),ms:0,on:0};o.c.add(x.id);o.ms+=Math.max(0,(w.b||x.fin||now)-w.a);if(!w.b&&!x.fin)o.on++}));
+const R=Object.values(M).sort((a,b)=>b.ms-a.ms),done=L.filter(x=>x.fin),av=f=>done.length?bitDur(done.reduce((t,x)=>t+corTm(x)[f],0)/done.length):'—';
+h+=`<div class="alert soft"><b>Promedio de los resueltos (${done.length})</b><div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>Espera hasta asignar</span><b>${av('esp')}</b></div><div style="display:flex;justify-content:space-between;gap:8px"><span>Trabajo</span><b>${av('trab')}</b></div><div style="display:flex;justify-content:space-between;gap:8px"><span>Total</span><b>${av('tot')}</b></div></div>`;
+if(R.length)h+=`<div class="alert soft"><b>Por mecánico o técnico</b>`+R.map(o=>`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>${esc(mtNameG(G,o.id)||'(ya no está en la lista)')}${o.on?' <span class="tag" style="color:var(--accent)">· trabajando ahora</span>':''}</span><span><b>${bitDur(o.ms)}</b> <span class="tag">· ${o.c.size} correctivo${o.c.size>1?'s':''} · prom. ${bitDur(o.ms/o.c.size)}</span></span></div>`).join('')+`</div>`;
+h+=L.slice(0,150).map(x=>{const t=corTm(x),W=corWs(x);return `<div class="prow"><b class="num">${esc(x.n)}</b><span style="flex:1;min-width:180px"><b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''} · ${x.fin?'✓ resuelto':'<b>pendiente</b>'}<br><span class="tag">Pedida ${esc(bitDT(x.a))}${x.g?' · grupo '+esc(x.g):''}${x.fin?' · resuelto '+esc(bitDT(x.fin)):''}</span><br><span class="tag">${W.length?W.map(w=>'👷 '+esc(mtNameG(G,w.id)||'?')+' '+bitHM(w.a)+'→'+(w.b?bitHM(w.b):x.fin?bitHM(x.fin):'sigue')+' ('+bitDur((w.b||x.fin||now)-w.a)+')').join(' · '):'Sin asignar'}</span><br><span class="tag">Espera <b>${bitDur(t.esp)}</b> · trabajo <b>${bitDur(t.trab)}</b> · total <b>${bitDur(t.tot)}</b></span></span></div>`}).join('');
+return h+`<button class="btn soft" style="margin-top:10px" onclick="corCSV()">Descargar Excel de correctivos</button>`}
+let corCSVL=null,corCSVG=null;
+function corCSV(){const L=corCSVL||[],G=corCSVG||mtData().gente,q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',mn=ms=>Math.round(ms/60000),dt=ms=>ms?bitYMD(ms)+' '+bitHM(ms):'';
+const rows=[['Máquina','Equipo','Problema','Grupo','Pedida','Primera asignación','Resuelto','Espera (min)','Trabajo (min)','Total (min)','Quién la atendió','Pidió','Cerró']].concat(L.map(x=>{const t=corTm(x);return [x.n,x.e||'Máquina',x.d||'',x.g||'',dt(x.a),dt(t.f),x.fin?dt(x.fin):'pendiente',mn(t.esp),mn(t.trab),mn(t.tot),corWs(x).map(w=>(mtNameG(G,w.id)||'?')+' ('+mn((w.b||x.fin||Date.now())-w.a)+' min)').join(', '),x.por||'',x.porFin||'']}));
+const blob=new Blob(['﻿'+rows.map(x=>x.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='correctivos-'+todayStr()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 /* ---------- 🖥️ Pantalla del supervisor (monitor vertical) ----------
    Vista para dejar fija en un monitor: la rotación de ahora (lo que ve el utility), los descansos,
    las máquinas detenidas (bitácora) y las solicitudes de asistencia con quién las atiende.
@@ -2214,13 +2256,15 @@ const d0=new Date(todayStr()+'T00:00:00');d0.setHours(SHIFT==='noche'?18:6);cons
 const done=bitAll().filter(r=>r.b&&r.b>=s0).sort((a,b)=>b.b-a.b);
 if(done.length)h+=`<div class="sxh3">Ya arrancaron en este turno</div>`+done.slice(0,8).map(r=>`<div class="sxmini"><b>${r.n}</b> ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''} <span>${bitHM(r.a)}→${bitHM(r.b)} · ${bitDur(r.b-r.a)}</span></div>`).join('')+(done.length>8?`<div class="sxmini">y ${done.length-8} más</div>`:'');
 return h}
-function scrCor(){const L=corPend(),now=Date.now();
-let h=L.length?L.map(x=>{const st=corStop(x.n),w=x.who&&mtName(x.who),p=x.who&&mtData().gente[x.who];return `<div class="sxrow ${w?'asg':'una'}"><b class="sxn">${esc(x.n)}</b><div class="sxtx"><b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}${st?`<div class="sxst">${esc(st)}</div>`:''}<div class="sxwho">${w?'👷 '+esc(w)+' <small>'+mtKL(p&&p.k)+(x.wa?' · desde '+bitHM(x.wa):'')+'</small>':'⚠️ Sin asignar'}</div><div class="sxmeta">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day))} ${bitHM(x.a)}${x.g?' · grupo '+esc(x.g):''}</div></div><div class="sxdur">${bitDur(now-x.a)}</div></div>`}).join(''):`<p class="sxok">✓ No hay solicitudes pendientes</p>`;
-const d0=new Date(todayStr()+'T00:00:00');d0.setHours(SHIFT==='noche'?18:6);
-const ok=corAll().filter(x=>x.fin&&x.fin>=d0.getTime());
-if(ok.length)h+=`<div class="sxh3">Resueltas en este turno: ${ok.length}</div>`+ok.slice(-6).reverse().map(x=>`<div class="sxmini"><b>${esc(x.n)}</b> ${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}${x.who&&mtName(x.who)?' · '+esc(mtName(x.who)):''} <span>✓ ${bitHM(x.fin)}</span></div>`).join('');
-return h}
-function screenHTML(){date=todayStr();const d=day(),t=new Date(),nS=S.machines.filter(m=>bitKind(m)==='hold').length,nP=S.machines.filter(m=>bitKind(m)==='off').length,L=corPend(),nU=L.filter(x=>!x.who||!mtName(x.who)).length;
+/* Una solicitud en la pantalla o en la Planta: quién la atiende, desde cuándo y cuánto lleva. */
+function corRowHTML(x,G,st){const N=corNames(x,G),t=corTm(x),W=corNowWs(x);
+return `<div class="sxrow ${N.length?'asg':'una'}"><b class="sxn">${esc(x.n)}</b><div class="sxtx"><b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}${st?`<div class="sxst">${esc(st)}</div>`:''}<div class="sxwho">${N.length?'👷 '+esc(andJoin(N))+' <small>desde '+bitHM(Math.min(...W.map(w=>w.a)))+' · trabajando '+bitDur(t.trab)+'</small>':'⚠️ Sin asignar · esperando '+bitDur(t.esp)}</div><div class="sxmeta">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day||todayStr()))} ${bitHM(x.a)}${x.g?' · grupo '+esc(x.g):''}${t.f?' · esperó '+bitDur(t.esp):''}</div></div><div class="sxdur">${bitDur(t.tot)}</div></div>`}
+function corDoneHTML(L,G){if(!L.length)return '';return `<div class="sxh3">Resueltas en este turno: ${L.length}</div>`+L.slice(-6).reverse().map(x=>{const t=corTm(x),N=corNames(x,G);return `<div class="sxmini"><b>${esc(x.n)}</b> ${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}${N.length?' · '+esc(andJoin(N)):''} <span>✓ ${bitHM(x.fin)} · total ${bitDur(t.tot)}${t.f?' · trabajo '+bitDur(t.trab):''}</span></div>`}).join('')}
+const shiftStart=()=>{const d0=new Date(todayStr()+'T00:00:00');d0.setHours(SHIFT==='noche'?18:6);return d0.getTime()};
+function scrCor(){const L=corPend(),G=mtData().gente;
+let h=L.length?L.map(x=>corRowHTML(x,G,corStop(x.n))).join(''):`<p class="sxok">✓ No hay solicitudes pendientes</p>`;
+return h+corDoneHTML(corAll().filter(x=>x.fin&&x.fin>=shiftStart()),G)}
+function screenHTML(){date=todayStr();const d=day(),t=new Date(),nS=S.machines.filter(m=>bitKind(m)==='hold').length,nP=S.machines.filter(m=>bitKind(m)==='off').length,L=corPend(),nU=L.filter(x=>!corNames(x,mtData().gente).length).length;
 const fecha=(s=>s.charAt(0).toUpperCase()+s.slice(1))(t.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}));
 let h=`<div class="sxtop"><div><div class="sxg">Grupo ${esc(S.g)} <span>${S.shift==='noche'?'Noche':'Día'}</span></div><div class="sxdate">${esc(fecha)}</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
 h+=`<div class="sxkpi"><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${L.length?'hold':'ok'}"><b>${L.length}</b>solicitudes</div><div class="${nU?'bad':'ok'}"><b>${nU}</b>sin asignar</div></div>`;
@@ -2266,9 +2310,9 @@ if(can){if(k)act=`<button class="pill" onclick="areaStart(${m.n})">▶ Activar</
 let h=`<div class="sxrow ${k==='off'?'bad':k==='hold'?'hold':''}"><b class="sxn">${m.n}</b><div class="sxtx">${m.prio?`<span style="background:${col(m)};color:#fff;font-weight:800;padding:2px 8px;border-radius:8px">Prioridad ${m.prio}</span> `:''}<b>${k?bitKL(k):'✓ Funcionando'}</b>${k?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):''):''}<div class="sxmeta">Línea ${m.line||'?'}${o?' · desde '+bitHM(o.a)+(o.por?' · '+esc(o.por):''):''}</div></div><div class="sxdur">${o?bitDur(now-o.a):''} ${act}</div></div>`;
 if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p style="margin:0 0 6px"><b>Detener máquina ${m.n}</b></p><select id="ar_r"><option value="">Motivo…</option>${reasonOpts('')}</select><input id="ar_n" placeholder="Nota (opcional)" style="margin-top:6px"><div class="pbar" style="margin-top:8px"><button class="btn" style="margin-top:0" onclick="areaStop(${m.n})">Detener</button><button class="btn soft" style="margin-top:0" onclick="areaPick=null;rr()">Cancelar</button></div></div>`;
 return h}).join('')}
-function aCor(){const C2=(cloud.mant||{}).cor||{},G=(cloud.mant||{}).gente||{},now=Date.now(),L=Object.values(C2).filter(x=>x&&x.id&&!x.del&&!x.fin&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0));
-if(!L.length)return `<p class="sxok">✓ No hay solicitudes pendientes</p>`;
-return L.map(x=>{const w=x.who&&G[x.who]&&!G[x.who].del?G[x.who].name:'';return `<div class="sxrow ${w?'asg':'una'}"><b class="sxn">${esc(x.n)}</b><div class="sxtx"><b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}<div class="sxwho">${w?'👷 '+esc(w):'⚠️ Sin asignar'}</div><div class="sxmeta">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day||todayStr()))} ${bitHM(x.a)}${x.g?' · grupo '+esc(x.g):''}</div></div><div class="sxdur">${bitDur(now-x.a)}</div></div>`}).join('')}
+function aCor(){const C2=(cloud.mant||{}).cor||{},G=(cloud.mant||{}).gente||{},A=Object.values(C2).filter(x=>x&&x.id&&!x.del&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0)),L=A.filter(x=>!x.fin);
+const now=Date.now(),s0=now-12*36e5;
+return (L.length?L.map(x=>corRowHTML(x,G,'')).join(''):`<p class="sxok">✓ No hay solicitudes pendientes</p>`)+corDoneHTML(A.filter(x=>x.fin&&x.fin>=s0),G)}
 function areaHTML(){const c=window.cloud||{},t=new Date();
 let h=`<div class="sxtop"><div><div class="sxg">🏭 Planta PCI</div><div class="sxdate">Hoy en la planta · cada supervisor cambia su rotación en la página de su grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
 if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
@@ -2291,10 +2335,13 @@ return h+areaFoot(c)}
 
 /* Bitácora de la planta (solo ver): paradas y detenciones de los últimos 7 días, de los 4 grupos. */
 function aBit(){const now=Date.now(),s0=now-7*864e5,L=Object.values(cloud.bit||{}).filter(r=>r&&r.a&&!r.del&&(r.b||now)>=s0).sort((a,b)=>b.a-a.a);
-let h=`<h2 style="margin-bottom:4px">📒 Bitácora de máquinas</h2><p class="sub" style="margin-top:0">Últimos 7 días, los cuatro grupos. Se anota sola al detener o activar una máquina.</p>`;
-if(!L.length)return h+`<p class="sxok">✓ Sin paradas en los últimos 7 días</p>`;
+let h=`<h2 style="margin-bottom:4px">📒 Bitácora de máquinas</h2><p class="sub" style="margin-top:0">Últimos 7 días, los cuatro grupos. Se anota sola al detener o activar una máquina. Abajo, los tiempos de los correctivos.</p>`;
+if(!L.length)return h+`<p class="sxok">✓ Sin paradas en los últimos 7 días</p>`+aCorHist(s0,now);
 const sm=bitSum(L,s0);h+=`<div class="cbox"><b>Tiempo por motivo</b>${sm.map(x=>`<div class="sxmini"><b>${esc(x.r)}</b> ${x.c} vez${x.c>1?'es':''} <span>${bitDur(x.ms)}</span></div>`).join('')}</div>`;
-return h+L.slice(0,150).map(r=>`<div class="sxrow ${r.b?'':(r.k==='off'?'bad':'hold')}"><b class="sxn">${esc(r.n)}</b><div class="sxtx"><b>${bitKL(r.k)}</b> · ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''}<div class="sxmeta">${esc(fmtD(bitYMD(r.a)))} ${bitHM(r.a)} → ${r.b?bitHM(r.b):'sigue'}${r.por?' · '+esc(r.por):''}${r.porFin?' · activó '+esc(r.porFin):''}${r.g?' · grupo '+esc(r.g):''}</div></div><div class="sxdur">${bitDur((r.b||now)-r.a)}</div></div>`).join('')}
+h+=L.slice(0,150).map(r=>`<div class="sxrow ${r.b?'':(r.k==='off'?'bad':'hold')}"><b class="sxn">${esc(r.n)}</b><div class="sxtx"><b>${bitKL(r.k)}</b> · ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''}<div class="sxmeta">${esc(fmtD(bitYMD(r.a)))} ${bitHM(r.a)} → ${r.b?bitHM(r.b):'sigue'}${r.por?' · '+esc(r.por):''}${r.porFin?' · activó '+esc(r.porFin):''}${r.g?' · grupo '+esc(r.g):''}</div></div><div class="sxdur">${bitDur((r.b||now)-r.a)}</div></div>`).join('');
+h+=aCorHist(s0,now);
+return h}
+function aCorHist(s0,now){const M=cloud.mant||{},CL=corHistList(s0,now+1,M.cor||{});corCSVL=CL;corCSVG=M.gente||{};return corHistHTML(CL,corCSVG)}
 function areaFoot(c){const back=!URLAREA&&!(c.isMec&&c.isMec())&&S&&S.g;
 return `<div class="sxfoot"><span>${c.user?esc(c.name||c.user.email)+' · ':''}se actualiza sola</span><span>${back?'<button class="pill" onclick="areaCloseF()">‹ Volver al grupo</button> ':''}<button class="pill" onclick="scrFull()">⛶ Pantalla completa</button>${c.user?` <button class="pill" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir'}</button>`:''}</span></div>`}
 function aEdit(n,f){const c=cloud;if(!c.canStop||!c.canStop()){notice={t:'Tu acceso es solo para ver.',bad:true};rr();return null}
@@ -2448,7 +2495,7 @@ const T=[['hoy','Hoy'],['maquinas','Máquinas'],['puestos','Puestos'],['personal
 if(window.cloud&&cloud.isAdmin&&cloud.isAdmin()&&!S.example)T.splice(T.length-1,0,['equipo','Equipo']);
 return T}
 /* Solo ver: se desactiva todo lo que cambia datos; quedan pestañas, fechas, imprimir y copiar. */
-const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','scrOpen','scrClose','scrFull']);
+const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','scrOpen','scrClose','scrFull']);
 const roName=a=>{const m=String(a||'').trim().match(/^[A-Za-z_$][\w$.]*/);return m?m[0]:''};
 function roAllowed(el){for(const at of ['onclick','onchange','oninput']){const v=el.getAttribute(at);if(v&&!RO_OK.has(roName(v)))return false}return true}
 function roLock(){const app=$('#app');if(!app)return;const ro=isRO();app.classList.toggle('ro',ro);if(!ro)return;

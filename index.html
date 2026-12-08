@@ -1709,17 +1709,22 @@ const r=repD(),v=k=>String(r[k]||'').trim();
 return repHead().concat([
 '1. ¿Cómo funcionaron las máquinas en su turno y qué problemas hubo?','',
 'Máquinas entregadas produciendo:',joinN(prodAuto(),r.prod),'',
-'Máquinas paradas y motivos:',joinN(paradasAuto(),r.paradas),'',...(joinN(eqAuto(),r.eqx)?['Se pidió asistencia a mantenimiento en:',joinN(eqAuto(),r.eqx),'']:[]),'',
+'Máquinas paradas y motivos:',joinN(paradasAuto(),r.paradas),'',...(v('eqx')?['Se pidió asistencia a mantenimiento en:',v('eqx'),'']:[]),'',
 '2. Como funcionaron los moldes',v('moldes'),'',
 '3. ¿Qué hubo con los periféricos?','',v('perif')||'(Sin novedades )','',
 P4,'',repAsis(),'',
 '5. Nombre y apellidos de los implicados en violaciones a las Buenas Prácticas de Manufactura:','',v('bpm')||'(Sin incidencias)','',
-'6. Otras observaciones generales:',...(ppAuto()?['Problemas persistentes (pedidos a mantenimiento):',ppAuto(),'']:[]),v('otras')]).join('\n').replace(/\n{4,}/g,'\n\n\n').trimEnd();
+'6. Otras observaciones generales:',v('otras')]).join('\n').replace(/\n{4,}/g,'\n\n\n').trimEnd();
 }
 function repRH(){return repHead().concat([P4,'',repAsis()]).join('\n').trimEnd()}
 function setRep(k,v){repD()[k]=v;save();if(repShow===date)repFill()}
 function repFill(){const t=repText(),h=repRH();const a=$('#rpv'),b=$('#rpv2');if(a)a.textContent=t;if(b)b.textContent=h;const w=$('#rwa'),w2=$('#rwa2');if(w)w.href='https://wa.me/?text='+encodeURIComponent(t);if(w2)w2.href='https://wa.me/?text='+encodeURIComponent(h)}
 function genRep(){repShow=date;rr();repFill();const e=$('#rout');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
+/* Reporte de mantenimiento: la Solicitud de asistencia del día (sin repetidos) y los problemas persistentes. No va en el reporte diario. */
+function mantBody(){const seen=new Set(),L=String(eqAuto()||'').split('\n').filter(l=>l.trim()&&!seen.has(l)&&seen.add(l)).join('\n'),P=ppAuto();
+return [...(L?['Asistencia pedida a mantenimiento:',L,'']:[]),...(P?['⚠️ Problemas persistentes:',P]:[])].join('\n').trim()}
+function mantText(){const b=mantBody();return b?['Reporte de mantenimiento','Grupo '+S.g,'Fecha: '+numD(date),'',b].join('\n'):''}
+async function mantCopy(){const t=mantText(),s=$('#rcs3');try{await navigator.clipboard.writeText(t);if(s)s.textContent='Copiado.'}catch(e){if(s)s.textContent='No se pudo copiar. Mantén presionado el texto para copiarlo.'}}
 async function repCopy(rh){
 const t=rh?repRH():repText(),s=$(rh?'#rcs2':'#rcs');
 try{await navigator.clipboard.writeText(t);s.textContent='Copiado. Pégalo en WhatsApp.'}catch(e){
@@ -1732,13 +1737,14 @@ const auto=(t)=>`<pre style="white-space:pre-wrap;font:inherit;font-size:16px;ba
 const noR=S.machines.filter(m=>(!m.on||m.hold)&&!m.reason).map(m=>m.n),noW=S.people.filter(p=>!p.extra&&absentOn(p,date)&&!onVac(p.id,date)&&!p.why).map(p=>p.name);
 let h=`<p class="sub">Escribe lo que quieras agregar en cada punto y toca «Generar reporte». Las máquinas y la asistencia se llenan solas con lo que tienes en Máquinas y Personal.</p>`;
 h+=`<div class="row2"><div><label for="rdate">Fecha</label><input type="date" id="rdate" value="${date}" onchange="setDate(this.value)"></div><div><label for="r_informa">Informa</label><input id="r_informa" value="${esc(r.informa||S.informa||'')}" oninput="setRep('informa',this.value);S.informa=this.value;save()"></div></div>`;
-h+=box('1. Máquinas',`<b style="font-size:16px">Produciendo (de Máquinas)</b>${auto(prodAuto())}<b style="font-size:16px;display:block;margin-top:8px">Paradas y motivos (de Máquinas)</b>${auto(paradasAuto())}${noR.length?`<div class="warn">Falta el motivo de la máquina ${noR.join(', ')}. Ponlo en la pestaña Máquinas.</div>`:''}`+ta('prod','Agregar a produciendo','')+ta('paradas','Agregar a paradas','Ej. Máquina 3 estuvo parada 2 h por cambio de molde')+`<b style="font-size:16px;display:block;margin-top:8px">Asistencia pedida a mantenimiento (de Bitácora)</b>${auto(eqAuto())}`+ta('eqx','Agregar a asistencia pedida','Ej. Bagger de la máq. 6 rompe las bolsas'));
+h+=box('1. Máquinas',`<b style="font-size:16px">Produciendo (de Máquinas)</b>${auto(prodAuto())}<b style="font-size:16px;display:block;margin-top:8px">Paradas y motivos (de Máquinas)</b>${auto(paradasAuto())}${noR.length?`<div class="warn">Falta el motivo de la máquina ${noR.join(', ')}. Ponlo en la pestaña Máquinas.</div>`:''}`+ta('prod','Agregar a produciendo','')+ta('paradas','Agregar a paradas','Ej. Máquina 3 estuvo parada 2 h por cambio de molde')+ta('eqx','Asistencia pedida a mantenimiento (solo si quieres que salga en este reporte)','Ej. Bagger de la máq. 6 rompe las bolsas','Lo de la Solicitud de asistencia ya no sale aquí: está abajo, en «Reporte de mantenimiento».'));
 h+=box('2. Moldes',ta('moldes','Cómo funcionaron los moldes',''));
 h+=box('3. Periféricos',ta('perif','Qué hubo con los periféricos','','Si lo dejas vacío se pone «(Sin novedades )».'));
 h+=box('4. Asistencia y puntualidad',`<b style="font-size:16px">De Personal</b>${auto(asisAuto())}${noW.length?`<div class="warn">Falta el motivo de ${esc(noW.join(', '))}. Ponlo en la pestaña Personal.</div>`:''}`+ta('asis','Agregar (llegadas tarde, máquinas apagadas por esto…)',''));
 h+=box('5. Buenas Prácticas de Manufactura',ta('bpm','Implicados (nombre y apellidos)','','Si lo dejas vacío se pone «(Sin incidencias)».'));
-h+=box('6. Otras observaciones',(ppAuto()?`<b style="font-size:16px">⚠️ Problemas persistentes (de la Solicitud de asistencia)</b>${auto(ppAuto())}`:'')+ta('otras','Otras observaciones generales',''));
+h+=box('6. Otras observaciones',ta('otras','Otras observaciones generales',''));
 h+=`<button class="btn" onclick="genRep()">Generar reporte</button>`;
+{const mt=mantText();h+=`<div class="blk"><h3 style="font-size:19px">🔧 Reporte de mantenimiento</h3><p class="tag" style="margin:0">Aparte del reporte diario. Para conocimiento y para guardar el histórico: asistencia pedida a mantenimiento y problemas persistentes de este día.</p>${auto(mt?mantBody():'')}${mt?`<button class="btn" onclick="mantCopy()">Copiar reporte de mantenimiento</button><a class="btn soft" href="https://wa.me/?text=${encodeURIComponent(mt)}" target="_blank" rel="noopener" style="text-decoration:none">Abrir en WhatsApp</a><div class="tag" id="rcs3" style="margin-top:6px"></div>`:''}</div>`}
 if(repShow===date){
 h+=`<div id="rout" class="blk"><h3>Reporte completo</h3><button class="btn" onclick="repCopy(false)">Copiar reporte</button><a class="btn soft" id="rwa" href="#" target="_blank" rel="noopener" style="text-decoration:none">Abrir en WhatsApp</a><div class="tag" id="rcs" style="margin-top:6px"></div><pre id="rpv" style="white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.45;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 0"></pre></div>`;
 h+=`<div class="blk"><h3>Reporte para Recursos Humanos</h3><p class="tag" style="margin:0">Mismo encabezado y solo el punto 4.</p><button class="btn" onclick="repCopy(true)">Copiar reporte de RR. HH.</button><a class="btn soft" id="rwa2" href="#" target="_blank" rel="noopener" style="text-decoration:none">Abrir en WhatsApp</a><div class="tag" id="rcs2" style="margin-top:6px"></div><pre id="rpv2" style="white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.45;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 0"></pre></div>`;

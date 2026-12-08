@@ -37,9 +37,9 @@ const ui = () => { try { window.cloudUI && window.cloudUI() } catch (e) { } };
 
 let A, F, auth, db, timers = {};
 let subs = [];            // escuchas activas de grupos
-let subMe = null, subTeam = null, subAll = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null, subMant = null;
+let subMe = null, subTeam = null, subAll = null, subTur = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null, subMant = null;
 const stopGroups = () => { subs.forEach(u => { try { u() } catch (e) { } }); subs = [] };
-const stopAll = () => { stopGroups(); [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
+const stopAll = () => { stopGroups(); if (subTur) { try { subTur() } catch (e) { } subTur = null; C.turnos = {} } [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
 
 const shared = () => C.mode === 'compartido';
 const gref = g => shared() ? F.doc(db, 'grupos', docId(g)) : F.doc(db, 'usuarios', C.user.uid, 'grupos', docId(g));
@@ -51,6 +51,9 @@ C.canWrite = g => {
   return C.role === 'admin' || (C.role === 'supervisor' && hasGroup(g));
 };
 C.readOnly = () => shared() && C.role === 'utility';
+/* Mecánico / pantalla de planta: no tiene grupos; ve el área común y solo detiene o activa máquinas. */
+C.isMec = () => shared() && C.role === 'mecanico';
+C.canStop = () => shared() && ['admin', 'supervisor', 'mecanico'].indexOf(C.role) >= 0;
 C.isAdmin = () => shared() && C.role === 'admin';
 C.syncs = g => !!C.user && (C.mode === 'personal' || (shared() && hasGroup(g)));
 
@@ -200,7 +203,7 @@ async function decide(u) {
     const x = d.data();
     setMode('compartido');
     C.role = x.rol; C.name = x.nombre || '';
-    listenPlant(); listenPx(); listenBit(); listenMant(); listenAvisos();
+    listenPlant(); listenPx(); listenBit(); listenMant(); listenAvisos(); listenTurnos();
     C.groups = (x.grupos || []).map(normG).filter(Boolean);
     if (C.role === 'admin') {
       listenCol(F.collection(db, 'grupos'));
@@ -248,7 +251,7 @@ C.saveMember = async (email, rol, nombre, grupos) => {
   email = normEmail(email);
   if (!C.isAdmin()) return 'Solo el administrador puede hacer esto.';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return 'Escribe un correo válido.';
-  if (['admin', 'supervisor', 'utility'].indexOf(rol) < 0) return 'Elige un rol.';
+  if (['admin', 'supervisor', 'utility', 'mecanico'].indexOf(rol) < 0) return 'Elige un rol.';
   if (email === normEmail(C.user.email) && rol !== 'admin') return 'No puedes quitarte a ti mismo de administrador.';
   try { await F.setDoc(F.doc(db, 'miembros', email), memberDoc(email, rol, nombre, grupos)); return 'ok' } catch (e) { return msg(e) }
 };
@@ -281,11 +284,27 @@ function listenPlant() {
   }, e => { C.plantErr = /permission/.test(e && e.code || '') ? 'Falta activar la planta compartida en Firebase (reglas).' : msg(e); C.plantReady = false; ui() });
 }
 C.pushPlant = async data => {
-  if (!C.canEditPlant() || !C.plantReady) return 'no';
+  if (!C.canStop() || !C.plantReady) return 'no';
   const rev = Date.now() + '-' + dev; C.plantRev = rev;
   const x = Object.assign({}, data, { rev, por: C.user.email || '', nombre: C.name || '', ms: Date.now(), at: F.serverTimestamp() });
   try { await F.setDoc(F.doc(db, 'planta', 'main'), x); C.plant = Object.assign({}, x, { at: null }); lsSet(LS + 'planta', C.plant); ui(); return 'ok' }
   catch (e) { C.plantErr = msg(e); ui(); return C.plantErr }
+};
+
+/* ---------- Distribución del turno de cada grupo, para el área común ----------
+   turnos/{grupo} guarda solo lo que se ve en pantalla (puesto y nombre por bloque) del día en curso.
+   Lo escribe el supervisor del grupo; lo leen todos los del equipo. */
+C.turnos = {};
+function listenTurnos() {
+  if (subTur) return;
+  subTur = F.onSnapshot(F.collection(db, 'turnos'), s => {
+    const T = {}; s.forEach(d => { T[d.id] = d.data() }); C.turnos = T; ui();
+  }, () => { C.turnos = {}; ui() });
+}
+C.pushTurno = async (g, data) => {
+  if (!shared() || !C.canWrite(g)) return 'no';
+  try { await F.setDoc(F.doc(db, 'turnos', docId(g)), Object.assign({}, data, { g: String(g), por: C.user.email || '', ms: Date.now() })); return 'ok' }
+  catch (e) { return msg(e) }
 };
 
 /* ---------- Calibración Plastrac: una tabla para los 4 grupos ---------- */
@@ -319,7 +338,7 @@ function listenBit() {
   }, e => { C.bitErr = /permission/.test(e && e.code || '') ? 'Falta activar la bitácora compartida en Firebase (reglas).' : msg(e); C.bitReady = false; ui() });
 }
 C.pushBit = async list => {
-  if (!C.canEditPlant() || !list || !list.length) return 'no';
+  if (!C.canStop() || !list || !list.length) return 'no';
   const ev = {}; list.forEach(r => { ev[r.id] = r; C.bit[r.id] = r }); lsSet(LS + 'bitacora', C.bit);
   try { await F.setDoc(F.doc(db, 'planta', 'bitacora'), { ev }, { merge: true }); return 'ok' }
   catch (e) { C.bitErr = msg(e); ui(); return C.bitErr }

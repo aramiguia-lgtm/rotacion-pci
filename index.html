@@ -256,6 +256,7 @@ body.scr #totop,body.scr #plfab,body.scr .remnext{display:none!important}
 .sxkpi .hold{border-color:var(--warnink)}.sxkpi .hold b{color:var(--warnink)}
 .sxkpi .ok b{color:var(--accent)}
 .sxgrid{display:grid;gap:.6em}
+.sxenc{border:3px solid var(--accent);border-radius:14px;padding:.25em .6em;margin-bottom:.6em;font-weight:700;background:var(--card)}.sxenc.no{border-color:var(--line);color:var(--muted)}
 @media (orientation:landscape){body.scr .sxgrid{grid-template-columns:1fr 1fr}body.scr .sxgrid>section:first-child{grid-row:span 2}}
 .sxsec{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:.5em .7em}
 .sxsec h2{margin:0 0 .3em;font-size:1.2em}
@@ -2118,8 +2119,15 @@ let corOpen=false,mtOpen=false;
 const MTK='rotMant';
 const mtShared=()=>bitShared();
 let mtEx=null;/* en el ejemplo no se guarda nada */
-function mtLocal(){if(S&&S.example)return mtEx=mtEx||{gente:{},cor:{}};mtEx=null;const v=lsGet(MTK)||{};return {gente:v.gente||{},cor:v.cor||{}}}
-function mtData(){if(mtShared()){const m=cloud.mant||{};return {gente:m.gente||{},cor:m.cor||{}}}return mtLocal()}
+function mtLocal(){if(S&&S.example)return mtEx=mtEx||{gente:{},cor:{},enc:{}};mtEx=null;const v=lsGet(MTK)||{};return {gente:v.gente||{},cor:v.cor||{},enc:v.enc||{}}}
+function mtData(){if(mtShared()){const m=cloud.mant||{};return {gente:m.gente||{},cor:m.cor||{},enc:m.enc||{}}}return mtLocal()}
+/* Técnico encargado de planta: cambia cada día (y de noche), así que se elige por turno, no es la función de la persona.
+   Clave: fecha + d (6:00 a 18:00) o n (18:00 a 6:00; antes de las 6 cuenta como la noche anterior). */
+function encKey(){const t=new Date(),h=t.getHours(),n=h<6||h>=18;if(h<6)t.setDate(t.getDate()-1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())+(n?'n':'d')}
+function encName(M){M=M||mtData();const e=(M.enc||{})[encKey()];return e&&e.who?mtNameG(M.gente,e.who):''}
+function encSet(v){if(!mtCanEdit())return;const k=encKey();mtPut('enc',[{id:k,who:v||'',por:bitWho(),ms:Date.now()}]);notice={t:v?'Técnico encargado de planta en este turno: '+mtName(v)+'.':'Sin técnico encargado de planta en este turno.'};rr()}
+function encSelHTML(){const G=mtGente(),M=mtData(),e=(M.enc||{})[encKey()],cur=e&&e.who||'';if(!G.length)return '';
+return `<label for="enc_s">🧰 Técnico encargado de planta en este turno</label><select id="enc_s" class="${cur?'':'miss'}" onchange="encSet(this.value)" ${mtCanEdit()?'':'disabled'}><option value="">Sin elegir</option>${G.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><p class="tag" style="margin:4px 0 0">Cambia cada día: elígelo cuando mantenimiento mande su resumen. Sale en la Pantalla y en Planta.</p>`}
 const mtCanEdit=()=>!isRO()&&(!mtShared()||(cloud.canEditPlant&&cloud.canEditPlant()));
 function mtPut(kind,list,drop){list=list||[];drop=drop||[];if(!list.length&&!drop.length)return;
 if(mtShared()){if(!mtCanEdit()){notice={t:'Solo los supervisores pueden cambiar mantenimiento.',bad:true};return}cloud.pushMant(kind,list,drop).then(r=>{if(r!=='ok'&&r!=='no'){notice={t:'No se pudo guardar en la nube: '+r,bad:true};rr()}});return}
@@ -2189,6 +2197,7 @@ return h}
 function corHTML(){const L=corPend(),has=new Set(L.map(x=>Number(x.n))),t=corText(),ed=mtCanEdit();
 let h=`<div class="cbox" id="corbox" style="border-color:var(--warnink)"><p class="sub" style="margin-top:0">Toca las máquinas que necesitan mantenimiento. Si está detenida (⛔), sale sola el motivo y cuánto tiempo lleva. Si no se ha detenido pero dio problemas, escribe el problema. En cada una elige el equipo y, cuando mantenimiento te diga, <b>quién la atiende</b>. La lista sigue de un turno al otro${mtShared()?' y es la misma para los 4 grupos':''} hasta que tocas <b>✓ Resuelto</b>. Sale en la 🖥️ Pantalla y en el reporte diario.</p>`;
 if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
+h+=encSelHTML();
 [1,2,0].forEach(l=>{const M=S.machines.filter(m=>(m.line||0)===l);if(!M.length)return;h+=`<div class="tag" style="margin-top:6px">${l?'Línea '+l:'Otras'}</div><div class="pills">`+M.map(m=>`<button class="pill ${has.has(m.n)?'hold':''}" style="padding:6px 12px" onclick="corPick(${m.n})">${has.has(m.n)?'✓ ':''}${bitKind(m)?'⛔ ':''}${m.n}${EQX[m.n]?' <small>'+EQX[m.n].join(', ')+'</small>':''}</button>`).join('')+`</div>`});
 h+=L.map(x=>`<div class="prow" style="display:block"><div style="display:flex;gap:8px;align-items:center"><b class="num">${esc(x.n)}</b><select style="flex:1" aria-label="Equipo" onchange="corSetF('${x.id}','e',this.value)">${eqOf(Number(x.n)).map(e=>`<option ${x.e===e?'selected':''}>${e}</option>`).join('')}</select><button class="x del" onclick="corDel('${x.id}')">Quitar</button></div><div class="tag" style="margin-top:4px">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day))} a las ${bitHM(x.a)} · hace ${corAgo(x.a)}${x.g?' · grupo '+esc(x.g):''}${x.por?' · '+esc(x.por):''}</div>${corStop(x.n)?`<div class="tag" style="margin-top:6px;color:var(--bad);font-weight:700">${esc(corStop(x.n))}</div>`:''}<input style="margin-top:6px" maxlength="200" autocomplete="off" aria-label="Problema" placeholder="${corStop(x.n)?'Algo más (opcional)':'Qué problema dio (ej. no sella, se atora)'}" value="${esc(x.d||'')}" oninput="corSetF('${x.id}','d',this.value)">${corWhoSel(x)}<button class="btn soft" style="margin-top:8px" onclick="corDone('${x.id}')">✓ Resuelto</button></div>`).join('');
 if(L.length)h+=`<pre id="cr_pv" style="white-space:pre-wrap;font:inherit;font-size:15px;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">${esc(t)}</pre><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="cr_wa" class="btn" style="flex:2;text-decoration:none;text-align:center" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn soft" style="flex:1" onclick="corCopy()">Copiar</button><button class="btn soft" style="flex:1" onclick="corClear()">${armed==='cor'?'¿Todo resuelto?':'Todo resuelto'}</button></div>`;
@@ -2201,12 +2210,13 @@ const have=new Set(mtGente().map(p=>norm(p.name)));const L=ns.filter(n=>!have.ha
 function mtSet(id,k,v){const p=mtData().gente[id];if(!p)return;v=String(v).trim();if(k==='name'&&!v)return rr();mtPut('gente',[Object.assign({},p,{[k]:v})]);rr()}
 function mtDel(id){if(armed!=='mt'+id){armed='mt'+id;return rr()}armed=null;const p=mtData().gente[id];if(!p)return;mtPut('gente',[Object.assign({},p,{del:true})]);notice={t:p.name+' salió de la lista de mantenimiento.'};rr()}
 /* Los que mantenimiento asigna en su WhatsApp (dic. 2026). Se corrige la función tocando la lista. */
-const MT_SEED=[['Alberto Fernández','mec'],['Jesús Ampueda','mec'],['Raúl Arrozarena','tec'],['Dailan','mec'],['Niko Kravitz','mec']];
+const MT_SEED=[['Alberto Fernández','mec'],['Jesús Ampueda','mec'],['Raúl Arrozarena','mec'],['Dailan','mec'],['Niko Kravitz','mec']];
 function mtSeedMiss(){const have=new Set(mtGente().map(p=>norm(p.name)));return MT_SEED.filter(x=>!have.has(norm(x[0])))}
 function mtSeed(){const L=mtSeedMiss().map(([name,k])=>({id:'m'+uid()+Date.now().toString(36).slice(-3),name,k}));mtPut('gente',L);notice={t:'Agregados: '+L.map(p=>p.name).join(', ')+'. Si alguno no es mecánico, cámbialo en la lista.'};rr()}
 function mtHTML(){const G=mtGente(),ed=mtCanEdit();
 let h=`<h2 class="lh">🔧 Mantenimiento</h2><p class="sub">Mecánicos, técnicos y electricistas. <b>No entran en la rotación</b> ni en los descansos: solo sirven para asignarles las solicitudes de asistencia (en <b>Máquinas → 🛠️ Solicitud de asistencia</b>).${mtShared()?' La lista es la misma para los 4 grupos.':''}</p>`;
 if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
+h+=encSelHTML();
 if(ed)h+=`<label for="mt_n">Agregar (uno por línea)</label><textarea id="mt_n" placeholder="Nombre y apellido"></textarea><label for="mt_k">Qué es</label><select id="mt_k">${MTKIND.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn" onclick="mtAdd()">Agregar a mantenimiento</button>`;
 {const F=mtSeedMiss();if(ed&&F.length)h+=`<button class="btn soft" onclick="mtSeed()">+ Agregar a los del grupo de WhatsApp de mantenimiento: ${esc(F.map(x=>x[0]).join(', '))}</button>`}
 h+=G.length?G.map(p=>`<div class="prow"><input class="nm" value="${esc(p.name)}" aria-label="Nombre" onchange="mtSet('${p.id}','name',this.value)" ${ed?'':'disabled'}><select aria-label="Qué es" onchange="mtSet('${p.id}','k',this.value)" ${ed?'':'disabled'}>${MTKIND.map(([k,l])=>`<option value="${k}" ${p.k===k?'selected':''}>${l}</option>`).join('')}</select>${ed?`<button class="x del" onclick="mtDel('${p.id}')">${armed==='mt'+p.id?'¿Quitar?':'Quitar'}</button>`:''}</div>`).join(''):`<p class="sub">Todavía no hay nadie de mantenimiento.</p>`;
@@ -2268,6 +2278,7 @@ function screenHTML(){date=todayStr();const d=day(),t=new Date(),nS=S.machines.f
 const fecha=(s=>s.charAt(0).toUpperCase()+s.slice(1))(t.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}));
 let h=`<div class="sxtop"><div><div class="sxg">Grupo ${esc(S.g)} <span>${S.shift==='noche'?'Noche':'Día'}</span></div><div class="sxdate">${esc(fecha)}</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
 h+=`<div class="sxkpi"><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${L.length?'hold':'ok'}"><b>${L.length}</b>solicitudes</div><div class="${nU?'bad':'ok'}"><b>${nU}</b>sin asignar</div></div>`;
+{const en=encName();h+=`<div class="sxenc ${en?'':'no'}">🧰 Técnico encargado de planta: <b>${en?esc(en):'sin elegir'}</b></div>`}
 if(window.cloud&&cloud.mode==='compartido'&&(cloud.mantErr||cloud.bitErr))h+=`<div class="warn">${esc(cloud.mantErr||cloud.bitErr)}</div>`;
 h+=`<div class="sxgrid"><section class="sxsec"><h2>🔄 Rotación ahora</h2>${scrRot(d)}${breakBanner(d)}</section>`;
 h+=`<section class="sxsec"><h2>🛠️ Solicitudes de asistencia</h2>${scrCor()}</section>`;
@@ -2322,6 +2333,7 @@ if(c.mode==='sinacceso'){h+=`<div class="cbox"><p style="margin:0"><b>🔒 Sin a
 if(c.mode!=='compartido'){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
 const can=!!(c.canStop&&c.canStop()),M=(c.plant||{}).machines||[],nS=M.filter(m=>aKind(m)==='hold').length,nP=M.filter(m=>aKind(m)==='off').length,nC=Object.values((c.mant||{}).cor||{}).filter(x=>x&&!x.del&&!x.fin&&x.n!=null).length;
 h+=`<div class="sxkpi"><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${nC?'hold':'ok'}"><b>${nC}</b>solicitudes</div><div class="ok"><b>${M.length-nS-nP}</b>funcionando</div></div>`;
+{const en=encName(c.mant||{});h+=`<div class="sxenc ${en?'':'no'}">🧰 Técnico encargado de planta: <b>${en?esc(en):'sin elegir'}</b></div>`}
 if(c.plantErr||c.bitErr)h+=`<div class="warn">${esc(c.plantErr||c.bitErr)}</div>`;
 const TB=[['hoy','🏭 Hoy'],['px','🧪 Plastrac'],['bit','📒 Bitácora']];
 h+=`<div class="pbar" style="margin:4px 0 10px">${TB.map(([k,l])=>`<button class="pill${areaTab===k?' new':''}" onclick="areaTab='${k}';areaPick=null;rr()">${l}</button>`).join('')}</div>`;

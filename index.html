@@ -2419,7 +2419,9 @@ if(!c.user){h+=`<div class="cbox"><p style="margin:0"><b>Entra con tu correo de 
 if(c.mode==='sinacceso'){h+=`<div class="cbox"><p style="margin:0"><b>🔒 Sin acceso</b></p><p class="sub">Tu correo ${esc(c.user.email)} no está en el equipo. Pide a la administradora que te agregue (como Mecánico / pantalla o Solo ver).</p></div>`;return h+areaFoot(c)}
 if(c.mode!=='compartido'){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
 const can=!!(c.canStop&&c.canStop()),M=(c.plant||{}).machines||[],nS=M.filter(m=>aKind(m)==='hold').length,nP=M.filter(m=>aKind(m)==='off').length,nC=Object.values((c.mant||{}).cor||{}).filter(x=>x&&!x.del&&!x.fin&&x.n!=null).length;
-h+=`<div class="sxkpi"><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${nC?'hold':'ok'}"><b>${nC}</b>solicitudes</div><div class="ok"><b>${M.length-nS-nP}</b>funcionando</div></div>`;
+{const A=corAll(),Pn=A.filter(x=>!x.fin),nQ=corNoSol(A,M).length,G=mtData().gente,nU=Pn.filter(x=>!corNames(x,G).length).length+nQ;
+const K=[['det',nS,nS?'hold':'ok','detenidas'],['par',nP,nP?'bad':'ok','paradas'],['cor',Pn.length+nQ,Pn.length+nQ?'hold':'ok','correctivos'],['sin',nU,nU?'bad':'ok','sin mecánico'],['fun',M.length-nS-nP,'grn','funcionando']];
+h+=`<div class="sxkpi kp5">${K.map(([k,n,c,l])=>`<button class="${c}${scrKp===k?' sel':''}" aria-expanded="${scrKp===k}" onclick="scrKpi('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`+(scrKp?scrKpHTML(scrKp):'')}
 h+=encBanner(c.mant||{});
 if(c.plantErr||c.bitErr)h+=`<div class="warn">${esc(c.plantErr||c.bitErr)}</div>`;
 const TB=[['hoy','🏭 Hoy'],['ger','📋 Reporte para la gerencia'],['px','🧪 Plastrac'],['bit','📒 Bitácora']];

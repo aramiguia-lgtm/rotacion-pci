@@ -295,6 +295,7 @@ body.scr .sxsec select:not(.sxc),body.scr .sxsec button:not(.sxc),body.scr .sxse
 .sxchip button{border:0;background:none;color:var(--bad);font:inherit;font-weight:800;cursor:pointer;padding:0 .3em}
 select.sxc{font-size:16px;padding:6px 8px;max-width:100%;width:auto}
 button.sxc.pill{font-size:16px;padding:6px 12px}
+.sxtabs .sxback{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sxtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 .6em}.sxtabs .pill{font-size:clamp(15px,1.8vw,26px)}
 .gerh{font-weight:800;font-size:1.05em;margin:.6em 0 .2em}
 </style>
@@ -2360,7 +2361,7 @@ function screenHTML(){date=todayStr();const d=day(),t=new Date(),nS=S.machines.f
 const fecha=(s=>s.charAt(0).toUpperCase()+s.slice(1))(t.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}));
 let h=`<div class="sxtop"><div><div class="sxg">Grupo ${esc(S.g)} <span>${S.shift==='noche'?'Noche':'Día'}</span></div><div class="sxdate">${esc(fecha)}</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
 h+=encBanner(mtData());
-h+=`<div class="sxtabs">${[['hoy','🖥️ Ahora'],['ger','📋 Reporte para la gerencia'],['px','🧪 Plastrac']].map(([k,l])=>`<button class="pill${scrTab===k?' new':''}" onclick="scrSetTab('${k}')">${l}</button>`).join('')}</div>`;
+h+=`<div class="sxtabs"><button class="pill sxback" onclick="scrClose()">‹ Gestión del grupo ${esc(S.g)}</button>${[['hoy','🖥️ Ahora'],['ger','📋 Reporte para la gerencia'],['px','🧪 Plastrac']].map(([k,l])=>`<button class="pill${scrTab===k?' new':''}" onclick="scrSetTab('${k}')">${l}</button>`).join('')}</div>`;
 if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
 if(window.cloud&&cloud.mode==='compartido'&&(cloud.mantErr||cloud.bitErr))h+=`<div class="warn">${esc(cloud.mantErr||cloud.bitErr)}</div>`;
 const foot=`<div class="sxfoot"><span>Se actualiza sola · ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}</span><span><button class="pill" onclick="scrFull()">⛶ Pantalla completa</button> <button class="pill" onclick="scrClose()">Salir</button></span></div>`;
@@ -2424,6 +2425,7 @@ const K=[['det',nS,nS?'hold':'ok','detenidas'],['par',nP,nP?'bad':'ok','paradas'
 h+=`<div class="sxkpi kp5">${K.map(([k,n,c,l])=>`<button class="${c}${scrKp===k?' sel':''}" aria-expanded="${scrKp===k}" onclick="scrKpi('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`+(scrKp?scrKpHTML(scrKp):'')}
 h+=encBanner(c.mant||{});
 if(c.plantErr||c.bitErr)h+=`<div class="warn">${esc(c.plantErr||c.bitErr)}</div>`;
+if(!URLAREA&&!(c.isMec&&c.isMec())&&S&&S.g)h+=`<div class="sxtabs"><button class="pill sxback" onclick="areaCloseF()">‹ Gestión del grupo ${esc(S.g)}</button></div>`;
 const TB=[['hoy','🏭 Hoy'],['ger','📋 Reporte para la gerencia'],['px','🧪 Plastrac'],['bit','📒 Bitácora']];
 h+=`<div class="pbar" style="margin:4px 0 10px">${TB.map(([k,l])=>`<button class="pill${areaTab===k?' new':''}" onclick="areaTab='${k}';areaPick=null;rr()">${l}</button>`).join('')}</div>`;
 if(areaTab==='px')return h+(pxCanEdit()&&!pxEdit?`<button class="btn" onclick="pxEdit='new';rr()">+ Nueva calibración</button>`:'')+pxHTML()+areaFoot(c);
@@ -2597,7 +2599,7 @@ const T=[['hoy','Hoy'],['maquinas','Máquinas'],['puestos','Puestos'],['personal
 if(window.cloud&&cloud.isAdmin&&cloud.isAdmin()&&!S.example)T.splice(T.length-1,0,['equipo','Equipo']);
 return T}
 /* Solo ver: se desactiva todo lo que cambia datos; quedan pestañas, fechas, imprimir y copiar. */
-const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','scrKpi','scrOpen','scrClose','scrFull']);
+const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','scrKpi','scrOpen','scrClose','scrFull','areaCloseF','areaOpenF']);
 const roName=a=>{const m=String(a||'').trim().match(/^[A-Za-z_$][\w$.]*/);return m?m[0]:''};
 function roAllowed(el){for(const at of ['onclick','onchange','oninput']){const v=el.getAttribute(at);if(v&&!RO_OK.has(roName(v)))return false}return true}
 function roLock(){const app=$('#app');if(!app)return;const ro=isRO();app.classList.toggle('ro',ro);if(!ro)return;

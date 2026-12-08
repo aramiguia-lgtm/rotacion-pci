@@ -43,7 +43,7 @@ service cloud.firestore {
     match /planta/{doc} {
       allow read: if isMember();
       allow write: if isAdmin() || (isMember() && me().rol == 'supervisor')
-        || (isMec() && doc in ['main', 'bitacora']);
+        || (isMec() && doc in ['main', 'bitacora', 'mantenimiento']);
     }
 
     // Distribución del día de cada grupo para el área común: la ven todos, la escribe el supervisor del grupo.

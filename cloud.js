@@ -357,7 +357,7 @@ function listenMant() {
 }
 /* kind: 'gente' o 'cor'. list: registros a guardar. drop: ids a borrar del todo (limpieza de los viejos). */
 C.pushMant = async (kind, list, drop) => {
-  if (!C.canEditPlant() || ['gente', 'cor', 'enc'].indexOf(kind) < 0) return 'no';
+  if (['gente', 'cor', 'enc'].indexOf(kind) < 0 || !(kind === 'gente' ? C.canEditPlant() : C.canStop())) return 'no';
   const m = C.mant = C.mant || {}; m[kind] = m[kind] || {};
   const part = {}; (list || []).forEach(r => { part[r.id] = r; m[kind][r.id] = r });
   (drop || []).forEach(id => { part[id] = F.deleteField(); delete m[kind][id] });

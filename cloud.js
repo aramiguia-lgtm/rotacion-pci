@@ -37,9 +37,9 @@ const ui = () => { try { window.cloudUI && window.cloudUI() } catch (e) { } };
 
 let A, F, auth, db, timers = {};
 let subs = [];            // escuchas activas de grupos
-let subMe = null, subTeam = null, subAll = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null;
+let subMe = null, subTeam = null, subAll = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null, subMant = null;
 const stopGroups = () => { subs.forEach(u => { try { u() } catch (e) { } }); subs = [] };
-const stopAll = () => { stopGroups(); [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
+const stopAll = () => { stopGroups(); [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
 
 const shared = () => C.mode === 'compartido';
 const gref = g => shared() ? F.doc(db, 'grupos', docId(g)) : F.doc(db, 'usuarios', C.user.uid, 'grupos', docId(g));
@@ -184,13 +184,14 @@ async function decide(u) {
       if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false }
       if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false }
       if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false }
+      if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false }
       if (was) dropLocal(null);
       setMode('sinacceso'); ui(); return;
     }
     const x = d.data();
     setMode('compartido');
     C.role = x.rol; C.name = x.nombre || '';
-    listenPlant(); listenPx(); listenBit(); listenAvisos();
+    listenPlant(); listenPx(); listenBit(); listenMant(); listenAvisos();
     C.groups = (x.grupos || []).map(normG).filter(Boolean);
     if (C.role === 'admin') {
       listenCol(F.collection(db, 'grupos'));
@@ -313,6 +314,29 @@ C.pushBit = async list => {
   const ev = {}; list.forEach(r => { ev[r.id] = r; C.bit[r.id] = r }); lsSet(LS + 'bitacora', C.bit);
   try { await F.setDoc(F.doc(db, 'planta', 'bitacora'), { ev }, { merge: true }); return 'ok' }
   catch (e) { C.bitErr = msg(e); ui(); return C.bitErr }
+};
+
+/* ---------- Mantenimiento: mecánicos/técnicos y solicitudes de asistencia (correctivos), una para los 4 grupos ----------
+   planta/mantenimiento guarda gente: { id: persona } y cor: { id: correctivo }. Cada registro se escribe por su cuenta (merge). */
+C.mant = lsGet(LS + 'mant') || {}; C.mantReady = false; C.mantErr = '';
+function listenMant() {
+  if (subMant) return;
+  subMant = F.onSnapshot(F.doc(db, 'planta', 'mantenimiento'), d => {
+    C.mantErr = ''; C.mantReady = true;
+    const x = d.exists() ? d.data() : {}; C.mant = { gente: x.gente || {}, cor: x.cor || {} }; lsSet(LS + 'mant', C.mant);
+    window.mantApply && window.mantApply(); ui();
+  }, e => { C.mantErr = /permission/.test(e && e.code || '') ? 'Falta activar mantenimiento compartido en Firebase (reglas).' : msg(e); C.mantReady = false; ui() });
+}
+/* kind: 'gente' o 'cor'. list: registros a guardar. drop: ids a borrar del todo (limpieza de los viejos). */
+C.pushMant = async (kind, list, drop) => {
+  if (!C.canEditPlant() || (kind !== 'gente' && kind !== 'cor')) return 'no';
+  const m = C.mant = C.mant || {}; m[kind] = m[kind] || {};
+  const part = {}; (list || []).forEach(r => { part[r.id] = r; m[kind][r.id] = r });
+  (drop || []).forEach(id => { part[id] = F.deleteField(); delete m[kind][id] });
+  lsSet(LS + 'mant', m);
+  if (!Object.keys(part).length) return 'ok';
+  try { await F.setDoc(F.doc(db, 'planta', 'mantenimiento'), { [kind]: part }, { merge: true }); return 'ok' }
+  catch (e) { C.mantErr = msg(e); ui(); return C.mantErr }
 };
 
 /* ---------- Avisos a supervisores: quedan hasta que todos los marquen como vistos ---------- */

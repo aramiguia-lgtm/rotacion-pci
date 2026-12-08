@@ -249,7 +249,7 @@ body.scr #totop,body.scr #plfab,body.scr .remnext{display:none!important}
 .sxg{font-weight:800;font-size:1.5em;line-height:1.1}.sxg span{font-size:.6em;color:var(--muted);font-weight:700}
 .sxdate{color:var(--muted);font-weight:700}
 .sxclock{font-weight:800;font-size:2.6em;font-variant-numeric:tabular-nums;line-height:1}
-.sxkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em;margin-bottom:.6em}
+.sxkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em;margin-bottom:.6em}@media (max-width:560px){.sxkpi{grid-template-columns:repeat(2,1fr)}body .sxtop .sxclock{font-size:1.6em}body .sxgrid{grid-template-columns:1fr}.sxrow{grid-template-columns:auto 1fr}.sxrow .sxdur{grid-column:1/-1;text-align:right}}
 .sxkpi div{border-radius:14px;padding:.3em .5em;text-align:center;font-weight:700;color:var(--muted);border:3px solid var(--line);background:var(--card)}
 .sxkpi b{display:block;font-size:2em;line-height:1.05;color:var(--ink)}
 .sxkpi .bad{border-color:var(--bad)}.sxkpi .bad b{color:var(--bad)}
@@ -1115,7 +1115,7 @@ if(printing){$('#app').innerHTML=printHTML(d);nightDom($('#app'));if(onZebra())f
 if(tab==='hoy'&&!d.blocks.some(Boolean)&&canGen()&&isWork(date)){autoGen=true;try{gen(0)}finally{autoGen=false}}
 else if(tab==='hoy'&&date>todayStr()&&stale(d)&&canGen()){autoGen=true;try{gen(0)}finally{autoGen=false}notice=notice||{t:'La rotación de '+fmtD(date)+' se rehízo con los puestos actuales.'}}
 else if(stale(d))d.dirty=true;
-let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Área común</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
+let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Planta</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
 if(S.example)h+=`<div class="ex">Estás viendo un ejemplo con nombres inventados. No se guarda. Para tu grupo, toca «+ Nuevo grupo».</div>`;
 const TABS=myTabs();if(!TABS.some(t=>t[0]===tab))tab='hoy';
 h+=unlockBox()+(devLocked()?'':avisosHTML());
@@ -2235,7 +2235,7 @@ return h}
 /* ---------- Área común: lo que ven todos (también utility y mecánicos) ----------
    Máquinas detenidas y paradas, prioridades, distribución del turno que está trabajando y solicitudes de asistencia.
    Nadie cambia la rotación aquí. Supervisores, administrador y mecánicos pueden detener o activar una máquina. */
-let areaOn=false,areaPick=null,turnoSig='',turnoT=null;
+let areaOn=false,areaTab='hoy',areaPick=null,turnoSig='',turnoT=null;
 function areaShown(){return !!(URLAREA||areaOn||(window.cloud&&cloud.isMec&&cloud.isMec()))}
 function areaOpenF(){areaOn=true;areaPick=null;armed=null;render();window.scrollTo(0,0)}
 function areaCloseF(){areaOn=false;areaPick=null;render();window.scrollTo(0,0)}
@@ -2270,7 +2270,7 @@ function aCor(){const C2=(cloud.mant||{}).cor||{},G=(cloud.mant||{}).gente||{},n
 if(!L.length)return `<p class="sxok">✓ No hay solicitudes pendientes</p>`;
 return L.map(x=>{const w=x.who&&G[x.who]&&!G[x.who].del?G[x.who].name:'';return `<div class="sxrow ${w?'asg':'una'}"><b class="sxn">${esc(x.n)}</b><div class="sxtx"><b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}<div class="sxwho">${w?'👷 '+esc(w):'⚠️ Sin asignar'}</div><div class="sxmeta">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day||todayStr()))} ${bitHM(x.a)}${x.g?' · grupo '+esc(x.g):''}</div></div><div class="sxdur">${bitDur(now-x.a)}</div></div>`}).join('')}
 function areaHTML(){const c=window.cloud||{},t=new Date();
-let h=`<div class="sxtop"><div><div class="sxg">🏭 Área común</div><div class="sxdate">Lo ven todos · la rotación solo se cambia en la página de cada grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
+let h=`<div class="sxtop"><div><div class="sxg">🏭 Planta PCI</div><div class="sxdate">Hoy en la planta · cada supervisor cambia su rotación en la página de su grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
 if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
 if(!c.user&&!c.ready){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
 if(!c.user){h+=`<div class="cbox"><p style="margin:0"><b>Entra con tu correo de Google</b> para ver la planta.</p><p class="sub">El administrador tiene que haberte agregado al equipo.</p><button class="btn" onclick="cloud.signIn()">Entrar con Google</button>${c.err?`<div class="warn">${esc(c.err)}</div>`:''}</div>`;return h+areaFoot(c)}
@@ -2279,10 +2279,22 @@ if(c.mode!=='compartido'){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(
 const can=!!(c.canStop&&c.canStop()),M=(c.plant||{}).machines||[],nS=M.filter(m=>aKind(m)==='hold').length,nP=M.filter(m=>aKind(m)==='off').length,nC=Object.values((c.mant||{}).cor||{}).filter(x=>x&&!x.del&&!x.fin&&x.n!=null).length;
 h+=`<div class="sxkpi"><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${nC?'hold':'ok'}"><b>${nC}</b>solicitudes</div><div class="ok"><b>${M.length-nS-nP}</b>funcionando</div></div>`;
 if(c.plantErr||c.bitErr)h+=`<div class="warn">${esc(c.plantErr||c.bitErr)}</div>`;
+const TB=[['hoy','🏭 Hoy'],['px','🧪 Plastrac'],['bit','📒 Bitácora']];
+h+=`<div class="pbar" style="margin:4px 0 10px">${TB.map(([k,l])=>`<button class="pill${areaTab===k?' new':''}" onclick="areaTab='${k}';areaPick=null;rr()">${l}</button>`).join('')}</div>`;
+if(areaTab==='px')return h+(pxCanEdit()&&!pxEdit?`<button class="btn" onclick="pxEdit='new';rr()">+ Nueva calibración</button>`:'')+pxHTML()+areaFoot(c);
+if(areaTab==='bit')return h+aBit()+areaFoot(c);
+h+=avisosHTML();
 h+=`<div class="sxgrid"><section class="sxsec"><h2>🔄 Distribución del turno</h2>${aRot()}</section>`;
 h+=`<section class="sxsec"><h2>⛔ Máquinas y prioridades</h2>${can?'<p class="sub" style="margin-top:0">Al detener o activar una máquina, el tiempo empieza o deja de contar en la bitácora.</p>':''}${aMachines(can)}</section>`;
 h+=`<section class="sxsec"><h2>🛠️ Solicitudes de asistencia</h2>${aCor()}</section></div>`;
 return h+areaFoot(c)}
+
+/* Bitácora de la planta (solo ver): paradas y detenciones de los últimos 7 días, de los 4 grupos. */
+function aBit(){const now=Date.now(),s0=now-7*864e5,L=Object.values(cloud.bit||{}).filter(r=>r&&r.a&&!r.del&&(r.b||now)>=s0).sort((a,b)=>b.a-a.a);
+let h=`<h2 style="margin-bottom:4px">📒 Bitácora de máquinas</h2><p class="sub" style="margin-top:0">Últimos 7 días, los cuatro grupos. Se anota sola al detener o activar una máquina.</p>`;
+if(!L.length)return h+`<p class="sxok">✓ Sin paradas en los últimos 7 días</p>`;
+const sm=bitSum(L,s0);h+=`<div class="cbox"><b>Tiempo por motivo</b>${sm.map(x=>`<div class="sxmini"><b>${esc(x.r)}</b> ${x.c} vez${x.c>1?'es':''} <span>${bitDur(x.ms)}</span></div>`).join('')}</div>`;
+return h+L.slice(0,150).map(r=>`<div class="sxrow ${r.b?'':(r.k==='off'?'bad':'hold')}"><b class="sxn">${esc(r.n)}</b><div class="sxtx"><b>${bitKL(r.k)}</b> · ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''}<div class="sxmeta">${esc(fmtD(bitYMD(r.a)))} ${bitHM(r.a)} → ${r.b?bitHM(r.b):'sigue'}${r.por?' · '+esc(r.por):''}${r.porFin?' · activó '+esc(r.porFin):''}${r.g?' · grupo '+esc(r.g):''}</div></div><div class="sxdur">${bitDur((r.b||now)-r.a)}</div></div>`).join('')}
 function areaFoot(c){const back=!URLAREA&&!(c.isMec&&c.isMec())&&S&&S.g;
 return `<div class="sxfoot"><span>${c.user?esc(c.name||c.user.email)+' · ':''}se actualiza sola</span><span>${back?'<button class="pill" onclick="areaCloseF()">‹ Volver al grupo</button> ':''}<button class="pill" onclick="scrFull()">⛶ Pantalla completa</button>${c.user?` <button class="pill" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir'}</button>`:''}</span></div>`}
 function aEdit(n,f){const c=cloud;if(!c.canStop||!c.canStop()){notice={t:'Tu acceso es solo para ver.',bad:true};rr();return null}

@@ -37,9 +37,9 @@ const ui = () => { try { window.cloudUI && window.cloudUI() } catch (e) { } };
 
 let A, F, auth, db, timers = {};
 let subs = [];            // escuchas activas de grupos
-let subMe = null, subTeam = null, subAll = null, subTur = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null, subMant = null;
+let subMe = null, subTeam = null, subAll = null, subTur = null, subPlant = null, subAv = null, subEq = null, subPx = null, subBit = null, subMant = null, subConv = null;
 const stopGroups = () => { subs.forEach(u => { try { u() } catch (e) { } }); subs = [] };
-const stopAll = () => { stopGroups(); if (subTur) { try { subTur() } catch (e) { } subTur = null; C.turnos = {} } [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
+const stopAll = () => { stopGroups(); if (subTur) { try { subTur() } catch (e) { } subTur = null; C.turnos = {} } [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false } if (subConv) { try { subConv() } catch (e) { } subConv = null } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
 
 const shared = () => C.mode === 'compartido';
 const gref = g => shared() ? F.doc(db, 'grupos', docId(g)) : F.doc(db, 'usuarios', C.user.uid, 'grupos', docId(g));
@@ -197,13 +197,14 @@ async function decide(u) {
       if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false }
       if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false }
       if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false }
+      if (subConv) { try { subConv() } catch (e) { } subConv = null }
       if (was) dropLocal(null);
       setMode('sinacceso'); ui(); return;
     }
     const x = d.data();
     setMode('compartido');
     C.role = x.rol; C.name = x.nombre || '';
-    listenPlant(); listenPx(); listenBit(); listenMant(); listenAvisos(); listenTurnos();
+    listenPlant(); listenPx(); listenBit(); listenMant(); listenConv(); listenAvisos(); listenTurnos();
     C.groups = (x.grupos || []).map(normG).filter(Boolean);
     if (C.role === 'admin') {
       listenCol(F.collection(db, 'grupos'));
@@ -365,6 +366,29 @@ C.pushMant = async (kind, list, drop) => {
   if (!Object.keys(part).length) return 'ok';
   try { await F.setDoc(F.doc(db, 'planta', 'mantenimiento'), { [kind]: part }, { merge: true }); return 'ok' }
   catch (e) { C.mantErr = msg(e); ui(); return C.mantErr }
+};
+
+/* ---------- Convocatorias para cubrir vacaciones entre grupos ----------
+   planta/convocatorias guarda c: { grupo: { g, sup, at, items: [{ d, pid, name, role }] } } (los días que un grupo
+   necesita cubrir) y of: { id: oferta } (alguien de otro grupo que puede ir ese día por esa persona). Merge por registro. */
+C.conv = lsGet(LS + 'conv') || {}; C.convErr = '';
+function listenConv() {
+  if (subConv) return;
+  subConv = F.onSnapshot(F.doc(db, 'planta', 'convocatorias'), d => {
+    C.convErr = ''; const x = d.exists() ? d.data() : {}; C.conv = { c: x.c || {}, of: x.of || {} }; lsSet(LS + 'conv', C.conv);
+    window.convApply && window.convApply(); ui();
+  }, e => { C.convErr = /permission/.test(e && e.code || '') ? 'Falta activar las convocatorias en Firebase (reglas).' : msg(e); ui() });
+}
+/* kind: 'c' (convocatoria de un grupo, clave = grupo) u 'of' (ofertas, clave = id). drop: claves a borrar. */
+C.pushConv = async (kind, recs, drop) => {
+  if (['c', 'of'].indexOf(kind) < 0 || !C.canEditPlant()) return 'no';
+  const m = C.conv = C.conv || {}; m[kind] = m[kind] || {};
+  const part = {}; Object.keys(recs || {}).forEach(k => { part[k] = recs[k]; m[kind][k] = recs[k] });
+  (drop || []).forEach(k => { part[k] = F.deleteField(); delete m[kind][k] });
+  lsSet(LS + 'conv', m); ui();
+  if (!Object.keys(part).length) return 'ok';
+  try { await F.setDoc(F.doc(db, 'planta', 'convocatorias'), { [kind]: part }, { merge: true }); return 'ok' }
+  catch (e) { C.convErr = msg(e); ui(); return C.convErr }
 };
 
 /* ---------- Avisos a supervisores: quedan hasta que todos los marquen como vistos ---------- */

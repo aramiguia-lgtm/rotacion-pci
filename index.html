@@ -439,6 +439,7 @@ const repFor=(v,d)=>v.reps&&v.reps[d]!=null?v.reps[d]:(v.rep||'');
 const vacHasRep=v=>!!(v.rep||v.reps&&Object.values(v.reps).some(Boolean));
 const repTxt=v=>{const T=todayStr(),a=v.from<=T&&T<=v.to?repFor(v,T):v.rep;return a?' · lo reemplaza '+pname(a):''};
 const grpWork=ds=>{const c=C();return (c.ov[ds]||calBase(ds))==='w'};
+const vacBack=v=>{for(let i=1;i<=60;i++){const d=addDays(v.to,i);if(grpWork(d))return d}return addDays(v.to,1)};
 function vacWorkDays(v){const o=[];for(let d=v.from,i=0;d<=v.to&&i<62;d=addDays(d,1),i++)if(grpWork(d))o.push(d);return o}
 function vacRepOn(v,rid){const p=S.people.find(x=>x.id===v.pid),r=S.people.find(x=>x.id===rid);if(!p||!r)return false;
 S.people.forEach(q=>{if(q.sub===r.id&&q.id!==p.id)delete q.sub});if(r.extra)r.present=true;p.sub=r.id;return true}
@@ -460,7 +461,7 @@ const leftOn=(id,ds)=>{const d=S.days[ds];return d&&d.left&&d.left[id]||null};
 const here=p=>p.present&&!onVac(p.id,date)&&!leftOn(p.id,date);
 function alertsHTML(){
 const T=todayStr(),tm=addDays(T,1),nm=id=>esc(pname(id));
-const start=S.vac.filter(v=>v.from===tm),back=S.vac.filter(v=>addDays(v.to,1)===tm),now=S.vac.filter(v=>v.from<=T&&T<=v.to);
+const start=S.vac.filter(v=>v.from===tm),back=S.vac.filter(v=>v.to<tm&&vacBack(v)===tm),now=S.vac.filter(v=>v.from<=T&&T<=v.to);
 let h='';
 if(start.length)h+=`<div class="alert"><b>Mañana empieza${start.length>1?'n':''} ${start.every(v=>vKind(v)==='enf')?'ausencia por enfermedad':'vacaciones'}:</b> ${start.map(v=>nm(v.pid)+(vKind(v)==='enf'?' · enfermedad':'')+' (hasta el '+fmtD(v.to)+')'+esc(repTxt(v))).join(', ')}</div>`;
 if(back.length)h+=`<div class="alert soft"><b>Mañana regresa${back.length>1?'n':''}:</b> ${back.map(v=>nm(v.pid)+' (de '+vWord(v)+')').join(', ')}</div>`;
@@ -534,7 +535,7 @@ function vacRow(v){
 const T=todayStr();
 const cur=v.from<=T&&T<=v.to;const st=cur?(vKind(v)==='enf'?'Ausente por enfermedad':'De vacaciones'):v.from===addDays(T,1)?'Empieza mañana':v.to<T?'Terminó':'Programada';
 const days=Math.round((new Date(v.to)-new Date(v.from))/864e5)+1;
-return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span class="tag">${vKind(v)==='enf'?'🤒 '+(v.kind==='enfermo'?'Se reportó enfermo':'Se reportó enferma')+' · ':'🌴 Vacaciones · '}${fmtD(v.from)} – ${fmtD(v.to)} · ${days} día${days>1?'s':''}${v.note?' · '+esc(v.note):''}</span>${isRO()||v.to<T?(v.rep?`<br><span class="tag">👤 Lo reemplaza ${esc(pname(v.rep))}</span>`:''):`<div style="margin-top:6px">${repSel('vr_'+v.id,v.rep||'',v)}${repNewBox(v.id,'')}${vacDaysHTML(v)}</div>`}</div><span class="tag">${st}</span>${cur?`<button class="x" onclick="toggleVKind('${v.id}')">Cambiar motivo</button>`:''}${cur?`<button class="x" onclick="endVac('${v.id}',0)">Regresó hoy</button><button class="x" onclick="endVac('${v.id}',1)">Hoy no vino por otro motivo</button>`:''}<button class="x del" onclick="rm('vac','${v.id}')">${armed==='vac'+v.id?'¿Borrar?':'Quitar'}</button></div>`;
+return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span class="tag">${vKind(v)==='enf'?'🤒 '+(v.kind==='enfermo'?'Se reportó enfermo':'Se reportó enferma')+' · ':'🌴 Vacaciones · '}${fmtD(v.from)} – ${fmtD(v.to)} · ${(()=>{const n=vacWorkDays(v).length;return n+' día'+(n!==1?'s':'')+' de trabajo'+(n!==days?' (de '+days+' en total)':'')})()} · regresa el ${fmtD(vacBack(v))}${v.note?' · '+esc(v.note):''}</span>${isRO()||v.to<T?(v.rep?`<br><span class="tag">👤 Lo reemplaza ${esc(pname(v.rep))}</span>`:''):`<div style="margin-top:6px">${repSel('vr_'+v.id,v.rep||'',v)}${repNewBox(v.id,'')}${vacDaysHTML(v)}</div>`}</div><span class="tag">${st}</span>${cur?`<button class="x" onclick="toggleVKind('${v.id}')">Cambiar motivo</button>`:''}${cur?`<button class="x" onclick="endVac('${v.id}',0)">Regresó hoy</button><button class="x" onclick="endVac('${v.id}',1)">Hoy no vino por otro motivo</button>`:''}<button class="x del" onclick="rm('vac','${v.id}')">${armed==='vac'+v.id?'¿Borrar?':'Quitar'}</button></div>`;
 }
 /* Las vacaciones terminan ayer: hoy regresó, o hoy falta por otro motivo (enferma, etc.). */
 function toggleVKind(id){const v=S.vac.find(x=>x.id===id);if(!v)return;const o=['vac','enferma','enfermo'],c=vKind(v)==='vac'?'vac':(v.kind==='enfermo'?'enfermo':'enferma');v.kind=o[(o.indexOf(c)+1)%3];save();notice={t:pname(v.pid)+': '+(v.kind==='vac'?'vacaciones':vSick(v))+'.'};rr()}
@@ -574,7 +575,7 @@ if(S.vac.some(v=>v.pid===pid&&v.from<=to&&from<=v.to)){notice={t:pname(pid)+' ya
 let rep=$('#vr')?$('#vr').value:'';if(rep==='new'){const nm=$('#vrn').value.trim();if(!nm){notice={t:'Escribe el nombre del reemplazo o elige «Sin reemplazo».',bad:true};return rr()}rep=newRep(nm,pid)}
 const nv={id:uid(),pid,from,to,note,kind};if(rep)nv.rep=rep;S.vac.push(nv);vacRepTick();
 Object.keys(S.days).forEach(k=>{if(k>=from&&k<=to&&S.days[k].blocks.some(Boolean))S.days[k].dirty=true});
-vacOpen=false;save();notice={t:(kind!=='vac'?'Ausencia por enfermedad registrada: ':'Vacaciones registradas: ')+pname(pid)+', del '+fmtD(from)+' al '+fmtD(to)+'.'+(rep?' Lo reemplaza '+pname(rep)+': esos días se activa solo.':'')};rr();
+vacOpen=false;save();notice={t:(kind!=='vac'?'Ausencia por enfermedad registrada: ':'Vacaciones registradas: ')+pname(pid)+', del '+fmtD(from)+' al '+fmtD(to)+' ('+vacWorkDays(nv).length+' días de trabajo, regresa el '+fmtD(vacBack(nv))+').'+(rep?' Lo reemplaza '+pname(rep)+': esos días se activa solo.':'')};rr();
 }
 
 /* Motor de rotación: todos suben un puesto cada bloque y el primero pasa al último. */

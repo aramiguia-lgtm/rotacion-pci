@@ -467,7 +467,7 @@ if(start.length)h+=`<div class="alert"><b>Mañana empieza${start.length>1?'n':''
 if(back.length)h+=`<div class="alert soft"><b>Mañana regresa${back.length>1?'n':''}:</b> ${back.map(v=>nm(v.pid)+' (de '+vWord(v)+')').join(', ')}</div>`;
 if(cvOn()&&!isRO()){const nOf=Object.values(cloud.conv.of||{}).filter(o=>o&&String(o.g)===String(S.g)&&!o.no&&o.d>=T).length,nC=Object.values(cloud.conv.c||{}).filter(c=>c&&String(c.g)!==String(S.g)&&(c.items||[]).some(i=>i.d>=T)).length;
 if(nOf)h+=`<div class="alert soft"><b>🙋 ${nOf} oferta${nOf>1?'s':''} de overtime</b> para cubrir vacaciones. <button class="x" onclick="setTab('vacaciones')">Ver en Vacaciones</button></div>`;
-if(nC)h+=`<div class="alert soft"><b>📣 Overtime:</b> ${nC} grupo${nC>1?'s':''} necesita${nC>1?'n':''} gente para cubrir vacaciones. <button class="x" onclick="setTab('vacaciones')">Ver</button></div>`}
+if(nC)h+=`<div class="alert soft"><b>📣 Overtime:</b> ${nC} grupo${nC>1?'s':''} necesita${nC>1?'n':''} personal para cubrir vacaciones. <button class="x" onclick="setTab('vacaciones')">Ver</button></div>`}
 if(now.length)h+=`<p class="stops">Ausentes hoy: ${now.map(v=>'<b>'+nm(v.pid)+'</b> ('+vWord(v)+') hasta el '+fmtD(v.to)+esc(repTxt(v))).join(' · ')}</p>`;
 return h;
 }
@@ -580,12 +580,12 @@ const roleW=r=>r==='op'?'operario':r==='utl'||r==='senior'?'utility':r==='mh'?'m
 function cvNeeds(){const T=todayStr(),o=[];(S.vac||[]).forEach(v=>{if(v.to<T)return;vacWorkDays(v).forEach(d=>{if(d>=T&&!repFor(v,d)){const p=S.people.find(x=>x.id===v.pid);o.push({d,pid:v.pid,name:p?p.name:'',role:p?p.role:'op'})}})});return o.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 const cvKey=(g,d,pid)=>g+'|'+d+'|'+pid;
 const cvOffers=(g,d,pid)=>cvOn()?Object.values(cloud.conv.of||{}).filter(o=>o&&String(o.g)===String(g)&&o.d===d&&o.pid===pid&&!o.no):[];
-function cvText(N){return '📣 Overtime · Grupo '+S.g+' (turno de '+(SHIFT==='noche'?'noche':'día')+')\nSe necesita gente para cubrir vacaciones:\n'+N.map(n=>'• '+fmtD(n.d)+': por '+n.name+(roleW(n.role)?' ('+roleW(n.role)+')':'')).join('\n')+'\n\nSi puedes venir alguno de esos días, avísame con el día y tu nombre. ¡Gracias!'}
+function cvText(N){return '📣 Overtime · Grupo '+S.g+' (turno de '+(SHIFT==='noche'?'noche':'día')+')\nSe necesita personal para cubrir vacaciones:\n'+N.map(n=>'• '+fmtD(n.d)+': por '+n.name+(roleW(n.role)?' ('+roleW(n.role)+')':'')).join('\n')+'\n\nSi puedes venir alguno de esos días, avísame con el día y tu nombre. ¡Gracias!'}
 function cvHTML(){const N=cvNeeds(),mine=cvOn()&&cloud.conv.c&&cloud.conv.c[S.g],T=todayStr();let h='';
 if(N.length||mine&&(mine.items||[]).length){
 h+=`<div class="cbox"><h2 style="margin-top:0">📣 Convocatoria de overtime</h2>`;
 if(!N.length)h+=`<p class="sub" style="margin:0">Ya están cubiertos todos los días.</p>`;
-else{h+=`<p class="sub" style="margin-top:0">${N.length} día${N.length>1?'s':''} de trabajo sin reemplazo. ${cvCan()?'Publícalos para que los supervisores de los otros grupos ofrezcan gente, o mándalos':'Mándalos'} por WhatsApp.</p>`;
+else{h+=`<p class="sub" style="margin-top:0">${N.length} día${N.length>1?'s':''} de trabajo sin reemplazo. ${cvCan()?'Publícalos para que los supervisores de los otros grupos ofrezcan personal, o mándalos':'Mándalos'} por WhatsApp.</p>`;
 h+=N.map(n=>{const O=cvOffers(S.g,n.d,n.pid);return `<div style="margin:6px 0"><b>${fmtD(n.d)}</b> · por ${esc(n.name)}${roleW(n.role)?' ('+roleW(n.role)+')':''}`+(O.length?O.map(o=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 0 12px"><span>🙋 <b>${esc(o.name)}</b>${o.from?' · grupo '+esc(o.from):''}</span>${isRO()?'':`<button class="pill on" onclick="cvAccept('${o.id}')">Aceptar</button><button class="x" onclick="cvReject('${o.id}')">No</button>`}</div>`).join(''):'')+`</div>`}).join('');
 h+=`<div class="pbar" style="margin-top:10px">${cvCan()?`<button class="btn" style="margin-top:0" onclick="cvPublish()">${mine&&(mine.items||[]).length?'Actualizar en los otros grupos':'Publicar a los otros grupos'}</button>`:''}<a class="btn soft" style="margin-top:0;text-align:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cvText(N))}">Mandar por WhatsApp</a></div>`}
 if(mine&&(mine.items||[]).length&&cvCan())h+=`<p class="sub" style="margin:8px 0 0">Publicada${mine.at?' el '+fmtD(new Date(mine.at).toISOString().slice(0,10)):''}. <button class="x" onclick="cvClose()">Quitar la convocatoria</button></p>`;

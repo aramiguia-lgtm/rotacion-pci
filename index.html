@@ -431,18 +431,30 @@ const vKind=v=>v.kind?(v.kind==='vac'?'vac':'enf'):(/enferm/i.test(v.note||'')?'
 const vSick=v=>v.kind==='enfermo'?'se reportó enfermo':'se reportó enferma';
 const vacOf=(id,d)=>(S.vac||[]).find(v=>v.pid===id&&v.from<=d&&d<=v.to);
 const vWord=v=>vKind(v)==='enf'?'enfermedad':'vacaciones';
-/* Reemplazo programado: v.rep es quien cubre a la persona esos días. El día que empieza, el reemplazo
-   se activa solo (si es extra queda «Hoy sí») y va por la persona; al terminar todo vuelve como estaba. */
-const repTxt=v=>v.rep?' · lo reemplaza '+pname(v.rep):'';
-function vacRepOn(v){const p=S.people.find(x=>x.id===v.pid),r=S.people.find(x=>x.id===v.rep);if(!p||!r)return false;
-S.people.forEach(q=>{if(q.sub===r.id&&q.id!==p.id)delete q.sub});if(r.extra)r.present=true;p.sub=r.id;v.repOn=1;delete v.repOff;return true}
-function vacRepOff(v){const T=todayStr(),p=S.people.find(x=>x.id===v.pid),r=S.people.find(x=>x.id===v.rep);
-if(p&&!p.present&&!onVac(p.id,T)){v.repOff=1;return false}/* hoy falta por otro motivo: el reemplazo sigue */
-if(p&&p.sub===v.rep)delete p.sub;
-if(r&&r.extra&&!S.vac.some(o=>o!==v&&o.rep===r.id&&o.from<=T&&T<=o.to))r.present=false;
-v.repOff=1;return true}
+/* Reemplazo programado: v.rep es quien cubre a la persona esos días; v.reps[fecha] cambia el reemplazo de un día
+   (no siempre es el mismo). Cada día de las vacaciones el reemplazo de ese día se activa solo (si es extra queda «Hoy sí»)
+   y va por la persona; el de ayer se desactiva; al terminar todo vuelve como estaba. v.repAct = quien está activado,
+   v.repKey = día ya aplicado (así no se pisa lo que el supervisor cambie a mano ese día). */
+const repFor=(v,d)=>v.reps&&v.reps[d]!=null?v.reps[d]:(v.rep||'');
+const vacHasRep=v=>!!(v.rep||v.reps&&Object.values(v.reps).some(Boolean));
+const repTxt=v=>{const T=todayStr(),a=v.from<=T&&T<=v.to?repFor(v,T):v.rep;return a?' · lo reemplaza '+pname(a):''};
+const grpWork=ds=>{const c=C();return (c.ov[ds]||calBase(ds))==='w'};
+function vacWorkDays(v){const o=[];for(let d=v.from,i=0;d<=v.to&&i<62;d=addDays(d,1),i++)if(grpWork(d))o.push(d);return o}
+function vacRepOn(v,rid){const p=S.people.find(x=>x.id===v.pid),r=S.people.find(x=>x.id===rid);if(!p||!r)return false;
+S.people.forEach(q=>{if(q.sub===r.id&&q.id!==p.id)delete q.sub});if(r.extra)r.present=true;p.sub=r.id;return true}
+function vacRepOff(v,rid,end){const T=todayStr(),p=S.people.find(x=>x.id===v.pid),r=S.people.find(x=>x.id===rid);
+if(end&&p&&!p.present&&!onVac(p.id,T))return false;/* hoy falta por otro motivo: el reemplazo sigue */
+if(p&&p.sub===rid)delete p.sub;
+if(r&&r.extra&&!S.vac.some(o=>o!==v&&o.from<=T&&T<=o.to&&repFor(o,T)===r.id))r.present=false;
+return true}
 function vacRepTick(){if(!S||!S.g||!S.vac||isRO())return;const T=todayStr();let ch=false;
-S.vac.forEach(v=>{if(!v.rep)return;if(v.from<=T&&T<=v.to){if(!v.repOn||v.repOff)ch=vacRepOn(v)||ch}else if(v.to<T&&v.repOn&&!v.repOff)ch=vacRepOff(v)||ch});
+S.vac.forEach(v=>{if(v.repOn!=null){if(v.repOn&&!v.repOff){v.repAct=v.rep;v.repKey=T}delete v.repOn;delete v.repOff;ch=true}
+if(!vacHasRep(v)&&!v.repAct)return;if(v.from>T)return;
+const inR=T<=v.to,key=inR?T:'fin';if(v.repKey===key)return;
+const want=inR?repFor(v,T):'';
+if(v.repAct&&v.repAct!==want)vacRepOff(v,v.repAct,!inR);
+if(want)vacRepOn(v,want);
+if(want)v.repAct=want;else delete v.repAct;v.repKey=key;ch=true});
 if(ch){markDirty();save()}}
 const leftOn=(id,ds)=>{const d=S.days[ds];return d&&d.left&&d.left[id]||null};
 const here=p=>p.present&&!onVac(p.id,date)&&!leftOn(p.id,date);
@@ -522,7 +534,7 @@ function vacRow(v){
 const T=todayStr();
 const cur=v.from<=T&&T<=v.to;const st=cur?(vKind(v)==='enf'?'Ausente por enfermedad':'De vacaciones'):v.from===addDays(T,1)?'Empieza mañana':v.to<T?'Terminó':'Programada';
 const days=Math.round((new Date(v.to)-new Date(v.from))/864e5)+1;
-return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span class="tag">${vKind(v)==='enf'?'🤒 '+(v.kind==='enfermo'?'Se reportó enfermo':'Se reportó enferma')+' · ':'🌴 Vacaciones · '}${fmtD(v.from)} – ${fmtD(v.to)} · ${days} día${days>1?'s':''}${v.note?' · '+esc(v.note):''}</span>${isRO()||v.to<T?(v.rep?`<br><span class="tag">👤 Lo reemplaza ${esc(pname(v.rep))}</span>`:''):`<div style="margin-top:6px">${repSel('vr_'+v.id,v.rep||'',v)}<input id="vrn_${v.id}" placeholder="Nombre del reemplazo" style="display:${vrNew===v.id?'block':'none'};margin-top:6px"><button class="x" id="vrb_${v.id}" style="display:${vrNew===v.id?'inline-block':'none'}" onclick="setVacRep('${v.id}','new')">Guardar reemplazo</button></div>`}</div><span class="tag">${st}</span>${cur?`<button class="x" onclick="toggleVKind('${v.id}')">Cambiar motivo</button>`:''}${cur?`<button class="x" onclick="endVac('${v.id}',0)">Regresó hoy</button><button class="x" onclick="endVac('${v.id}',1)">Hoy no vino por otro motivo</button>`:''}<button class="x del" onclick="rm('vac','${v.id}')">${armed==='vac'+v.id?'¿Borrar?':'Quitar'}</button></div>`;
+return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span class="tag">${vKind(v)==='enf'?'🤒 '+(v.kind==='enfermo'?'Se reportó enfermo':'Se reportó enferma')+' · ':'🌴 Vacaciones · '}${fmtD(v.from)} – ${fmtD(v.to)} · ${days} día${days>1?'s':''}${v.note?' · '+esc(v.note):''}</span>${isRO()||v.to<T?(v.rep?`<br><span class="tag">👤 Lo reemplaza ${esc(pname(v.rep))}</span>`:''):`<div style="margin-top:6px">${repSel('vr_'+v.id,v.rep||'',v)}${repNewBox(v.id,'')}${vacDaysHTML(v)}</div>`}</div><span class="tag">${st}</span>${cur?`<button class="x" onclick="toggleVKind('${v.id}')">Cambiar motivo</button>`:''}${cur?`<button class="x" onclick="endVac('${v.id}',0)">Regresó hoy</button><button class="x" onclick="endVac('${v.id}',1)">Hoy no vino por otro motivo</button>`:''}<button class="x del" onclick="rm('vac','${v.id}')">${armed==='vac'+v.id?'¿Borrar?':'Quitar'}</button></div>`;
 }
 /* Las vacaciones terminan ayer: hoy regresó, o hoy falta por otro motivo (enferma, etc.). */
 function toggleVKind(id){const v=S.vac.find(x=>x.id===id);if(!v)return;const o=['vac','enferma','enfermo'],c=vKind(v)==='vac'?'vac':(v.kind==='enfermo'?'enfermo':'enferma');v.kind=o[(o.indexOf(c)+1)%3];save();notice={t:pname(v.pid)+': '+(v.kind==='vac'?'vacaciones':vSick(v))+'.'};rr()}
@@ -533,17 +545,27 @@ Object.keys(S.days).forEach(k=>{if(k>=T&&S.days[k].blocks.some(Boolean))S.days[k
 if(p&&absent){const keep=p.sub;p.present=false;delete p.why;if(keep)p.sub=keep;markDirty();save();tab='personal';notice={t:'Las vacaciones de '+p.name+' terminaron ayer. Hoy está ausente: elige abajo por qué no vino (por ejemplo «Se reportó enferma») y quién la reemplaza.'};render();window.scrollTo(0,0);return}
 if(p&&!p.present){p.present=true;delete p.why}
 markDirty();save();notice={t:'Las vacaciones de '+(p?p.name:'')+' terminaron ayer. Hoy entra a la rotación.'};rr()}
-let vrNew=null;
+let vrNew=null,vrOpen=new Set();
+const repNewBox=(id,d)=>{const k=id+(d?'|'+d:''),on=vrNew===k;return on?`<input id="vrn_${k}" placeholder="Nombre del reemplazo" style="margin-top:6px"><button class="x" onclick="setVacRep('${id}','new','${d}')">Guardar reemplazo</button>`:''};
+/* Reemplazo por día: solo los días que el grupo trabaja (según «Mes») dentro de las vacaciones. */
+function vacDaysHTML(v){const W=vacWorkDays(v),T=todayStr();if(!W.length)return '';const open=vrOpen.has(v.id)||v.reps&&Object.keys(v.reps).length;
+if(!open)return `<button class="x" style="margin-top:6px" onclick="vrOpen.add('${v.id}');rr()">Reemplazo distinto por día (${W.length} día${W.length>1?'s':''} de trabajo)</button>`;
+return `<div style="margin-top:8px"><p class="sub" style="margin:0 0 4px;font-size:14px">Días que trabaja tu grupo en esas fechas (según «Mes»). Elige quién lo reemplaza cada día:</p>`+W.map(d=>{const cur=v.reps&&v.reps[d]!=null?v.reps[d]:null;
+return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0${d<T?';opacity:.55':''}"><b style="min-width:110px">${fmtD(d)}</b>${d<T?`<span class="tag">${repFor(v,d)?esc(pname(repFor(v,d))):'Sin reemplazo'}</span>`:repSel('vr_'+v.id+'_'+d,cur==null?'=':cur,v,d)}</div>${d<T?'':repNewBox(v.id,d)}`}).join('')+`</div>`}
 /* Lista para elegir el reemplazo: cualquiera del personal (menos quien sale) o una persona nueva (extra). */
-function repSel(id,cur,v){const pid=v?v.pid:null;
-return `<select id="${id}" aria-label="Quién lo reemplaza" onchange="${v?`setVacRep('${v.id}',this.value)`:`$('#vrn').style.display=this.value==='new'?'block':'none'`}"><option value="">${v?'Sin reemplazo (elegir quién lo reemplaza)':'Sin reemplazo por ahora'}</option>${S.people.filter(p=>p.id!==pid&&p.role!=='sup').sort((a,b)=>(b.extra?1:0)-(a.extra?1:0)).map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}${mk(p)}${p.extra?' · extra':''}</option>`).join('')}<option value="new">＋ Otra persona (escribir nombre)</option></select>`}
+function repSel(id,cur,v,d){const pid=v?v.pid:null;
+return `<select id="${id}" aria-label="Quién lo reemplaza" onchange="${v?`setVacRep('${v.id}',this.value,'${d||''}')`:`$('#vrn').style.display=this.value==='new'?'block':'none'`}">${d?`<option value="=" ${cur==='='?'selected':''}>Igual que arriba${v.rep?' ('+esc(pname(v.rep))+')':' (sin reemplazo)'}</option>`:''}<option value="" ${d&&cur===''?'selected':''}>${d?'Sin reemplazo este día':v?'Sin reemplazo (elegir quién lo reemplaza)':'Sin reemplazo por ahora'}</option>${S.people.filter(p=>p.id!==pid&&p.role!=='sup').sort((a,b)=>(b.extra?1:0)-(a.extra?1:0)).map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}${mk(p)}${p.extra?' · extra':''}</option>`).join('')}<option value="new">＋ Otra persona (escribir nombre)</option></select>`}
 function newRep(name,pid){const p=S.people.find(x=>x.id===pid),role=p&&['op','utl','senior'].includes(p.role)?(p.role==='op'?'op':'utl'):'op';
 const ex=S.people.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());if(ex)return ex.id;
 const n={id:uid(),name,role,present:false,extra:true};if(role==='utl'&&p&&p.uline!=null)n.uline=p.uline;S.people.push(n);return n.id}
-function setVacRep(id,val){const v=S.vac.find(x=>x.id===id);if(!v)return;
-if(val==='new'){const inp=$('#vrn_'+id),nm=inp&&inp.value.trim();if(!nm||vrNew!==id){vrNew=id;notice={t:'Escribe el nombre del reemplazo y toca «Guardar reemplazo».'};return rr()}val=newRep(nm,v.pid)}
-vrNew=null;if(v.repOn&&!v.repOff)vacRepOff(v);delete v.repOn;delete v.repOff;if(val)v.rep=val;else delete v.rep;
-vacRepTick();markDirty();save();notice={t:val?pname(val)+' reemplaza a '+pname(v.pid)+' del '+fmtD(v.from)+' al '+fmtD(v.to)+'. Esos días se activa solo.':'Reemplazo quitado.'};rr()}
+function setVacRep(id,val,d){const v=S.vac.find(x=>x.id===id);if(!v)return;const k=id+(d?'|'+d:'');
+if(val==='new'){const inp=$('#vrn_'+k),nm=inp&&inp.value.trim();if(!nm||vrNew!==k){vrNew=k;notice={t:'Escribe el nombre del reemplazo y toca «Guardar reemplazo».'};return rr()}val=newRep(nm,v.pid)}
+vrNew=null;
+if(d){v.reps=v.reps||{};if(val==='=')delete v.reps[d];else v.reps[d]=val;if(!Object.keys(v.reps).length)delete v.reps}
+else{if(val)v.rep=val;else delete v.rep}
+delete v.repKey;vacRepTick();markDirty();save();
+const who=d?(val==='='?(v.rep?pname(v.rep)+' (el de arriba)':'nadie'):val?pname(val):'nadie'):val?pname(val):'';
+notice={t:d?fmtD(d)+': lo reemplaza '+who+'.':val?who+' reemplaza a '+pname(v.pid)+' del '+fmtD(v.from)+' al '+fmtD(v.to)+'. Esos días se activa solo.':'Reemplazo quitado.'};rr()}
 function addVac(){
 const pid=$('#vp').value,from=$('#vf').value,to=$('#vt').value,note=$('#vn').value.trim(),kind=$('#vk')?$('#vk').value:'vac';
 if(!from||!to){notice={t:'Elige la fecha de inicio y la del último día.',bad:true};return rr()}
@@ -1871,7 +1893,7 @@ markDirty();save();notice={t:names.length+' persona(s) agregada(s).'};rr();
 function rm(kind,id){
 if(armed!==kind+id){armed=kind+id;return rr()}
 armed=null;
-if(kind==='vac'){const v=S.vac.find(x=>x.id===id);if(v&&v.rep&&v.repOn&&!v.repOff)vacRepOff(v)}
+if(kind==='vac'){const v=S.vac.find(x=>x.id===id);if(v&&v.repAct)vacRepOff(v,v.repAct)}
 S[kind]=S[kind].filter(x=>x.id!==id);
 if(kind==='people')S.vac=S.vac.filter(v=>v.pid!==id);
 if(kind==='posts')postsChanged();else markDirty();save();rr();
@@ -2011,7 +2033,7 @@ function guideBody(){return `<div id="gbody">
 <div class="step"><h3><b>7</b>Pon tus días de trabajo en Mes</h3><p>En <b>Mes</b> elige tu patrón: 2-2-3, Rotación (ej. 4 y 4) o Días fijos. Toca un día para cambiarlo solo ese día. Los días libres la rotación no avanza y sigue en tu próximo día de trabajo.</p></div>
 <div class="step"><h3><b>8</b>La rotación del día en Hoy</h3><ol><li>Toca <b>«Generar rotación»</b>. Arriba ves quién está en cada máquina ahora y cuánto falta para el cambio.</li><li>Para decir dónde empieza alguien, en un bloque elige a la persona en su máquina (ej. <b>Ana en la máquina 13</b>). A partir de ahí toda la rotación sigue sola, bloque tras bloque y día tras día.</li><li>Si cambia el personal o las máquinas, toca «Recalcular rotación» desde el bloque actual.</li><li><b>⏰ Alguien llegó tarde</b> y <b>🚪 Alguien se va antes de hora</b> lo anotan con la hora y salen en el reporte.</li><li>Los Utility cambian de línea cada cierto tiempo: toca <b>«⇄ Cambio de líneas»</b>, junto a sus nombres en Hoy, y el de la línea 1 pasa a la 2 y el de la 2 a la 1. Los de «Ambas líneas» no se mueven.</li><li>En <b>Retrabajo y Utility</b> eliges quién va a retrabajo y a qué operario sacas a cubrir como Utility.</li><li><b>Imprimir desayuno y almuerzo</b>: hoja carta, etiqueta Zebra por turno o notas por persona.</li></ol></div>
 <div class="step"><h3><b>9</b>Recordatorios (Avisos)</h3><p>En <b>Avisos</b> escribe lo que no se te puede olvidar y elige cuándo: <b>Cada…</b> (ej. chequear los secadores cada 1 hora), <b>Dentro de…</b> (ej. en 40 minutos encender temperatura) o <b>A una hora</b> (todos los días o una sola vez). A la hora suena una alarma, vibra y sale el aviso en pantalla: toca «Hecho» o «En 5 min». En Hoy, arriba, ves el próximo recordatorio.</p><p><b>Solo suenan con la app abierta en pantalla.</b> Si apagas la pantalla o cambias de app, el teléfono la pausa; al volver te salen los que se pasaron. Usa «Probar la alarma» para comprobar el volumen.</p></div>
-<div class="step"><h3><b>10</b>Vacaciones</h3><p>En <b>Vacaciones</b> registra las aprobadas. Esos días la persona sale de la rotación y la app avisa el día antes.</p><p>Si ya tienes el reemplazo, elígelo en <b>«Lo reemplaza»</b> (alguien del personal, o escribe el nombre de un extra o de alguien de otro grupo). El primer día de las vacaciones el reemplazo se activa solo en su lugar, y al terminar se desactiva y todo vuelve como estaba.</p></div>
+<div class="step"><h3><b>10</b>Vacaciones</h3><p>En <b>Vacaciones</b> registra las aprobadas. Esos días la persona sale de la rotación y la app avisa el día antes.</p><p>Si ya tienes el reemplazo, elígelo en <b>«Lo reemplaza»</b> (alguien del personal, o escribe el nombre de un extra o de alguien de otro grupo). Si no es el mismo todos los días, toca <b>«Reemplazo distinto por día»</b>: salen solo los días que trabaja tu grupo (según «Mes») y eliges uno para cada día. El primer día de las vacaciones el reemplazo se activa solo en su lugar, y al terminar se desactiva y todo vuelve como estaba.</p></div>
 <div class="step"><h3><b>10b</b>Bitácora de máquinas detenidas</h3><p>En <b>Bitácora</b> queda anotada cada máquina que marcas <b>Detenida</b> o <b>Parada</b>: el motivo, la descripción, a qué hora, quién la marcó y cuánto tiempo estuvo así (se cierra cuando la vuelves a poner Encendida). Filtra por periodo, máquina o motivo, mira el total de horas por motivo, y cópiala, mándala por WhatsApp o descárgala para Excel. Si una hora quedó mal (por ejemplo, se avisó a mantenimiento antes de marcarla, u olvidaste encenderla), en <b>Ahora</b> toca «🕓 Ajustar hora» para la hora en que se detuvo, o en el Historial toca «Corregir» para cambiar fecha y hora de inicio y de fin.</p><p><b>Solicitud de asistencia:</b> arriba en Máquinas toca el botón «🛠️ Solicitud de asistencia», toca las máquinas que dieron problemas aunque no se detuvieron, elige si es la máquina o su bagger, EMI, paletizador, detector o ANDO, escribe el problema y toca «Enviar por WhatsApp». Sale «Buen día, se requiere asistencia en:» con tu lista, y lo mismo pasa al reporte diario.</p></div>
 <div class="step"><h3><b>10c</b>Mantenimiento y 🖥️ Pantalla del supervisor</h3><p>En <b>Personal → Mantenimiento</b> agrega a los mecánicos, técnicos y electricistas (no entran en la rotación). En <b>Máquinas → 🛠️ Solicitud de asistencia</b>, en cada máquina elige <b>quién la atiende</b> (pueden ser varios) y toca <b>✓ Resuelto</b> cuando quede lista; la lista sigue de un turno al otro. Desde que asignas empieza a contar el tiempo; en <b>Bitácora</b> quedan la espera, el trabajo y el total de cada correctivo, y el tiempo de cada mecánico. Arriba, <b>🖥️ Pantalla</b> deja la app fija para un monitor: rotación de ahora, descansos, solicitudes con su mecánico y máquinas detenidas, con letra grande y actualizándose sola. Toca <b>Salir</b> abajo para volver.</p></div>
 <div class="step"><h3><b>11</b>El reporte sale solo</h3><p>En <b>Reporte</b> las máquinas y la asistencia se llenan con lo que marcaste. Si marcas bien las máquinas detenidas y paradas con su motivo, quién faltó y por quién viene cada extra, el reporte sale completo. Agrega lo demás y toca «Generar reporte» para copiarlo o mandarlo por WhatsApp. También sale el reporte para Recursos Humanos.</p></div>

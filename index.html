@@ -1124,7 +1124,8 @@ return nx?`<div class="bnow"><p class="sub" style="margin:0 0 4px">Próximo desc
 function legendHTML(){
 const U=S.people.filter(p=>isUtil(p)&&here(p));
 const SP=S.people.filter(p=>isSup(p)&&here(p));
-return U.length||SP.length?`<div class="legend">`+U.map(u=>{const f=S.people.find(q=>q.sub===u.id&&isUtil(q)&&!here(q));return `<span class="chip c${uLine(u)}">${esc(u.name)} · ${LN[uLine(u)]}${f?' · por '+esc(f.name):''}</span>`}).join('')+SP.map(u=>`<span class="chip cs">${esc(u.name)} · Supervisor</span>`).join('')+(S.people.some(p=>isUtil(p)&&(uLine(p)===1||uLine(p)===2))?`<button class="pill swl" onclick="swapLines()">⇄ Cambio de líneas</button>`:'')+`</div>`:'';
+const MH=S.people.filter(p=>isMH(p)&&here(p));
+return U.length||SP.length||MH.length?`<div class="legend">`+U.map(u=>{const f=S.people.find(q=>q.sub===u.id&&isUtil(q)&&!here(q));return `<span class="chip c${uLine(u)}">${esc(u.name)} · ${LN[uLine(u)]}${f?' · por '+esc(f.name):''}</span>`}).join('')+SP.map(u=>`<span class="chip cs">${esc(u.name)} · Supervisor</span>`).join('')+MH.map(u=>`<span class="chip cs">${esc(u.name)} · Material Handler</span>`).join('')+(S.people.some(p=>isUtil(p)&&(uLine(p)===1||uLine(p)===2))?`<button class="pill swl" onclick="swapLines()">⇄ Cambio de líneas</button>`:'')+`</div>`:'';
 }
 /* Cambio de líneas: los utility y Utility senior de la línea 1 pasan a la 2 y viceversa. Los de ambas líneas no cambian. */
 function swapLines(){const M=S.people.filter(p=>isUtil(p)&&(uLine(p)===1||uLine(p)===2));if(!M.length)return;M.forEach(p=>{p.uline=uLine(p)===1?2:1});save();notice={t:'Cambio de líneas: '+M.map(p=>p.name+' → línea '+p.uline).join(', ')+'.'};rr()}

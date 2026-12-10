@@ -2531,8 +2531,10 @@ function rhData(ds){const sv=date;date=ds||turnoDay();try{return {day:date,st:as
 function rhLocal(){if(!S||!S.g)return [];const T=turnoDay();if(!isWork(T))return [];return [Object.assign({g:String(S.g),shift:S.shift||'dia'},rhData(T))]}
 function rhPlant(){const now=Date.now(),hoy=todayStr(),T=Object.assign({},(window.cloud&&cloud.turnos)||{});
 if(S&&S.g&&!S.example){const k=Object.keys(T).find(k=>String(T[k]&&T[k].g)===String(S.g));let x=null;try{x=turnoData()}catch(e){}if(x&&!x.off)T[k||('_'+S.g)]=Object.assign({},x,{g:String(S.g)})}
-return Object.values(T).filter(t=>{if(!t||t.off||!t.rh||!t.day)return false;if(t.day===hoy)return true;if(!t.start)return false;const e0=new Date(t.day+'T'+t.start+':00').getTime()+(t.hours||2)*36e5*(t.n||6);return t.day===addDays(hoy,-1)&&now<e0})
-.map(t=>Object.assign({g:String(t.g),shift:t.shift},t.rh)).sort((a,b)=>String(a.g).localeCompare(String(b.g),'es',{numeric:true}))}
+const own=rhLocal();if(own.length)Object.keys(T).forEach(k=>{if(String(T[k]&&T[k].g)===String(S.g))delete T[k]});
+return own.concat(Object.values(T).filter(t=>{if(!t||t.off||!t.rh||!t.day)return false;if(t.day===hoy)return true;if(!t.start)return false;const e0=new Date(t.day+'T'+t.start+':00').getTime()+(t.hours||2)*36e5*(t.n||6);return t.day===addDays(hoy,-1)&&now<e0})
+
+.map(t=>Object.assign({g:String(t.g),shift:t.shift},t.rh))).sort((a,b)=>String(a.g).localeCompare(String(b.g),'es',{numeric:true}))}
 function rhList(){return areaShown()?rhPlant():rhLocal()}
 function gerRH(L){let h=`<div class="gerh">👥 RRHH: asistencia, extras y vacaciones</div>`;
 if(!L.length)return h+`<p class="sxsub">Todavía no hay datos de asistencia de hoy. Salen cuando el supervisor del grupo abre la app.</p>`;
@@ -2611,8 +2613,11 @@ function areaShown(){return !!(URLAREA||areaOn||(window.cloud&&cloud.isMec&&clou
 function areaOpenF(){try{turnoCheck()}catch(e){}areaOn=true;areaPick=null;armed=null;render();window.scrollTo(0,0)}
 function areaCloseF(){areaOn=false;areaPick=null;render();window.scrollTo(0,0)}
 /* Día del turno que corre ahora: el de noche que empezó ayer sigue siendo "ayer" pasada la medianoche. */
-function turnoDay(){const now=Date.now(),t=todayStr(),y=addDays(t,-1);for(const ds of [y,t]){const d=S.days&&S.days[ds];if(!d||!isWork(ds)||!d.start)continue;const s0=new Date(ds+'T'+d.start+':00').getTime();if(now>=s0&&now<s0+(d.hours||2)*36e5*(d.n||6))return ds}return t}
-function turnoData(){const T=turnoDay(),d=S.days&&S.days[T];if(!d||!isWork(T))return {day:T,off:true,shift:S.shift||'dia'};
+/* Si ese día todavía no se abrió en la app, se usa el horario normal del grupo (06:00 o 18:00, 6 bloques de 2 h). */
+const turnoDef=()=>({start:S.shift==='noche'?'18:00':'06:00',hours:2,n:6,blocks:[]});
+const turnoD=ds=>{const d=S.days&&S.days[ds];return d&&d.start?d:turnoDef()};
+function turnoDay(){const now=Date.now(),t=todayStr(),y=addDays(t,-1);for(const ds of [y,t]){const d=turnoD(ds);if(!isWork(ds))continue;const s0=new Date(ds+'T'+d.start+':00').getTime();if(now>=s0&&now<s0+(d.hours||2)*36e5*(d.n||6))return ds}return t}
+function turnoData(){const T=turnoDay(),d=turnoD(T);if(!isWork(T))return {day:T,off:true,shift:S.shift||'dia'};
 const B=(d.blocks||[]).map((b,i)=>{if(!b)return null;const r=b.posts.map((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p)return null;const sel=b.arr[j]||'';return [postLabel(p),sel?pname(sel)+pmark(sel):'',postHeld(p)?1:0]}).filter(Boolean);
 let fx=[],u=[];try{fx=mfList(d,i).map(e=>[e.ms.join(', '),pname(e.pid)])}catch(e){}try{u=Array.from(utIds(d,i)).map(pname)}catch(e){}return {r,fx,u}});
 let rh=null;try{rh=rhData(T)}catch(e){}

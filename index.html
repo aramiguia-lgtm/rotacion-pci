@@ -2310,7 +2310,7 @@ const mtCanAct=()=>mtShared()?!!(cloud.canStop&&cloud.canStop()):true;
 function mtPut(kind,list,drop){list=list||[];drop=drop||[];if(!list.length&&!drop.length)return;
 if(mtShared()){if(!(kind==='gente'?mtCanEdit():mtCanAct())){notice={t:kind==='gente'?'Solo los supervisores pueden cambiar la lista de mantenimiento.':'Tu acceso es solo para ver.',bad:true};return}cloud.pushMant(kind,list,drop).then(r=>{if(r!=='ok'&&r!=='no'){notice={t:'No se pudo guardar en la nube: '+r,bad:true};rr()}});return}
 const L=mtLocal();list.forEach(x=>L[kind][x.id]=x);drop.forEach(id=>delete L[kind][id]);if(!(S&&S.example))lsSet(MTK,L)}
-const MTKIND=[['mec','Mecánico'],['tec','Técnico'],['ele','Electricista'],['coo','Coordinador de mantenimiento']];
+const MTKIND=[['mec','Mecánico'],['tec','Técnico'],['tep','Técnico de proceso'],['ele','Electricista'],['coo','Coordinador de mantenimiento']];
 const mtKL=k=>(MTKIND.find(x=>x[0]===k)||MTKIND[0])[1];
 function mtGente(){return Object.values(mtData().gente).filter(x=>x&&x.id&&!x.del).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}
 function mtName(id){const p=mtData().gente[id];return p&&!p.del?p.name:''}
@@ -2416,7 +2416,7 @@ const MT_SEED=[['Alberto Fernández','mec'],['Jesús Ampueda','mec'],['Raúl Arr
 function mtSeedMiss(){const have=new Set(mtGente().map(p=>norm(p.name)));return MT_SEED.filter(x=>!have.has(norm(x[0])))}
 function mtSeed(){const L=mtSeedMiss().map(([name,k])=>({id:'m'+uid()+Date.now().toString(36).slice(-3),name,k}));mtPut('gente',L);notice={t:'Agregados: '+L.map(p=>p.name).join(', ')+'. Si alguno no es mecánico, cámbialo en la lista.'};rr()}
 function mtHTML(){const G=mtGente(),ed=mtCanEdit();
-let h=`<h2 class="lh">🔧 Mantenimiento</h2><p class="sub">Mecánicos, técnicos, electricistas y coordinador de mantenimiento. <b>No entran en la rotación</b> ni en los descansos: solo sirven para asignarles las solicitudes de asistencia (en <b>Máquinas → 🛠️ Solicitud de asistencia</b>).${mtShared()?' La lista es la misma para los 4 grupos.':''}</p>`;
+let h=`<h2 class="lh">🔧 Mantenimiento</h2><p class="sub">Mecánicos, técnicos, técnicos de proceso, electricistas y coordinador de mantenimiento. <b>No entran en la rotación</b> ni en los descansos: solo sirven para asignarles las solicitudes de asistencia (en <b>Máquinas → 🛠️ Solicitud de asistencia</b>).${mtShared()?' La lista es la misma para los 4 grupos.':''}</p>`;
 if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
 h+=encSelHTML();
 if(ed)h+=`<label for="mt_n">Agregar (uno por línea)</label><textarea id="mt_n" placeholder="Nombre y apellido"></textarea><label for="mt_k">Qué es</label><select id="mt_k">${MTKIND.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn" onclick="mtAdd()">Agregar a mantenimiento</button>`;

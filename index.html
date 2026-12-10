@@ -2526,6 +2526,19 @@ mtPut('cor',[{id:'c'+now.toString(36)+uid(),n:Number(n),e:'Máquina',d:m?[m.reas
 notice={t:'Máq. '+n+': la atiende '+mtNameG(mtData().gente,mid)+'. El tiempo empezó a contar.'};rr()}
 function scrCor(){const {M,open}=pctx();return corSecHTML(corAll(),mtData().gente,M,open,mtCanAct(),()=>shiftStart())}
 /* ---------- 📋 Reporte para la gerencia: cómo está la planta ahora, para el recorrido. Solo ver. ---------- */
+/* 👥 RRHH para la gerencia: lo mismo que el reporte de Recursos Humanos (punto 4) del día del turno: asistencia, extras y vacaciones. */
+function rhData(ds){const sv=date;date=ds||turnoDay();try{return {day:date,st:asisStatus(),tx:joinN(asisAuto(),((S.days[date]||{}).rep||{}).asis)}}finally{date=sv}}
+function rhLocal(){if(!S||!S.g)return [];const T=turnoDay();if(!isWork(T))return [];return [Object.assign({g:String(S.g),shift:S.shift||'dia'},rhData(T))]}
+function rhPlant(){const now=Date.now(),hoy=todayStr(),T=Object.assign({},(window.cloud&&cloud.turnos)||{});
+if(S&&S.g&&!S.example){const k=Object.keys(T).find(k=>String(T[k]&&T[k].g)===String(S.g));let x=null;try{x=turnoData()}catch(e){}if(x&&!x.off)T[k||('_'+S.g)]=Object.assign({},x,{g:String(S.g)})}
+return Object.values(T).filter(t=>{if(!t||t.off||!t.rh||!t.day)return false;if(t.day===hoy)return true;if(!t.start)return false;const e0=new Date(t.day+'T'+t.start+':00').getTime()+(t.hours||2)*36e5*(t.n||6);return t.day===addDays(hoy,-1)&&now<e0})
+.map(t=>Object.assign({g:String(t.g),shift:t.shift},t.rh)).sort((a,b)=>String(a.g).localeCompare(String(b.g),'es',{numeric:true}))}
+function rhList(){return areaShown()?rhPlant():rhLocal()}
+function gerRH(L){let h=`<div class="gerh">👥 RRHH: asistencia, extras y vacaciones</div>`;
+if(!L.length)return h+`<p class="sxsub">Todavía no hay datos de asistencia de hoy. Salen cuando el supervisor del grupo abre la app.</p>`;
+return h+L.map(r=>{const ok=/^Grupo completo/.test(r.st||''),ln=String(r.tx||'').split('\n').filter(x=>x.trim());
+return `<div class="sxrow ${ok?'grn':'hold'}"><b class="sxn">${esc(r.g)}</b><div class="sxtx"><b>Grupo ${esc(r.g)}</b> · ${ok?'✓ ':'⚠️ '}${esc(r.st||'')}</b> · ${r.shift==='noche'?'Noche':'Día'}${ln.length?ln.map(x=>`<div class="sxmeta" style="font-size:1em">${/vacaciones/i.test(x)?'🌴 ':/extra/i.test(x)?'➕ ':/reemplaza/i.test(x)?'🔁 ':'• '}${esc(x)}</div>`).join(''):`<div class="sxmeta">Sin ausencias, extras ni vacaciones.</div>`}</div><div class="sxdur"></div></div>`}).join('')}
+function gerRHText(L){return ['','RRHH:'].concat(L.length?L.map(r=>'Grupo '+r.g+' ('+(r.shift==='noche'?'noche':'día')+'): '+r.st+(r.tx?'\n'+r.tx.split('\n').filter(x=>x.trim()).map(x=>'  – '+x).join('\n'):'')):['• Sin datos todavía'])}
 function gerData(M,openFn,mant){const G=mant.gente||{},A=Object.values(mant.cor||{}).filter(x=>x&&x.id&&!x.del&&x.n!=null),L=A.filter(x=>!x.fin).sort((a,b)=>a.a-b.a),now=Date.now();
 const stop=M.filter(m=>bitKind(m)).sort((a,b)=>a.n-b.n),molM=stop.filter(m=>/molde/i.test(m.reason||''));
 const molde=molM.map(m=>({n:m.n,m,o:openFn(m.n),c:L.filter(x=>Number(x.n)===m.n)})).concat(L.filter(x=>isMolde(x)&&!molM.some(m=>m.n===Number(x.n))).map(x=>({n:Number(x.n),m:M.find(y=>y.n===Number(x.n)),o:null,c:[x]})));
@@ -2541,6 +2554,7 @@ h+=`<div class="sxenc ${D.en?'':'no'}">🧰 Técnico encargado de planta: <b>${D
 h+=`<div class="gerh">🔧 Cambios de molde en curso (${D.molde.length})</div>`+(D.molde.length?D.molde.map(x=>{const st=x.o?x.o.a:(x.c[0]&&x.c[0].a)||D.now;return row(x.n,`<b>${x.m?bitKL(bitKind(x.m))||'En marcha':'Máquina'}</b> · ${esc((x.m&&x.m.reason)||'Cambio de molde')}${x.m&&x.m.note?' · '+esc(x.m.note):''}<div class="sxmeta">desde ${bitHM(st)}</div>`,gerWho(x.c,D.G),bitDur(D.now-st),'hold')}).join(''):`<p class="sxok">✓ Ninguno</p>`);
 h+=`<div class="gerh">🛠️ Correctivos en curso (${D.cor.length+D.q.length})</div>`+(D.cor.length+D.q.length?D.cor.map(x=>{const tm=corTm(x),m=M.find(y=>y.n===Number(x.n)),k=m&&bitKind(m);return row(x.n,`${ppB(x)}<b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}${k?' · '+bitKL(k):''}<div class="sxmeta">pedido ${bitHM(x.a)}${tm.f?' · esperó '+bitDur(tm.esp)+' · trabajando '+bitDur(tm.trab):''}</div>`,gerWho([x],D.G),bitDur(tm.tot),corNames(x,D.G).length?'asg':'una')}).join('')+D.q.map(m=>{const o=openFn(m.n);return row(m.n,`<b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'')}${m.note?' · '+esc(m.note):''}`,'⚠️ Sin mecánico asignado',o?bitDur(D.now-o.a):'','una')}).join(''):`<p class="sxok">✓ Ninguno</p>`);
 h+=`<div class="gerh">⛔ Otras máquinas detenidas o paradas (${D.otras.length})</div>`+(D.otras.length?D.otras.map(m=>{const o=openFn(m.n);return row(m.n,`<b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''}`,'',o?bitDur(D.now-o.a):'',bitKind(m)==='off'?'bad sm':'hold')}).join(''):`<p class="sxok">✓ Ninguna</p>`);
+h+=gerRH(rhList());
 if(D.ok.length){const av=D.ok.reduce((a,x)=>a+corTm(x).tot,0)/D.ok.length;h+=`<div class="gerh">✓ Correctivos resueltos en las últimas 12 h: ${D.ok.length} · promedio ${bitDur(av)}</div>`}
 return h+`<div class="pbar" style="margin-top:10px"><button class="pill sxc" onclick="gerCopy()">📋 Copiar resumen</button></div></div>`}
 function gerText(){const {M,open}=pctx(),mant=mtShared()?(cloud.mant||{}):mtData(),D=gerData(M,open,mant),t=new Date(),W=c=>{const N=[...new Set(c.flatMap(x=>corNames(x,D.G)))];return N.length?andJoin(N):'sin mecánico'};
@@ -2548,6 +2562,7 @@ const L=['PLANTA AHORA – '+fmtD(todayStr())+' '+pad(t.getHours())+':'+pad(t.ge
 L.push('Cambios de molde:');L.push(D.molde.length?D.molde.map(x=>'• Máq. '+x.n+' – '+W(x.c)+(x.o?' – '+bitDur(D.now-x.o.a):'')).join('\n'):'• Ninguno');
 L.push('','Correctivos:');L.push(D.cor.length+D.q.length?D.cor.map(x=>'• '+eqLab(x.n,x.e)+(x.d?': '+x.d:'')+' – '+W([x])+' – '+bitDur(corTm(x).tot)).concat(D.q.map(m=>'• Máq. '+m.n+': '+(m.reason||'')+(m.note?' ('+m.note+')':'')+' – sin mecánico')).join('\n'):'• Ninguno');
 L.push('','Otras detenidas o paradas:');L.push(D.otras.length?D.otras.map(m=>{const o=open(m.n);return '• Máq. '+m.n+': '+(m.reason||'sin motivo')+(o?' – '+bitDur(D.now-o.a):'')}).join('\n'):'• Ninguna');
+try{L.push(...gerRHText(rhList()))}catch(e){}
 return L.join('\n')}
 async function gerCopy(){try{await navigator.clipboard.writeText(gerText());notice={t:'Resumen copiado. Pégalo en WhatsApp o en un correo.'}}catch(e){notice={t:'No se pudo copiar solo.',bad:true}}rr()}
 /* Técnico encargado de planta en la Pantalla y en Planta: se toca y se elige ahí mismo. */
@@ -2600,7 +2615,8 @@ function turnoDay(){const now=Date.now(),t=todayStr(),y=addDays(t,-1);for(const 
 function turnoData(){const T=turnoDay(),d=S.days&&S.days[T];if(!d||!isWork(T))return {day:T,off:true,shift:S.shift||'dia'};
 const B=(d.blocks||[]).map((b,i)=>{if(!b)return null;const r=b.posts.map((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p)return null;const sel=b.arr[j]||'';return [postLabel(p),sel?pname(sel)+pmark(sel):'',postHeld(p)?1:0]}).filter(Boolean);
 let fx=[],u=[];try{fx=mfList(d,i).map(e=>[e.ms.join(', '),pname(e.pid)])}catch(e){}try{u=Array.from(utIds(d,i)).map(pname)}catch(e){}return {r,fx,u}});
-return {day:T,shift:S.shift||'dia',start:d.start,hours:d.hours,n:d.n,blocks:B}}
+let rh=null;try{rh=rhData(T)}catch(e){}
+return {day:T,shift:S.shift||'dia',start:d.start,hours:d.hours,n:d.n,blocks:B,rh}}
 function turnoCheck(){if(!S||!S.g||S.example||!window.cloud||cloud.mode!=='compartido'||!cloud.canWrite||!cloud.canWrite(S.g))return;
 let x;try{x=turnoData()}catch(e){return}const sg=S.g+'|'+JSON.stringify(x);if(sg===turnoSig)return;
 clearTimeout(turnoT);turnoT=setTimeout(()=>cloud.pushTurno(S.g,x).then(r=>{const e=r==='ok'||r==='no'?'':String(r||'');if(r==='ok')turnoSig=sg;if(e!==turnoErr){turnoErr=e;if(areaShown())rr()}}),1500)}

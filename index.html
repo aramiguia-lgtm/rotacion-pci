@@ -61,7 +61,7 @@ select.miss{border-color:var(--bad)}
 .prow .nm{flex:1 1 130px}
 .prow select{width:auto;flex:none}
 .prow .num{font-size:22px;min-width:34px;font-variant-numeric:tabular-nums}
-.pill{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+a.pill{text-decoration:none;display:inline-block}.pill{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 .pill.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .pill.stop{border-color:var(--bad);color:var(--bad)}
 .tag{font-size:15px;color:var(--muted)}
@@ -240,6 +240,66 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .evbar{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:10px 12px;margin:6px 0 10px;font-size:16px}.evbar.on{border-style:solid;border-color:var(--accent)}.evbar .pbar{margin-top:8px;flex-wrap:wrap;align-items:center}.evbar .pbar input{flex:1 1 140px;width:auto}
 .score{flex-basis:100%;display:grid;gap:8px;padding-top:8px;border-top:1px dashed var(--line);margin-top:4px}.score .srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.score .sbars{display:flex;align-items:flex-end;gap:4px;height:38px;flex:none}.score .sbars i{display:block;width:9px;border-radius:999px}.score .sl{flex:1 1 120px;font-weight:600;font-size:16px;line-height:1.15}.score .sl b{font-size:20px;font-variant-numeric:tabular-nums;margin-right:2px}.score .pill{padding:6px 12px;font-size:16px}.score .sinc{border-color:var(--bad);color:var(--bad)}.score .sgood{border-color:#2E8B3A;color:#2E8B3A}.score .sg{display:inline-flex;align-items:center;gap:6px}.score .dots{display:inline-flex;gap:3px;margin-right:6px}.score .dots i{width:11px;height:11px;border-radius:50%;border:2px solid}.score small{color:var(--muted);font-size:14px}
 </style>
+<style>
+/* 🖥️ Pantalla del supervisor: letra grande para leer de lejos en un monitor vertical */
+body.scr{padding-bottom:0}
+body.scr #app{max-width:none;padding:1.6vh 2.2vw;font-size:clamp(18px,2.5vw,44px)}
+body.scr #totop,body.scr #plfab,body.scr .remnext{display:none!important}
+.sxtop{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid var(--line);padding-bottom:.4em;margin-bottom:.5em}
+.sxg{font-weight:800;font-size:1.5em;line-height:1.1}.sxg span{font-size:.6em;color:var(--muted);font-weight:700}
+.sxdate{color:var(--muted);font-weight:700}
+.sxclock{font-weight:800;font-size:2.6em;font-variant-numeric:tabular-nums;line-height:1}
+.sxkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em;margin-bottom:.6em}@media (max-width:560px){.sxkpi{grid-template-columns:repeat(2,1fr)}body .sxtop .sxclock{font-size:1.6em}body .sxgrid{grid-template-columns:1fr}.sxrow{grid-template-columns:auto 1fr}.sxrow .sxdur{grid-column:1/-1;text-align:right}}
+.sxkpi div{border-radius:14px;padding:.3em .5em;text-align:center;font-weight:700;color:var(--muted);border:3px solid var(--line);background:var(--card)}
+.sxkpi b{display:block;font-size:2em;line-height:1.05;color:var(--ink)}
+.sxkpi .bad{border-color:var(--bad)}.sxkpi .bad b{color:var(--bad)}
+.sxkpi .hold{border-color:var(--warnink)}.sxkpi .hold b{color:var(--warnink)}
+.sxkpi .ok b{color:var(--accent)}
+.sxkpi.kp5{grid-template-columns:repeat(5,1fr)}@media (max-width:560px){.sxkpi.kp5{grid-template-columns:repeat(2,1fr)}.sxkpi.kp5>:last-child{grid-column:1/-1}}
+.sxkpi button{font:inherit;cursor:pointer;border-radius:14px;padding:.3em .5em;text-align:center;font-weight:700;color:var(--muted);border:3px solid var(--line);background:var(--card)}
+.sxkpi button.sel{outline:4px solid var(--ink);outline-offset:2px}
+.sxkpi .grn{border-color:#1f9d55}.sxkpi .grn b{color:#1f9d55}
+.sxrow.grn{border-left-color:#1f9d55}
+.sxkpl{margin-bottom:.6em;border-width:3px}
+.sxgreen{display:flex;flex-wrap:wrap;gap:.4em}.sxgreen .g{display:inline-flex;align-items:center;gap:.2em;background:#1f9d55;color:#fff;border-radius:12px;padding:.2em .6em;font-size:1.2em}.sxgreen .g.w{background:#b7791f}
+.sxgrid{display:grid;gap:.6em}
+.sxenc{border:3px solid var(--accent);border-radius:14px;padding:.3em .6em;margin-bottom:.6em;font-weight:700;font-size:1.1em;background:var(--card)}.sxenc.no{border-color:var(--line);color:var(--muted)}
+@media (orientation:landscape){body.scr .sxgrid{grid-template-columns:1fr 1fr}body.scr .sxgrid>section:first-child{grid-row:span 2}}
+.sxsec{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:.5em .7em}
+.sxsec h2{margin:0 0 .3em;font-size:1.2em}
+.sxh3{font-weight:800;color:var(--muted);margin:.5em 0 .2em;font-size:.85em}
+.sxsub{color:var(--muted);margin:.2em 0}
+.sxok{color:var(--accent);font-weight:800;margin:.2em 0}
+.sxrow{display:grid;grid-template-columns:auto 1fr auto;gap:.5em;align-items:center;border-left:8px solid var(--line);border-radius:10px;background:var(--bg);padding:.3em .5em;margin:.3em 0}
+.sxrow.bad{border-left-color:var(--bad)}.sxrow.sm{font-size:.78em;padding:.15em .5em;margin:.2em 0}.sxrow.sm .sxn{font-size:1.4em}.sxrow.hold{border-left-color:var(--warnink)}
+.sxrow.asg{border-left-color:var(--accent)}.sxrow.una{border-left-color:var(--bad)}
+.sxn{font-size:1.7em;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}
+.sxtx{min-width:0;line-height:1.2}
+.sxmeta{color:var(--muted);font-size:.72em;margin-top:.15em}
+.sxst{color:var(--bad);font-weight:700;font-size:.8em}
+.sxwho{font-weight:800;margin-top:.15em}.sxwho small{color:var(--muted);font-weight:600;font-size:.75em}
+.sxrow.una .sxwho{color:var(--bad)}
+.sxdur{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.95em}
+.sxmini{font-size:.75em;padding:.15em 0;border-bottom:1px solid var(--line)}.sxmini span{color:var(--muted)}
+.sxnext{margin-top:.4em;font-size:.8em}.sxnx{display:inline-block;margin:.1em .6em .1em 0;white-space:nowrap}.sxnx b{color:var(--muted)}
+.sxfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.6em;margin-top:.6em}
+.sxfoot .pill{font-size:16px}
+body.scr .rnow{margin:0;font-size:1em}
+body.scr .rnow .rh{font-size:1em}body.scr .rnow .rh span{font-size:.7em}
+body.scr .rnow .rr{font-size:1em;padding:.15em 0}body.scr .rnow .rr small{font-size:.65em}
+body.scr .rnow .mrow,body.scr .rnow .free{font-size:.8em}
+body.scr .bnow{margin-top:.5em;font-size:.85em}
+body.scr .sxsec select:not(.sxc),body.scr .sxsec button:not(.sxc),body.scr .sxsec input:not(.sxc),body.scr .sxsec label:not(.sxc){display:none}
+.sxcw{display:flex;flex-wrap:wrap;gap:.3em;align-items:center;margin-top:.3em}
+.sxchip{display:inline-flex;align-items:center;gap:.3em;border:2px solid var(--accent);border-radius:999px;padding:.05em .2em .05em .6em;font-weight:700;font-size:.8em;background:var(--card)}
+.sxchip button{border:0;background:none;color:var(--bad);font:inherit;font-weight:800;cursor:pointer;padding:0 .3em}
+select.sxc{font-size:16px;padding:6px 8px;max-width:100%;width:auto}
+button.sxc.pill{font-size:16px;padding:6px 12px}
+.ppb{display:inline-block;background:#b7791f;color:#fff;border-radius:8px;padding:0 .4em;font-weight:800;font-size:.85em}
+.sxtabs .sxback{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sxtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 .6em}.sxtabs .pill{font-size:clamp(15px,1.8vw,26px)}
+.gerh{font-weight:800;font-size:1.05em;margin:.6em 0 .2em}
+</style>
 </head><body>
 <div id="app"></div>
 <button id="totop" hidden onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Volver arriba de la página">↑ Arriba</button>
@@ -256,7 +316,7 @@ const pad=n=>String(n).padStart(2,'0');
 /* Horario del grupo: el turno de noche (18:00 a 6:00) que empezó ayer sigue siendo "hoy" hasta las 6:00. */
 let SHIFT='dia';
 const todayStr=()=>{const t=new Date();if(SHIFT==='noche'&&t.getHours()<6)t.setDate(t.getDate()-1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
-const REASONS=['Logística','Ventas','RRHH','Mantenimiento correctivo','Mantenimiento preventivo','Cambio de molde','Operaciones'];
+const REASONS=['Logística','Ventas','RRHH','Mantenimiento correctivo','Mantenimiento preventivo','Cambio de molde','Operaciones','Calentando'];
 const reasonOpts=cur=>(cur&&REASONS.indexOf(cur)<0?[cur]:[]).concat(REASONS).map(r=>`<option value="${esc(r)}" ${r===cur?'selected':''}>${esc(r)}</option>`).join('');
 
 const L1=[1,2,3,4,5,6,7,8,10,11],L2=[12,13,14,15,16,17,18,19,21,22];
@@ -278,13 +338,18 @@ const kvPut=(k,v)=>{if(!db)return;try{db.transaction('kv','readwrite').objectSto
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* Guardado: solo en este dispositivo, separado por número de grupo. Un grupo nunca toca los datos de otro. */
 const GKEY='rotgrupos:';
+/* Enlace directo a un grupo (?grupo=3), para las páginas de cada grupo en la web. */
+const URLG=(()=>{try{const v=new URLSearchParams(location.search).get('grupo');const g=String(v==null?'':v).trim().replace(/^grupo\s*/i,'');return g||null}catch(e){return null}})();
+const inFrame=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+let urlDone=false;
+const URLAREA=(()=>{try{return new URLSearchParams(location.search).has('area')}catch(e){return false}})();
 const lsGet=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 let saveT=null,saveFail=false,cDirty=false;
 let autoGen=false;
 function save(){if(!S||!S.g||S.example)return;if(!plantApplying)bitTick();if(!autoGen)cDirty=true;clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
-function saveNow(){clearTimeout(saveT);saveT=null;if(!S||!S.g||S.example)return;S.saved=Date.now();const dirty=cDirty;if(dirty)S.edit=S.saved;const ok=lsSet(GKEY+'g:'+S.g,S);lsSet(GKEY+'last',S.g);if(ok&&dirty){cDirty=false;window.cloud&&cloud.changed(S.g)}if(ok)plantCheck();if(!ok&&!saveFail){saveFail=true;notice={t:'No se pudo guardar en este dispositivo. Revisa que el navegador permita guardar datos de sitios.',bad:true};rr()}}
+function saveNow(){clearTimeout(saveT);saveT=null;if(!S||!S.g||S.example)return;S.saved=Date.now();const dirty=cDirty;if(dirty)S.edit=S.saved;const ok=lsSet(GKEY+'g:'+S.g,S);lsSet(GKEY+'last',S.g);if(ok&&dirty){cDirty=false;window.cloud&&cloud.changed(S.g)}if(ok){plantCheck();turnoCheck()}if(!ok&&!saveFail){saveFail=true;notice={t:'No se pudo guardar en este dispositivo. Revisa que el navegador permita guardar datos de sitios.',bad:true};rr()}}
 window.addEventListener('pagehide',()=>{if(saveT)saveNow()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow()});
 const mainOf=()=>{const o=Object.assign({},S);delete o.days;return clone(o)};
@@ -366,15 +431,44 @@ const vKind=v=>v.kind?(v.kind==='vac'?'vac':'enf'):(/enferm/i.test(v.note||'')?'
 const vSick=v=>v.kind==='enfermo'?'se reportó enfermo':'se reportó enferma';
 const vacOf=(id,d)=>(S.vac||[]).find(v=>v.pid===id&&v.from<=d&&d<=v.to);
 const vWord=v=>vKind(v)==='enf'?'enfermedad':'vacaciones';
+/* Reemplazo programado: v.rep es quien cubre a la persona esos días; v.reps[fecha] cambia el reemplazo de un día
+   (no siempre es el mismo). Cada día de las vacaciones el reemplazo de ese día se activa solo (si es extra queda «Hoy sí»)
+   y va por la persona; el de ayer se desactiva; al terminar todo vuelve como estaba. v.repAct = quien está activado,
+   v.repKey = día ya aplicado (así no se pisa lo que el supervisor cambie a mano ese día). */
+const repFor=(v,d)=>v.reps&&v.reps[d]!=null?v.reps[d]:(v.rep||'');
+const vacHasRep=v=>!!(v.rep||v.reps&&Object.values(v.reps).some(Boolean));
+const repTxt=v=>{const T=todayStr(),a=v.from<=T&&T<=v.to?repFor(v,T):v.rep;return a?' · lo reemplaza '+pname(a):''};
+const grpWork=ds=>{const c=C();return (c.ov[ds]||calBase(ds))==='w'};
+const vacBack=v=>{for(let i=1;i<=60;i++){const d=addDays(v.to,i);if(grpWork(d))return d}return addDays(v.to,1)};
+function vacWorkDays(v){const o=[];for(let d=v.from,i=0;d<=v.to&&i<62;d=addDays(d,1),i++)if(grpWork(d))o.push(d);return o}
+function vacRepOn(v,rid){const p=S.people.find(x=>x.id===v.pid),r=S.people.find(x=>x.id===rid);if(!p||!r)return false;
+S.people.forEach(q=>{if(q.sub===r.id&&q.id!==p.id)delete q.sub});if(r.extra)r.present=true;p.sub=r.id;return true}
+function vacRepOff(v,rid,end){const T=todayStr(),p=S.people.find(x=>x.id===v.pid),r=S.people.find(x=>x.id===rid);
+if(end&&p&&!p.present&&!onVac(p.id,T))return false;/* hoy falta por otro motivo: el reemplazo sigue */
+if(p&&p.sub===rid)delete p.sub;
+if(r&&r.extra&&!S.vac.some(o=>o!==v&&o.from<=T&&T<=o.to&&repFor(o,T)===r.id))r.present=false;
+return true}
+function vacRepTick(){if(!S||!S.g||!S.vac||isRO())return;const T=todayStr();let ch=false;
+S.vac.forEach(v=>{if(v.repOn!=null){if(v.repOn&&!v.repOff){v.repAct=v.rep;v.repKey=T}delete v.repOn;delete v.repOff;ch=true}
+if(!vacHasRep(v)&&!v.repAct)return;if(v.from>T)return;
+const inR=T<=v.to,key=inR?T:'fin';if(v.repKey===key)return;
+const want=inR?repFor(v,T):'';
+if(v.repAct&&v.repAct!==want)vacRepOff(v,v.repAct,!inR);
+if(want)vacRepOn(v,want);
+if(want)v.repAct=want;else delete v.repAct;v.repKey=key;ch=true});
+if(ch){markDirty();save()}}
 const leftOn=(id,ds)=>{const d=S.days[ds];return d&&d.left&&d.left[id]||null};
 const here=p=>p.present&&!onVac(p.id,date)&&!leftOn(p.id,date);
 function alertsHTML(){
 const T=todayStr(),tm=addDays(T,1),nm=id=>esc(pname(id));
-const start=S.vac.filter(v=>v.from===tm),back=S.vac.filter(v=>addDays(v.to,1)===tm),now=S.vac.filter(v=>v.from<=T&&T<=v.to);
+const start=S.vac.filter(v=>v.from===tm),back=S.vac.filter(v=>v.to<tm&&vacBack(v)===tm),now=S.vac.filter(v=>v.from<=T&&T<=v.to);
 let h='';
-if(start.length)h+=`<div class="alert"><b>Mañana empieza${start.length>1?'n':''} ${start.every(v=>vKind(v)==='enf')?'ausencia por enfermedad':'vacaciones'}:</b> ${start.map(v=>nm(v.pid)+(vKind(v)==='enf'?' · enfermedad':'')+' (hasta el '+fmtD(v.to)+')').join(', ')}</div>`;
+if(start.length)h+=`<div class="alert"><b>Mañana empieza${start.length>1?'n':''} ${start.every(v=>vKind(v)==='enf')?'ausencia por enfermedad':'vacaciones'}:</b> ${start.map(v=>nm(v.pid)+(vKind(v)==='enf'?' · enfermedad':'')+' (hasta el '+fmtD(v.to)+')'+esc(repTxt(v))).join(', ')}</div>`;
 if(back.length)h+=`<div class="alert soft"><b>Mañana regresa${back.length>1?'n':''}:</b> ${back.map(v=>nm(v.pid)+' (de '+vWord(v)+')').join(', ')}</div>`;
-if(now.length)h+=`<p class="stops">Ausentes hoy: ${now.map(v=>'<b>'+nm(v.pid)+'</b> ('+vWord(v)+') hasta el '+fmtD(v.to)).join(' · ')}</p>`;
+if(cvOn()&&!isRO()){const nOf=Object.values(cloud.conv.of||{}).filter(o=>o&&String(o.g)===String(S.g)&&!o.no&&o.d>=T).length,nC=Object.values(cloud.conv.c||{}).filter(c=>c&&String(c.g)!==String(S.g)&&(c.items||[]).some(i=>i.d>=T)).length;
+if(nOf)h+=`<div class="alert soft"><b>🙋 ${nOf} oferta${nOf>1?'s':''} de overtime</b> para cubrir vacaciones. <button class="x" onclick="setTab('overtime')">Ver en Overtime</button></div>`;
+if(nC)h+=`<div class="alert soft"><b>📣 Overtime:</b> ${nC} grupo${nC>1?'s':''} necesita${nC>1?'n':''} personal (overtime). <button class="x" onclick="setTab('overtime')">Ver</button></div>`}
+if(now.length)h+=`<p class="stops">Ausentes hoy: ${now.map(v=>'<b>'+nm(v.pid)+'</b> ('+vWord(v)+') hasta el '+fmtD(v.to)+esc(repTxt(v))).join(' · ')}</p>`;
 return h;
 }
 /* Calibración Plastrac: tabla por botella y color, la misma para los 4 grupos (se guarda en la planta compartida). */
@@ -431,10 +525,12 @@ if(vacOpen&&!isRO()){h+=`<div class="cbox" id="vac_add"><h2 style="margin-top:0"
 h+=`<label for="vp">Persona</label><select id="vp">${S.people.map(p=>`<option value="${p.id}">${esc(p.name)}${mk(p)}</option>`).join('')}</select>`;
 h+=`<div class="row2"><div><label for="vf">Desde</label><input type="date" id="vf" value="${addDays(T,1)}"></div><div><label for="vt">Hasta (último día)</label><input type="date" id="vt" value="${addDays(T,7)}"></div></div>`;
 h+=`<label for="vk">Motivo</label><select id="vk"><option value="vac">Vacaciones</option><option value="enferma">Se reportó enferma</option><option value="enfermo">Se reportó enfermo</option></select>`;
+h+=`<label for="vr">Lo reemplaza (opcional)</label>${repSel('vr','',null)}<input id="vrn" placeholder="Nombre del reemplazo (de otro grupo o extra)" style="display:none;margin-top:6px"><p class="sub" style="margin:4px 0 0;font-size:14px">Esos días el reemplazo se activa solo en su lugar y al terminar todo vuelve como estaba.</p>`;
 h+=`<label for="vn">Nota (opcional)</label><input id="vn" placeholder="Ej. papel aprobado por RRHH">`;
 h+=`<div class="pbar" style="margin-top:12px"><button class="btn" style="margin-top:0" onclick="addVac()">Registrar</button><button class="btn soft" style="margin-top:0" onclick="vacOpen=false;rr()">Cancelar</button></div></div>`;}
 const list=S.vac.slice().sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0);
 const up=list.filter(v=>v.to>=T),past=list.filter(v=>v.to<T);
+{const n=cvNeeds().length;if(!isRO()&&(n||(S.need||[]).length))h+=`<div class="alert soft">🙋 La convocatoria de overtime (cubrir vacaciones y personal extra) está en <button class="x" onclick="setTab('overtime')">Overtime y extras</button>${n?' · '+n+' día'+(n>1?'s':'')+' por cubrir':''}</div>`}
 h+=`<h2 class="lh">Próximas y actuales</h2>`+(up.length?up.map(vacRow).join(''):`<p class="sub">No hay vacaciones próximas.${isRO()?'':' Toca + para registrar.'}</p>`);
 if(past.length)h+=`<h2 class="lh">Pasadas</h2>`+past.slice(-10).reverse().map(vacRow).join('');
 return h;
@@ -443,7 +539,7 @@ function vacRow(v){
 const T=todayStr();
 const cur=v.from<=T&&T<=v.to;const st=cur?(vKind(v)==='enf'?'Ausente por enfermedad':'De vacaciones'):v.from===addDays(T,1)?'Empieza mañana':v.to<T?'Terminó':'Programada';
 const days=Math.round((new Date(v.to)-new Date(v.from))/864e5)+1;
-return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span class="tag">${vKind(v)==='enf'?'🤒 '+(v.kind==='enfermo'?'Se reportó enfermo':'Se reportó enferma')+' · ':'🌴 Vacaciones · '}${fmtD(v.from)} – ${fmtD(v.to)} · ${days} día${days>1?'s':''}${v.note?' · '+esc(v.note):''}</span></div><span class="tag">${st}</span>${cur?`<button class="x" onclick="toggleVKind('${v.id}')">Cambiar motivo</button>`:''}${cur?`<button class="x" onclick="endVac('${v.id}',0)">Regresó hoy</button><button class="x" onclick="endVac('${v.id}',1)">Hoy no vino por otro motivo</button>`:''}<button class="x del" onclick="rm('vac','${v.id}')">${armed==='vac'+v.id?'¿Borrar?':'Quitar'}</button></div>`;
+return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span class="tag">${vKind(v)==='enf'?'🤒 '+(v.kind==='enfermo'?'Se reportó enfermo':'Se reportó enferma')+' · ':'🌴 Vacaciones · '}${fmtD(v.from)} – ${fmtD(v.to)} · ${(()=>{const n=vacWorkDays(v).length;return n+' día'+(n!==1?'s':'')+' de trabajo'+(n!==days?' (de '+days+' en total)':'')})()} · regresa el ${fmtD(vacBack(v))}${v.note?' · '+esc(v.note):''}</span>${isRO()||v.to<T?(v.rep?`<br><span class="tag">👤 Lo reemplaza ${esc(pname(v.rep))}</span>`:''):`<div style="margin-top:6px">${repSel('vr_'+v.id,v.rep||'',v)}${repNewBox(v.id,'')}${vacDaysHTML(v)}</div>`}</div><span class="tag">${st}</span>${cur?`<button class="x" onclick="toggleVKind('${v.id}')">Cambiar motivo</button>`:''}${cur?`<button class="x" onclick="endVac('${v.id}',0)">Regresó hoy</button><button class="x" onclick="endVac('${v.id}',1)">Hoy no vino por otro motivo</button>`:''}<button class="x del" onclick="rm('vac','${v.id}')">${armed==='vac'+v.id?'¿Borrar?':'Quitar'}</button></div>`;
 }
 /* Las vacaciones terminan ayer: hoy regresó, o hoy falta por otro motivo (enferma, etc.). */
 function toggleVKind(id){const v=S.vac.find(x=>x.id===id);if(!v)return;const o=['vac','enferma','enfermo'],c=vKind(v)==='vac'?'vac':(v.kind==='enfermo'?'enfermo':'enferma');v.kind=o[(o.indexOf(c)+1)%3];save();notice={t:pname(v.pid)+': '+(v.kind==='vac'?'vacaciones':vSick(v))+'.'};rr()}
@@ -454,14 +550,133 @@ Object.keys(S.days).forEach(k=>{if(k>=T&&S.days[k].blocks.some(Boolean))S.days[k
 if(p&&absent){const keep=p.sub;p.present=false;delete p.why;if(keep)p.sub=keep;markDirty();save();tab='personal';notice={t:'Las vacaciones de '+p.name+' terminaron ayer. Hoy está ausente: elige abajo por qué no vino (por ejemplo «Se reportó enferma») y quién la reemplaza.'};render();window.scrollTo(0,0);return}
 if(p&&!p.present){p.present=true;delete p.why}
 markDirty();save();notice={t:'Las vacaciones de '+(p?p.name:'')+' terminaron ayer. Hoy entra a la rotación.'};rr()}
+let vrNew=null,vrOpen=new Set();
+const repNewBox=(id,d)=>{const k=id+(d?'|'+d:''),on=vrNew===k;return on?`<input id="vrn_${k}" placeholder="Nombre del reemplazo" style="margin-top:6px"><button class="x" onclick="setVacRep('${id}','new','${d}')">Guardar reemplazo</button>`:''};
+/* Reemplazo por día: solo los días que el grupo trabaja (según «Mes») dentro de las vacaciones. */
+function vacDaysHTML(v){const W=vacWorkDays(v),T=todayStr();if(!W.length)return '';const open=vrOpen.has(v.id)||v.reps&&Object.keys(v.reps).length;
+if(!open)return `<button class="x" style="margin-top:6px" onclick="vrOpen.add('${v.id}');rr()">Reemplazo distinto por día (${W.length} día${W.length>1?'s':''} de trabajo)</button>`;
+return `<div style="margin-top:8px"><p class="sub" style="margin:0 0 4px;font-size:14px">Días que trabaja tu grupo en esas fechas (según «Mes»). Elige quién lo reemplaza cada día:</p>`+W.map(d=>{const cur=v.reps&&v.reps[d]!=null?v.reps[d]:null;
+return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0${d<T?';opacity:.55':''}"><b style="min-width:110px">${fmtD(d)}</b>${d<T?`<span class="tag">${repFor(v,d)?esc(pname(repFor(v,d))):'Sin reemplazo'}</span>`:repSel('vr_'+v.id+'_'+d,cur==null?'=':cur,v,d)}</div>${d<T?'':repNewBox(v.id,d)}`}).join('')+`</div>`}
+/* Lista para elegir el reemplazo: cualquiera del personal (menos quien sale) o una persona nueva (extra). */
+function repSel(id,cur,v,d){const pid=v?v.pid:null;
+return `<select id="${id}" aria-label="Quién lo reemplaza" onchange="${v?`setVacRep('${v.id}',this.value,'${d||''}')`:`$('#vrn').style.display=this.value==='new'?'block':'none'`}">${d?`<option value="=" ${cur==='='?'selected':''}>Igual que arriba${v.rep?' ('+esc(pname(v.rep))+')':' (sin reemplazo)'}</option>`:''}<option value="" ${d&&cur===''?'selected':''}>${d?'Sin reemplazo este día':v?'Sin reemplazo (elegir quién lo reemplaza)':'Sin reemplazo por ahora'}</option>${S.people.filter(p=>p.id!==pid&&(p.extra||p.id===cur)).map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}${mk(p)}${p.extra?' · extra':''}</option>`).join('')}<option value="new">＋ Otra persona (escribir nombre)</option></select>`}
+function newRep(name,pid){const p=S.people.find(x=>x.id===pid),role=p&&p.role==='sup'?'sup':p&&['op','utl','senior'].includes(p.role)?(p.role==='op'?'op':'utl'):'op';
+const ex=S.people.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());if(ex)return ex.id;
+const n={id:uid(),name,role,present:false,extra:true};if(role==='utl'&&p&&p.uline!=null)n.uline=p.uline;S.people.push(n);return n.id}
+function setVacRep(id,val,d){const v=S.vac.find(x=>x.id===id);if(!v)return;const k=id+(d?'|'+d:'');
+if(val==='new'){const inp=$('#vrn_'+k),nm=inp&&inp.value.trim();if(!nm||vrNew!==k){vrNew=k;notice={t:'Escribe el nombre del reemplazo y toca «Guardar reemplazo».'};return rr()}val=newRep(nm,v.pid)}
+vrNew=null;
+if(d){v.reps=v.reps||{};if(val==='=')delete v.reps[d];else v.reps[d]=val;if(!Object.keys(v.reps).length)delete v.reps}
+else{if(val)v.rep=val;else delete v.rep}
+delete v.repKey;vacRepTick();markDirty();save();
+const who=d?(val==='='?(v.rep?pname(v.rep)+' (el de arriba)':'nadie'):val?pname(val):'nadie'):val?pname(val):'';
+notice={t:d?fmtD(d)+': lo reemplaza '+who+'.':val?who+' reemplaza a '+pname(v.pid)+' del '+fmtD(v.from)+' al '+fmtD(v.to)+'. Esos días se activa solo.':'Reemplazo quitado.'};rr()}
+/* ===== Convocatoria de overtime: los días de vacaciones que faltan por cubrir, para los otros grupos ===== */
+let cvOffer=null;
+const cvOn=()=>!!(window.cloud&&cloud.mode==='compartido'&&S&&!S.example&&cloud.conv);
+const cvCan=()=>cvOn()&&cloud.canEditPlant&&cloud.canEditPlant();
+const roleW=r=>r==='op'?'operario':r==='utl'||r==='senior'?'utility':r==='mh'?'material handler':r==='sup'?'supervisor':'';
+/* Días de trabajo (desde hoy) en que alguien de vacaciones no tiene reemplazo. */
+function cvNeeds(){const T=todayStr(),o=[];(S.vac||[]).forEach(v=>{if(v.to<T)return;vacWorkDays(v).forEach(d=>{if(d>=T&&!repFor(v,d)){const p=S.people.find(x=>x.id===v.pid);o.push({d,pid:v.pid,name:p?p.name:'',role:p?p.role:'op'})}})});
+(S.need||[]).forEach(nd=>{if(nd.to<T)return;vacWorkDays(nd).forEach(d=>{if(nd.skip&&nd.skip[d])return;const c=(nd.n||1)-((nd.fill||{})[d]||[]).length;if(d>=T&&c>0)o.push({d,pid:'X'+nd.id,name:'',role:nd.role||'op',x:1,c})})});return o.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
+const cvLbl=n=>n.x?(n.c>1?'se necesitan '+n.c+' '+roleW(n.role)+'s extra':'se necesita 1 '+roleW(n.role)+' extra'):'por '+n.name+(roleW(n.role)?' ('+roleW(n.role)+')':'');
+const cvKey=(g,d,pid)=>g+'|'+d+'|'+pid;
+const cvOffers=(g,d,pid)=>cvOn()?Object.values(cloud.conv.of||{}).filter(o=>o&&String(o.g)===String(g)&&o.d===d&&o.pid===pid&&!o.no):[];
+function cvText(N,x){const hd='📣 Overtime · Grupo '+S.g+' (turno de '+(SHIFT==='noche'?'noche':'día')+')\n';
+if(x)return hd+'➕ Se necesita personal extra estos días:\n'+N.map(n=>'• '+fmtD(n.d)+(n.c>1?' ('+n.c+' '+roleW(n.role)+'s)':' (1 '+roleW(n.role)+')')).join('\n')+'\n\nSi puedes venir alguno de esos días, avísame con el día y tu nombre. ¡Gracias!';
+return hd+'🌴 Se necesita personal para cubrir vacaciones:\n'+N.map(n=>'• '+fmtD(n.d)+': '+cvLbl(n)).join('\n')+'\n\nSi puedes venir alguno de esos días, avísame con el día y tu nombre. ¡Gracias!'}
+function cvHTML(){const N=cvNeeds(),mine=cvOn()&&cloud.conv.c&&cloud.conv.c[S.g],T=todayStr();let h='';
+if(N.length||mine&&(mine.items||[]).length||!isRO()){
+h+=`<div class="cbox"><h2 style="margin-top:0">📣 Convocatoria de overtime</h2>`+needHTML()+(isRO()?'':otPeopleHTML());
+if(!N.length)h+=`<p class="sub" style="margin:0">${(S.need||[]).some(n=>n.to>=T)||(S.vac||[]).some(v=>v.to>=T)?'Ya están cubiertos todos los días.':'Aquí salen los días por cubrir: vacaciones sin reemplazo y el personal extra que pidas.'}</p>`;
+else{h+=`<p class="sub" style="margin-top:0">${N.length} día${N.length>1?'s':''} por cubrir. ${cvCan()?'Publícalos para que los supervisores de los otros grupos ofrezcan personal, o manda cada lista':'Manda cada lista'} por WhatsApp.</p>`;
+const NV=N.filter(n=>!n.x),NX=N.filter(n=>n.x),row=n=>{const O=cvOffers(S.g,n.d,n.pid);return `<div style="margin:6px 0"><b>${fmtD(n.d)}</b> · ${esc(n.x?(n.c>1?n.c+' '+roleW(n.role)+'s':'1 '+roleW(n.role)):cvLbl(n))}`+(O.length?O.map(o=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 0 12px"><span>🙋 <b>${esc(o.name)}</b>${o.from?' · grupo '+esc(o.from):''}</span>${isRO()?'':`<button class="pill on" onclick="cvAccept('${o.id}')">Aceptar</button><button class="x" onclick="cvReject('${o.id}')">No</button>`}</div>`).join(''):'')+`</div>`};
+const wa=(L,x)=>`<a class="btn soft" style="margin:6px 0 0;text-align:center;display:block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cvText(L,x))}">Mandar por WhatsApp${x?' (personal extra)':' (vacaciones)'}</a>`;
+if(NV.length)h+=`<div style="border-left:4px solid #2e9d8f;padding-left:10px;margin:10px 0"><h3 style="margin:0 0 4px">🌴 Cubrir vacaciones (${NV.length})</h3>${NV.map(row).join('')}${wa(NV,0)}</div>`;
+if(NX.length)h+=`<div style="border-left:4px solid #8a5cd1;padding-left:10px;margin:10px 0"><h3 style="margin:0 0 4px">➕ Personal extra (${NX.length} día${NX.length>1?'s':''})</h3>${NX.map(row).join('')}${wa(NX,1)}</div>`;
+h+=`<div class="pbar" style="margin-top:10px">${cvCan()?`<button class="btn" style="margin-top:0" onclick="cvPublish()">${mine&&(mine.items||[]).length?'Actualizar en los otros grupos':'Publicar a los otros grupos'}</button>`:''}</div>`}
+if(mine&&(mine.items||[]).length&&cvCan())h+=`<p class="sub" style="margin:8px 0 0">Publicada${mine.at?' el '+fmtD(new Date(mine.at).toISOString().slice(0,10)):''}. <button class="x" onclick="cvClose()">Quitar la convocatoria</button></p>`;
+h+=`</div>`}
+/* Convocatorias de los otros grupos */
+if(cvOn()){const C2=Object.values(cloud.conv.c||{}).filter(c=>c&&String(c.g)!==String(S.g)&&(c.items||[]).some(i=>i.d>=T));
+if(C2.length){h+=`<div class="cbox"><h2 style="margin-top:0">🙋 Overtime en otros grupos</h2><p class="sub" style="margin-top:0">Días y puestos que otros grupos necesitan cubrir. Si alguien de tu grupo puede ir, toca «Ofrecer» y escribe su nombre.</p>`;
+C2.forEach(c=>{h+=`<h3 style="margin:10px 0 4px">Grupo ${esc(c.g)}${c.sh?' · turno de '+esc(c.sh):''}</h3>`;(c.items||[]).filter(i=>i.d>=T).forEach(i=>{const k=cvKey(c.g,i.d,i.pid),O=cvOffers(c.g,i.d,i.pid);
+h+=`<div style="margin:4px 0"><b>${fmtD(i.d)}</b> · ${i.x?'➕ ':'🌴 '}${esc(cvLbl(i))}${O.length?' · <span class="tag">Ofrecidos: '+O.map(o=>esc(o.name)).join(', ')+'</span>':''}`+(cvCan()?(cvOffer===k?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><input id="cvn" placeholder="Nombre de quien puede ir" style="flex:1;min-width:160px"><button class="btn" style="margin-top:0" onclick="cvSend('${esc(String(c.g))}','${i.d}','${i.pid}')">Enviar</button><button class="x" onclick="cvOffer=null;rr()">Cancelar</button></div>`:` <button class="x" onclick="cvOffer='${k}';rr()">Ofrecer</button>`):'')+`</div>`})});
+h+=`</div>`}}
+return h}
+async function cvPublish(){if(!cvCan())return;const N=cvNeeds();const r=await cloud.pushConv('c',{[S.g]:{g:String(S.g),sh:SHIFT==='noche'?'noche':'día',sup:cloud.name||'',at:Date.now(),items:N}});notice=r==='ok'?{t:'Convocatoria publicada: los otros grupos ya ven '+N.length+' día'+(N.length>1?'s':'')+'.'}:{t:'No se pudo publicar: '+r,bad:true};rr()}
+async function cvClose(){if(!cvCan())return;await cloud.pushConv('c',{},[String(S.g)]);notice={t:'Convocatoria quitada.'};rr()}
+async function cvSend(g,d,pid){const nm=($('#cvn')&&$('#cvn').value||'').trim();if(!nm){notice={t:'Escribe el nombre de quien puede ir.',bad:true};return rr()}
+const id=uid(),r=await cloud.pushConv('of',{[id]:{id,g:String(g),d,pid,name:nm,from:String(S.g),at:Date.now()}});cvOffer=null;notice=r==='ok'?{t:'Listo: el supervisor del grupo '+g+' ve que '+nm+' puede ir el '+fmtD(d)+'.'}:{t:'No se pudo enviar: '+r,bad:true};rr()}
+/* Aceptar: la persona queda como reemplazo de ese día (se agrega como extra si no está) y la convocatoria se actualiza. */
+async function cvAccept(oid){const o=cloud.conv.of[oid];if(!o)return;if(String(o.pid).startsWith('X'))return needAccept(o);const v=(S.vac||[]).find(x=>x.pid===o.pid&&x.from<=o.d&&o.d<=x.to);if(!v){notice={t:'Esas vacaciones ya no están.',bad:true};return rr()}
+const rid=newRep(o.name+(o.from&&String(o.from)!==String(S.g)?' (G'+o.from+')':''),v.pid);v.reps=v.reps||{};v.reps[o.d]=rid;delete v.repKey;vacRepTick();markDirty();save();
+const drop=Object.values(cloud.conv.of||{}).filter(x=>String(x.g)===String(S.g)&&x.d===o.d&&x.pid===o.pid).map(x=>x.id);await cloud.pushConv('of',{},drop);
+const mine=cloud.conv.c&&cloud.conv.c[S.g];if(mine){const N=cvNeeds();if(N.length)await cloud.pushConv('c',{[S.g]:Object.assign({},mine,{items:N,at:Date.now()})});else await cloud.pushConv('c',{},[String(S.g)])}
+notice={t:pname(rid)+' reemplaza a '+pname(v.pid)+' el '+fmtD(o.d)+'. Ese día se activa solo.'};rr()}
+async function cvSync(){const mine=cvOn()&&cloud.conv.c&&cloud.conv.c[S.g];if(!mine)return;const N=cvNeeds();if(N.length)await cloud.pushConv('c',{[S.g]:Object.assign({},mine,{items:N,at:Date.now()})});else await cloud.pushConv('c',{},[String(S.g)])}
+async function needAccept(o){const nd=(S.need||[]).find(x=>'X'+x.id===o.pid);if(!nd){notice={t:'Ese pedido de personal extra ya no está.',bad:true};return rr()}
+const rid=needAdd(nd,o.d,o.name+(o.from&&String(o.from)!==String(S.g)?' (G'+o.from+')':''));
+const full=((nd.fill||{})[o.d]||[]).length>=(nd.n||1);const drop=full?Object.values(cloud.conv.of||{}).filter(x=>String(x.g)===String(S.g)&&x.d===o.d&&x.pid===o.pid).map(x=>x.id):[o.id];
+await cloud.pushConv('of',{},drop);await cvSync();notice={t:pname(rid)+' viene como '+roleW(nd.role)+' extra el '+fmtD(o.d)+'. Ese día se activa solo.'};rr()}
+async function cvReject(oid){const o=cloud.conv.of[oid];if(!o)return;await cloud.pushConv('of',{[oid]:Object.assign({},o,{no:1})});rr()}
+window.convApply=function(){if(!ready||printing||cloudBusy())return;if(tab==='overtime'){const a=document.activeElement;if(a&&a.tagName==='INPUT')return;rr()}else if(tab==='hoy')rr()};
+/* ===== Personal extra que no tiene que ver con vacaciones: ej. «1 operario extra cada día de trabajo de lo que queda del mes».
+   S.need = [{id, from, to, n (cuántos por día), role, fill: {fecha: [ids]}, act: [ids activados hoy], key}]. */
+let needOpen=false,needDays=new Set();
+function needHTML(){if(isRO())return '';const T=todayStr(),L=(S.need||[]).filter(n=>n.to>=T);let h='';
+if(needOpen){const p=T.split('-').map(Number),eom=p[0]+'-'+pad(p[1])+'-'+pad(new Date(p[0],p[1],0).getDate());
+h+=`<div class="cbox" style="margin:0 0 10px"><h3 style="margin-top:0">Pedir personal extra</h3><p class="sub" style="margin-top:0">Para todos los días que trabaja tu grupo (según «Mes») entre esas fechas.</p><div class="row2"><div><label for="ndf">Desde</label><input type="date" id="ndf" value="${T}"></div><div><label for="ndt">Hasta</label><input type="date" id="ndt" value="${eom}"></div></div><div class="row2"><div><label for="ndn">Cuántos por día</label><input type="number" id="ndn" min="1" max="10" value="1"></div><div><label for="ndr">Puesto</label><select id="ndr"><option value="op">Operario</option><option value="utl">Utility</option></select></div></div><div class="pbar" style="margin-top:10px"><button class="btn" style="margin-top:0" onclick="needAddReq()">Guardar</button><button class="btn soft" style="margin-top:0" onclick="needOpen=false;rr()">Cancelar</button></div></div>`}
+else h+=`<button class="btn soft" style="margin:0 0 10px" onclick="needOpen=true;rr()">＋ Pedir personal extra (no es por vacaciones)</button>`;
+L.forEach(nd=>{const SK=nd.skip||{},W=vacWorkDays(nd).filter(d=>d>=T&&!SK[d]),WS=vacWorkDays(nd).filter(d=>d>=T&&SK[d]),F=nd.fill||{},ok=W.filter(d=>(F[d]||[]).length>=(nd.n||1)).length,op=needDays.has(nd.id),CV=W.filter(d=>(F[d]||[]).length),MS=W.filter(d=>(F[d]||[]).length<(nd.n||1));
+h+=`<div class="prow" style="display:block"><b>➕ ${nd.n||1} ${roleW(nd.role)}${(nd.n||1)>1?'s':''} extra por día</b> <span class="tag">${fmtD(nd.from)} – ${fmtD(nd.to)} · ${ok} de ${W.length} días cubiertos</span> <button class="x" onclick="needDays.${op?'delete':'add'}('${nd.id}');rr()">${op?'✓ Listo':'✏️ Editar días'}</button><button class="x del" onclick="needRm('${nd.id}')">${armed==='need'+nd.id?'¿Quitar?':'Quitar'}</button>`;
+if(!op){h+=`<div style="margin-top:8px"><b>✅ Cubiertos (${CV.length})</b>${CV.length?CV.map(d=>`<div style="margin:2px 0 0 8px">${fmtD(d)} — ${F[d].map(id=>esc(pname(id))).join(', ')}</div>`).join(''):'<div class="sub" style="margin:2px 0 0 8px">Todavía ninguno.</div>'}</div><div style="margin-top:8px"><b>⬜ Faltan (${MS.length})</b><div style="margin:2px 0 0 8px">${MS.length?MS.map(fmtD).join(' · '):'¡Todo cubierto!'}</div></div>${MS.length?`<a class="btn" style="margin:8px 0 0;text-align:center;display:block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cvText(MS.map(d=>({d,c:(nd.n||1)-(F[d]||[]).length,role:nd.role||'op',x:1})),1))}">📣 Convocar por WhatsApp los ${MS.length} día${MS.length>1?'s':''} que faltan</a>`:''}<a class="btn soft" style="margin:8px 0 0;text-align:center;display:block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(needSummary(nd,CV,MS))}">📋 Mandar resumen por WhatsApp (respaldo)</a>`}
+if(op){h+=`<p class="sub" style="margin:6px 0 2px;font-size:14px">Escribe el nombre de quien te confirmó y toca «＋» o el cuadro ⬜ del día: se pone ✅ y sale de la convocatoria y del WhatsApp. Si un día no hace falta (ej. la planta cierra), toca el cuadro ⬜ dos veces para quitarlo. Toca «✓ Listo» para ver el resumen. Ese día la persona se activa sola.</p><datalist id="ndx">${S.people.filter(p=>p.extra).map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>`;
+h+=W.map(d=>{const f=F[d]||[],ok=f.length>=(nd.n||1),k=nd.id+'_'+d;return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:4px 6px;border-radius:8px;background:${ok?'rgba(46,157,143,.12)':'transparent'}"><button class="x" style="min-width:118px;text-align:left;font-weight:700;padding:4px 6px" aria-label="${ok?'Día cubierto':'Marcar o quitar '+fmtD(d)}" onclick="needBox('${nd.id}','${d}')">${ok?'✅':armed==='nsk'+k?'🗑️':'⬜'} ${fmtD(d)}</button>${armed==='nsk'+k?`<span class="tag" style="color:#b3261e">¿Quitar este día de la convocatoria? Toca otra vez</span>`:''}${f.map(id=>`<span class="chip">${esc(pname(id))} <button class="x" aria-label="Quitar a ${esc(pname(id))}" onclick="needDel('${nd.id}','${d}','${id}')">✕</button></span>`).join('')}${ok?'':`<span style="display:flex;gap:4px;flex:1;min-width:170px"><input id="nda_${k}" list="ndx" placeholder="${f.length?'Agregar otra persona':'Nombre de quien viene'}" style="flex:1;min-width:0;margin:0" onkeydown="if(event.key==='Enter')needType('${nd.id}','${d}')"><button class="pill on" aria-label="Agregar" onclick="needType('${nd.id}','${d}')">＋</button></span>`}</div>`}).join('')}if(WS.length)h+=`<p class="sub" style="margin:8px 0 0;font-size:14px">🚫 Quitados (no se necesita): ${WS.map(d=>`<span class="chip">${fmtD(d)} <button class="x" aria-label="Volver a poner ${fmtD(d)}" onclick="needSkip('${nd.id}','${d}',0)">↺</button></span>`).join(' ')}</p>`;
+h+=`</div>`});
+return h}
+function needSummary(nd,CV,MS){const F=nd.fill||{};return '📋 Personal extra · Grupo '+S.g+' (turno de '+(SHIFT==='noche'?'noche':'día')+')\n'+fmtD(nd.from)+' – '+fmtD(nd.to)+'\n\n✅ Cubiertos:\n'+(CV.length?CV.map(d=>'• '+fmtD(d)+': '+F[d].map(pname).join(', ')).join('\n'):'• (ninguno)')+'\n\n⬜ Faltan:\n'+(MS.length?MS.map(d=>'• '+fmtD(d)).join('\n'):'• (ninguno)')}
+/* Overtime por persona (personal extra y reemplazos de vacaciones), desde hoy: para confirmarle a cada uno sus días. */
+function otByPerson(){const T=todayStr(),M={};const add=(id,d,w)=>{if(!id||d<T)return;(M[id]=M[id]||[]).push({d,w})};
+(S.need||[]).forEach(nd=>{if(nd.to<T)return;Object.keys(nd.fill||{}).forEach(d=>{if(nd.skip&&nd.skip[d])return;(nd.fill[d]||[]).forEach(id=>add(id,d,roleW(nd.role)+' extra'))})});
+(S.vac||[]).forEach(v=>{if(v.to<T)return;vacWorkDays(v).forEach(d=>add(repFor(v,d),d,'por '+pname(v.pid)))});
+Object.values(M).forEach(L=>L.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0));return M}
+function otMsg(id,L){return 'Hola '+pname(id).replace(/\s*\(G\d+\)$/,'')+' 👋\nTe confirmo overtime en el Grupo '+S.g+' (turno de '+(SHIFT==='noche'?'noche':'día')+') estos días:\n'+L.map(x=>'• '+fmtD(x.d)+' ('+x.w+')').join('\n')+'\n\n¡Gracias!'}
+function otPeopleHTML(){const M=otByPerson(),ids=Object.keys(M).sort((a,b)=>pname(a).localeCompare(pname(b),'es'));if(!ids.length)return '';
+return `<div style="border-left:4px solid #c98a12;padding-left:10px;margin:10px 0"><h3 style="margin:0 0 4px">👤 Por persona (${ids.length})</h3><p class="sub" style="margin:0 0 4px;font-size:14px">Los días que cada uno ya tiene confirmados. Mándale los suyos por WhatsApp como confirmación.</p>`+ids.map(id=>`<div class="prow" style="display:block;margin:6px 0"><b>${esc(pname(id))}</b> <span class="tag">${M[id].length} día${M[id].length>1?'s':''}</span><div style="margin:2px 0 0 8px">${M[id].map(x=>fmtD(x.d)+' <span class="tag">'+esc(x.w)+'</span>').join('<br>')}</div><a class="btn soft" style="margin:6px 0 0;text-align:center;display:block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(otMsg(id,M[id]))}">Confirmarle por WhatsApp</a></div>`).join('')+`</div>`}
+function needAddReq(){const from=$('#ndf').value,to=$('#ndt').value,n=Math.max(1,Math.min(10,parseInt($('#ndn').value,10)||1)),role=$('#ndr').value;
+if(!from||!to||to<from){notice={t:'Revisa las fechas.',bad:true};return rr()}
+const nd={id:uid(),from,to,n,role,fill:{}};S.need=S.need||[];S.need.push(nd);needOpen=false;save();cvSync();
+notice={t:'Pedido guardado: '+n+' '+roleW(role)+(n>1?'s':'')+' extra en '+vacWorkDays(nd).length+' días de trabajo. Publícalo abajo o mándalo por WhatsApp.'};rr()}
+function needAdd(nd,d,nameOrId){const id=S.people.some(p=>p.id===nameOrId)?nameOrId:(()=>{const ex=S.people.find(x=>x.name.trim().toLowerCase()===String(nameOrId).toLowerCase());if(ex)return ex.id;const p={id:uid(),name:nameOrId,role:nd.role==='utl'?'utl':'op',present:false,extra:true};S.people.push(p);return p.id})();
+nd.fill=nd.fill||{};const f=nd.fill[d]=nd.fill[d]||[];if(!f.includes(id))f.push(id);if(d===todayStr())delete nd.key;needTick();markDirty();save();return id}
+function needPick(nid,d,v){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd||!v)return;const k=nid+'|'+d;
+if(v==='new'){const nm=($('#ndnm')&&$('#ndnm').value||'').trim();if(vrNew!==k||!nm){vrNew=k;notice={t:'Escribe el nombre y toca «Guardar».'};return rr()}v=nm}
+vrNew=null;const id=needAdd(nd,d,v);cvSync();notice={t:pname(id)+' viene el '+fmtD(d)+'. Ese día se activa solo.'};rr()}
+/* Tocar el cuadro del día: si escribiste un nombre, lo agrega (se pone verde); si no, pregunta y quita el día (ej. la planta cierra). */
+function needBox(nid,d){const k=nid+'_'+d,el=$('#nda_'+k);if(el&&el.value.trim())return needType(nid,d);const nd=(S.need||[]).find(x=>x.id===nid);if(!nd||((nd.fill||{})[d]||[]).length>=(nd.n||1))return;
+if(armed!=='nsk'+k){armed='nsk'+k;notice={t:'Escribe el nombre y toca el cuadro para marcarlo cubierto, o toca otra vez el cuadro para quitar el '+fmtD(d)+' de la convocatoria.'};return rr()}armed=null;needSkip(nid,d,1)}
+function needSkip(nid,d,on){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd)return;nd.skip=nd.skip||{};if(on)nd.skip[d]=1;else delete nd.skip[d];save();cvSync();notice={t:on?fmtD(d)+' quitado: ya no sale en la convocatoria ni en el WhatsApp.':fmtD(d)+' vuelve a la convocatoria.'};rr()}
+function needType(nid,d){const nd=(S.need||[]).find(x=>x.id===nid),el=$('#nda_'+nid+'_'+d),nm=el&&el.value.trim();if(!nd||!nm)return;const id=needAdd(nd,d,nm);cvSync();notice={t:pname(id)+' viene el '+fmtD(d)+'. Ese día se activa solo.'};rr();const nx=$('#nda_'+nid+'_'+d);if(nx)nx.focus()}
+function needDel(nid,d,id){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd||!nd.fill||!nd.fill[d])return;nd.fill[d]=nd.fill[d].filter(x=>x!==id);if(!nd.fill[d].length)delete nd.fill[d];if(d===todayStr())delete nd.key;needTick();markDirty();save();cvSync();rr()}
+function needRm(nid){if(armed!=='need'+nid){armed='need'+nid;return rr()}armed=null;const nd=(S.need||[]).find(x=>x.id===nid);if(nd){nd.to=addDays(todayStr(),-1);nd.fill={};delete nd.key;needTick()}S.need=(S.need||[]).filter(x=>x.id!==nid||(x.act||[]).length);markDirty();save();cvSync();notice={t:'Pedido de personal extra quitado.'};rr()}
+/* Cada día: los extras de ese día quedan «Hoy sí»; los del día anterior vuelven a «Hoy no» (salvo que hoy cubran otra cosa). */
+function needTick(){if(!S||!S.g||!S.need||isRO())return;const T=todayStr();let ch=false;
+const busy=id=>(S.vac||[]).some(v=>v.from<=T&&T<=v.to&&repFor(v,T)===id)||(S.need||[]).some(n=>n.from<=T&&T<=n.to&&((n.fill||{})[T]||[]).includes(id));
+S.need.forEach(nd=>{if(nd.from>T||nd.key===T)return;const want=nd.from<=T&&T<=nd.to?((nd.fill||{})[T]||[]).slice():[];
+(nd.act||[]).forEach(id=>{if(!want.includes(id)&&!busy(id)){const r=S.people.find(x=>x.id===id);if(r&&r.extra)r.present=false}});
+want.forEach(id=>{const r=S.people.find(x=>x.id===id);if(r&&r.extra)r.present=true});nd.act=want;nd.key=T;ch=true});
+const before=S.need.length;S.need=S.need.filter(n=>n.to>=addDays(T,-30));if(S.need.length!==before)ch=true;
+if(ch){markDirty();save()}}
 function addVac(){
 const pid=$('#vp').value,from=$('#vf').value,to=$('#vt').value,note=$('#vn').value.trim(),kind=$('#vk')?$('#vk').value:'vac';
 if(!from||!to){notice={t:'Elige la fecha de inicio y la del último día.',bad:true};return rr()}
 if(to<from){notice={t:'El último día debe ser igual o posterior al primero.',bad:true};return rr()}
 if(S.vac.some(v=>v.pid===pid&&v.from<=to&&from<=v.to)){notice={t:pname(pid)+' ya tiene vacaciones registradas en esas fechas.',bad:true};return rr()}
-S.vac.push({id:uid(),pid,from,to,note,kind});
+let rep=$('#vr')?$('#vr').value:'';if(rep==='new'){const nm=$('#vrn').value.trim();if(!nm){notice={t:'Escribe el nombre del reemplazo o elige «Sin reemplazo».',bad:true};return rr()}rep=newRep(nm,pid)}
+const nv={id:uid(),pid,from,to,note,kind};if(rep)nv.rep=rep;S.vac.push(nv);vacRepTick();
 Object.keys(S.days).forEach(k=>{if(k>=from&&k<=to&&S.days[k].blocks.some(Boolean))S.days[k].dirty=true});
-vacOpen=false;save();notice={t:(kind!=='vac'?'Ausencia por enfermedad registrada: ':'Vacaciones registradas: ')+pname(pid)+', del '+fmtD(from)+' al '+fmtD(to)+'.'};rr();
+vacOpen=false;save();notice={t:(kind!=='vac'?'Ausencia por enfermedad registrada: ':'Vacaciones registradas: ')+pname(pid)+', del '+fmtD(from)+' al '+fmtD(to)+' ('+vacWorkDays(nv).length+' días de trabajo, regresa el '+fmtD(vacBack(nv))+').'+(rep?' Lo reemplaza '+pname(rep)+': esos días se activa solo.':'')};rr();
 }
 
 /* Motor de rotación: todos suben un puesto cada bloque y el primero pasa al último. */
@@ -1051,33 +1266,37 @@ function remNextHTML(){if(!S||!Array.isArray(S.rem))return '';const A=S.rem.filt
 setInterval(remTick,5000);setInterval(()=>{try{planTick()}catch(e){}},15000);
 
 let cfgOpen=false;
-function toggleCfg(){const CFG=['vacaciones','calendario','grupo','equipo','plastrac','ayuda'];if(CFG.includes(tab)){cfgOpen=false;tab='hoy'}else cfgOpen=!cfgOpen;rr()}
+function toggleCfg(){const CFG=['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'];if(CFG.includes(tab)){cfgOpen=false;tab='hoy'}else cfgOpen=!cfgOpen;rr()}
 let vacOpen=false;
-function setTab(t){vacOpen=false;plEdit=null;pxEdit=null;if(!['vacaciones','calendario','grupo','equipo','plastrac','ayuda'].includes(t))cfgOpen=false;if(t!=='personal')evLock();printing=false;tab=t;armed=null;render();window.scrollTo(0,0)}
+function setTab(t){vacOpen=false;plEdit=null;pxEdit=null;if(!['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'].includes(t))cfgOpen=false;if(t!=='personal')evLock();printing=false;tab=t;armed=null;render();window.scrollTo(0,0)}
 function rr(){const y=window.scrollY;render();window.scrollTo(0,y)}
 function render(){
+try{vacRepTick();needTick()}catch(e){}
 if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
 teamOpen=false;
+if(areaShown()){document.body.classList.remove('scr');$('#app').innerHTML=areaHTML();notice=null;return}
+document.body.classList.toggle('scr',!!(scrOn&&S&&S.g&&!printing));
 if(!S||!S.g){$('#app').innerHTML=startHTML();return}
 if(!bitSnap||bitSnap._g!==S.g)bitSnapNow();
+if(scrOn&&!printing){$('#app').innerHTML=screenHTML();notice=null;nightDom($('#app'));return}
 const d=day();
 if(printing){$('#app').innerHTML=printHTML(d);nightDom($('#app'));if(onZebra())fitLabels();return}
 if(tab==='hoy'&&!d.blocks.some(Boolean)&&canGen()&&isWork(date)){autoGen=true;try{gen(0)}finally{autoGen=false}}
 else if(tab==='hoy'&&date>todayStr()&&stale(d)&&canGen()){autoGen=true;try{gen(0)}finally{autoGen=false}notice=notice||{t:'La rotación de '+fmtD(date)+' se rehízo con los puestos actuales.'}}
 else if(stale(d))d.dirty=true;
-let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
+let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&!S.example&&cloud.syncs(S.g)?'<button class="pill" onclick="syncBoth()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Planta</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
 if(S.example)h+=`<div class="ex">Estás viendo un ejemplo con nombres inventados. No se guarda. Para tu grupo, toca «+ Nuevo grupo».</div>`;
 const TABS=myTabs();if(!TABS.some(t=>t[0]===tab))tab='hoy';
 h+=unlockBox()+(devLocked()?'':avisosHTML());
 if(isRO())h+=devLocked()?`<div class="ex">🔒 Aparato bloqueado: solo para consultar. El supervisor toca 🔒 Desbloquear y pone su contraseña.</div>`:`<div class="ex">👁 Solo ver: tu acceso al grupo ${esc(S.g)} es de consulta. Los cambios los hace el supervisor.</div>`;
 else if(window.cloud&&cloud.user&&cloud.mode==='compartido'&&!S.example&&!cloud.syncs(S.g))h+=`<div class="ex">Este grupo está solo en este aparato: no está asignado a tu cuenta, así que no se sincroniza.</div>`;
-{const CFG=new Set(['vacaciones','calendario','grupo','equipo','plastrac','ayuda']),T1=TABS.filter(t=>!CFG.has(t[0])),T2=TABS.filter(t=>CFG.has(t[0])),inCfg=CFG.has(tab),open=cfgOpen||inCfg;
+{const CFG=new Set(['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda']),T1=TABS.filter(t=>!CFG.has(t[0])),T2=TABS.filter(t=>CFG.has(t[0])),inCfg=CFG.has(tab),open=cfgOpen||inCfg;
 const tb=t=>`<button class="tab ${tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`;
 h+=`<div class="tabs mt">`+T1.map(tb).join('')+(T2.length?`<button class="tab ${inCfg?'on':''}" aria-label="Configuración" aria-expanded="${open}" onclick="toggleCfg()" style="font-size:22px">⚙️</button>`:'')+`</div>`;
 if(open&&T2.length)h+=`<div class="tabs cfgrow" style="margin-top:-6px;padding:8px;border:2px dashed var(--line);border-radius:14px">`+T2.map(tb).join('')+`</div>`;}
 h+=alertsHTML();if(tab==='hoy')h+=remNextHTML();
 if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
-h+=tab==='hoy'?hoyHTML(d):tab==='maquinas'?maquinasHTML():tab==='vacaciones'?vacHTML()+(isRO()||vacOpen||!S.people.length?'':'<button id="plfab" class="fabx" aria-label="Registrar vacaciones" onclick="vacOpen=true;rr();window.scrollTo({top:0,behavior:\'smooth\'})">+</button>'):tab==='calendario'?calHTML():tab==='reporte'?reporteHTML():tab==='bitacora'?bitacoraHTML():tab==='avisos'?remHTML():tab==='grupo'?grupoHTML():tab==='plastrac'?pxHTML()+(!pxCanEdit()||pxEdit?'':'<button id="plfab" class="fabx" aria-label="Agregar calibración" onclick="pxOpen(\'new\')">+</button>'):tab==='ayuda'?guideHTML():tab==='equipo'?equipoHTML():tab==='puestos'?puestosHTML():tab==='plan'?planHTML()+(isRO()?'':'<button id="plfab" aria-label="Agregar tarea" onclick="plGoAdd()">+</button>'):personalHTML();
+h+=tab==='hoy'?hoyHTML(d):tab==='maquinas'?maquinasHTML():tab==='overtime'?cvHTML():tab==='vacaciones'?vacHTML()+(isRO()||vacOpen||!S.people.length?'':'<button id="plfab" class="fabx" aria-label="Registrar vacaciones" onclick="vacOpen=true;rr();window.scrollTo({top:0,behavior:\'smooth\'})">+</button>'):tab==='calendario'?calHTML():tab==='reporte'?reporteHTML():tab==='bitacora'?bitacoraHTML():tab==='avisos'?remHTML():tab==='grupo'?grupoHTML():tab==='plastrac'?pxHTML()+(!pxCanEdit()||pxEdit?'':'<button id="plfab" class="fabx" aria-label="Agregar calibración" onclick="pxOpen(\'new\')">+</button>'):tab==='ayuda'?guideHTML():tab==='equipo'?equipoHTML():tab==='puestos'?puestosHTML():tab==='plan'?planHTML()+(isRO()?'':'<button id="plfab" aria-label="Agregar tarea" onclick="plGoAdd()">+</button>'):personalHTML();
 notice=null;
 $('#app').innerHTML=h;nightDom($('#app'));roLock();
 if(tab==='reporte'&&repShow===date)repFill();
@@ -1430,14 +1649,17 @@ if(j<0){const nums=nl.split(',').filter(Boolean);j=labs.findIndex(x=>x&&x!=='uti
 if(j<0){noPost.push(lab.replace(/^m[aá]q\.?\s*/i,''));return}
 if(set[j]!==undefined)return;
 const p=findPerson(who);
-if(p===null){set[j]=null;return}
+/* «Sin cubrir» en el texto no deja el puesto vacío: se llena con quien hoy quedó sin puesto. */
+if(p===null)return;
 if(!p){miss.push(who);return}
 if(used.has(p.id))return;
 set[j]=p.id;used.add(p.id);
 });
 if(!set.some(x=>x!==undefined)){notice={t:'No reconocí ningún puesto de hoy en el texto.'+(noPost.length?' Puestos que no están hoy: '+noPost.join(', ')+'.':''),bad:true};return rr()}
 /* Lo que no venía en el texto se completa con quien quedó sin puesto, en el orden que tenía el bloque. */
-const old=(b.base||b.arr).slice(),rest=old.filter(x=>x&&!used.has(x));
+const ok0=new Set(ctx(0).ids),old=(b.base||b.arr).slice(),rest=old.filter(x=>x&&!used.has(x));
+/* También entra quien está presente hoy aunque no estuviera en el bloque anterior (marcado después). */
+ok0.forEach(x=>{if(!used.has(x)&&rest.indexOf(x)<0)rest.push(x)});
 const arr=set.map(x=>x===undefined?null:x);
 for(let j=0;j<n;j++)if(set[j]===undefined)arr[j]=rest.shift()||null;
 const out=arr.concat(rest);
@@ -1529,8 +1751,8 @@ function personalHTML(){
 let h=`<p class="sub">Marca quién está hoy. Los Utility y Utility senior cubren puestos cuando faltan operarios. El <b>Material Handler</b> es un puesto fijo: no entra en la rotación ni cubre descansos. El <b>Supervisor</b> no entra en la rotación; en desayuno y almuerzo cubre una máquina solo si los utility no dan abasto. A quien no vino le eliges el motivo y quién lo reemplaza. Marca como <b>Extra</b> a los operarios y Utility que vienen de fuera del grupo y elige por quién viene cada uno (un utility extra puede venir por un utility o por un operario que falta); los que no reemplazan a nadie salen en el reporte como extras necesitados.</p>`;
 h+=`<label for="addp">Agregar personal (uno por línea)</label><textarea id="addp" placeholder="Nombre y apellido"></textarea><label for="addr">Función</label><select id="addr"><option value="op">Operario</option><option value="utl">Utility</option><option value="senior">Utility senior</option><option value="mh">Material Handler</option><option value="sup">Supervisor</option></select><button class="btn" onclick="addPeople()">Agregar</button><h2 class="lh">Tu personal</h2>`+evBarHTML();
 h+=`<p class="tag" style="margin:0 0 4px">Usa las flechas ↑ ↓ para ponerlos en el orden en que caen: cada uno va detrás del de arriba.</p>`;
-h+=S.people.map((p,pi)=>`<div class="prow"><span class="num" aria-label="Orden">${pi+1}</span><input class="nm" value="${esc(p.name)}" aria-label="Nombre" onchange="ren('${p.id}',this.value)"><select aria-label="Función" onchange="setRole('${p.id}',this.value)"><option value="op" ${p.role==='op'?'selected':''}>Operario</option><option value="utl" ${p.role==='utl'?'selected':''}>Utility</option><option value="senior" ${p.role==='senior'?'selected':''}>Utility senior</option><option value="mh" ${p.role==='mh'?'selected':''}>Material Handler</option><option value="sup" ${p.role==='sup'?'selected':''}>Supervisor</option></select>${isUtil(p)?`<select aria-label="Línea que cubre" onchange="setULine('${p.id}',this.value)">${[1,2,0].map(l=>`<option value="${l}" ${uLine(p)===l?'selected':''}>${LN[l]}</option>`).join('')}</select>`:''}${onVac(p.id,todayStr())?'<span class="tag">'+(vKind(vacOf(p.id,todayStr()))==='enf'?'Ausente por enfermedad':'De vacaciones')+'</span>':leftOn(p.id,todayStr())?`<button class="pill hold" aria-label="Deshacer la salida de ${esc(p.name)}" onclick="undoLeft('${p.id}')">${armed==='left'+p.id?'¿Deshacer salida?':'Se fue '+esc(hm12(leftOn(p.id,todayStr()).t))+' ✕'}</button>`:`<button class="pill ${p.present?'on':''}" onclick="togglePresent('${p.id}')">${p.present?'Hoy sí':'Hoy no'}</button>`}${lateOn(p.id,todayStr())?`<span class="chip ch">Llegó ${esc(hm12(lateOn(p.id,todayStr()).t))}</span>`:''}${p.role==='op'||isUtil(p)?`<button class="pill ${p.extra?'on':'ghost'}" aria-pressed="${!!p.extra}" onclick="toggleExtra('${p.id}')">Extra</button>`:''}<button class="x" aria-label="Subir a ${esc(p.name)}" ${pi===0?'disabled style="opacity:.3"':''} onclick="movePerson('${p.id}',-1)">↑</button><button class="x" aria-label="Bajar a ${esc(p.name)}" ${pi===S.people.length-1?'disabled style="opacity:.3"':''} onclick="movePerson('${p.id}',1)">↓</button><button class="x del" onclick="rm('people','${p.id}')">${armed==='people'+p.id?'¿Borrar?':'Quitar'}</button>${absentCtl(p)}${isSup(p)||p.extra?'':scoreHTML(p)}</div>`).join('');
-h+=brkCfgHTML()+ACEPTAR;
+h+=S.people.map((p,pi)=>`<div class="prow"><span class="num" aria-label="Orden">${pi+1}</span><input class="nm" value="${esc(p.name)}" aria-label="Nombre" onchange="ren('${p.id}',this.value)"><select aria-label="Función" onchange="setRole('${p.id}',this.value)"><option value="op" ${p.role==='op'?'selected':''}>Operario</option><option value="utl" ${p.role==='utl'?'selected':''}>Utility</option><option value="senior" ${p.role==='senior'?'selected':''}>Utility senior</option><option value="mh" ${p.role==='mh'?'selected':''}>Material Handler</option><option value="sup" ${p.role==='sup'?'selected':''}>Supervisor</option></select>${isUtil(p)?`<select aria-label="Línea que cubre" onchange="setULine('${p.id}',this.value)">${[1,2,0].map(l=>`<option value="${l}" ${uLine(p)===l?'selected':''}>${LN[l]}</option>`).join('')}</select>`:''}${onVac(p.id,todayStr())?'<span class="tag">'+(vKind(vacOf(p.id,todayStr()))==='enf'?'Ausente por enfermedad':'De vacaciones')+'</span>':leftOn(p.id,todayStr())?`<button class="pill hold" aria-label="Deshacer la salida de ${esc(p.name)}" onclick="undoLeft('${p.id}')">${armed==='left'+p.id?'¿Deshacer salida?':'Se fue '+esc(hm12(leftOn(p.id,todayStr()).t))+' ✕'}</button>`:`<button class="pill ${p.present?'on':''}" onclick="togglePresent('${p.id}')">${p.present?'Hoy sí':'Hoy no'}</button>`}${lateOn(p.id,todayStr())?`<span class="chip ch">Llegó ${esc(hm12(lateOn(p.id,todayStr()).t))}</span>`:''}${p.role==='op'||isUtil(p)||p.role==='sup'?`<button class="pill ${p.extra?'on':'ghost'}" aria-pressed="${!!p.extra}" onclick="toggleExtra('${p.id}')">Extra</button>`:''}<button class="x" aria-label="Subir a ${esc(p.name)}" ${pi===0?'disabled style="opacity:.3"':''} onclick="movePerson('${p.id}',-1)">↑</button><button class="x" aria-label="Bajar a ${esc(p.name)}" ${pi===S.people.length-1?'disabled style="opacity:.3"':''} onclick="movePerson('${p.id}',1)">↓</button><button class="x del" onclick="rm('people','${p.id}')">${armed==='people'+p.id?'¿Borrar?':'Quitar'}</button>${absentCtl(p)}${isSup(p)||p.extra?'':scoreHTML(p)}</div>`).join('');
+h+=brkCfgHTML()+mtHTML()+ACEPTAR;
 return h;
 }
 /* Orden del personal: la rotación los toma en este orden (quién va detrás de quién). */
@@ -1639,7 +1861,7 @@ const r=repD(),v=k=>String(r[k]||'').trim();
 return repHead().concat([
 '1. ¿Cómo funcionaron las máquinas en su turno y qué problemas hubo?','',
 'Máquinas entregadas produciendo:',joinN(prodAuto(),r.prod),'',
-'Máquinas paradas y motivos:',joinN(paradasAuto(),r.paradas),'',...(joinN(eqAuto(),r.eqx)?['Se pidió asistencia a mantenimiento en:',joinN(eqAuto(),r.eqx),'']:[]),'',
+'Máquinas paradas y motivos:',joinN(paradasAuto(),r.paradas),'',...(v('eqx')?['Se pidió asistencia a mantenimiento en:',v('eqx'),'']:[]),'',
 '2. Como funcionaron los moldes',v('moldes'),'',
 '3. ¿Qué hubo con los periféricos?','',v('perif')||'(Sin novedades )','',
 P4,'',repAsis(),'',
@@ -1650,6 +1872,11 @@ function repRH(){return repHead().concat([P4,'',repAsis()]).join('\n').trimEnd()
 function setRep(k,v){repD()[k]=v;save();if(repShow===date)repFill()}
 function repFill(){const t=repText(),h=repRH();const a=$('#rpv'),b=$('#rpv2');if(a)a.textContent=t;if(b)b.textContent=h;const w=$('#rwa'),w2=$('#rwa2');if(w)w.href='https://wa.me/?text='+encodeURIComponent(t);if(w2)w2.href='https://wa.me/?text='+encodeURIComponent(h)}
 function genRep(){repShow=date;rr();repFill();const e=$('#rout');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
+/* Reporte de mantenimiento: la Solicitud de asistencia del día (sin repetidos) y los problemas persistentes. No va en el reporte diario. */
+function mantBody(){const seen=new Set(),L=String(eqAuto()||'').split('\n').filter(l=>l.trim()&&!seen.has(l)&&seen.add(l)).join('\n'),P=ppAuto();
+return [...(L?['Asistencia pedida a mantenimiento:',L,'']:[]),...(P?['⚠️ Problemas persistentes:',P]:[])].join('\n').trim()}
+function mantText(){const b=mantBody();return b?['Reporte de mantenimiento','Grupo '+S.g,'Fecha: '+numD(date),'',b].join('\n'):''}
+async function mantCopy(){const t=mantText(),s=$('#rcs3');try{await navigator.clipboard.writeText(t);if(s)s.textContent='Copiado.'}catch(e){if(s)s.textContent='No se pudo copiar. Mantén presionado el texto para copiarlo.'}}
 async function repCopy(rh){
 const t=rh?repRH():repText(),s=$(rh?'#rcs2':'#rcs');
 try{await navigator.clipboard.writeText(t);s.textContent='Copiado. Pégalo en WhatsApp.'}catch(e){
@@ -1662,13 +1889,14 @@ const auto=(t)=>`<pre style="white-space:pre-wrap;font:inherit;font-size:16px;ba
 const noR=S.machines.filter(m=>(!m.on||m.hold)&&!m.reason).map(m=>m.n),noW=S.people.filter(p=>!p.extra&&absentOn(p,date)&&!onVac(p.id,date)&&!p.why).map(p=>p.name);
 let h=`<p class="sub">Escribe lo que quieras agregar en cada punto y toca «Generar reporte». Las máquinas y la asistencia se llenan solas con lo que tienes en Máquinas y Personal.</p>`;
 h+=`<div class="row2"><div><label for="rdate">Fecha</label><input type="date" id="rdate" value="${date}" onchange="setDate(this.value)"></div><div><label for="r_informa">Informa</label><input id="r_informa" value="${esc(r.informa||S.informa||'')}" oninput="setRep('informa',this.value);S.informa=this.value;save()"></div></div>`;
-h+=box('1. Máquinas',`<b style="font-size:16px">Produciendo (de Máquinas)</b>${auto(prodAuto())}<b style="font-size:16px;display:block;margin-top:8px">Paradas y motivos (de Máquinas)</b>${auto(paradasAuto())}${noR.length?`<div class="warn">Falta el motivo de la máquina ${noR.join(', ')}. Ponlo en la pestaña Máquinas.</div>`:''}`+ta('prod','Agregar a produciendo','')+ta('paradas','Agregar a paradas','Ej. Máquina 3 estuvo parada 2 h por cambio de molde')+`<b style="font-size:16px;display:block;margin-top:8px">Asistencia pedida a mantenimiento (de Bitácora)</b>${auto(eqAuto())}`+ta('eqx','Agregar a asistencia pedida','Ej. Bagger de la máq. 6 rompe las bolsas'));
+h+=box('1. Máquinas',`<b style="font-size:16px">Produciendo (de Máquinas)</b>${auto(prodAuto())}<b style="font-size:16px;display:block;margin-top:8px">Paradas y motivos (de Máquinas)</b>${auto(paradasAuto())}${noR.length?`<div class="warn">Falta el motivo de la máquina ${noR.join(', ')}. Ponlo en la pestaña Máquinas.</div>`:''}`+ta('prod','Agregar a produciendo','')+ta('paradas','Agregar a paradas','Ej. Máquina 3 estuvo parada 2 h por cambio de molde')+ta('eqx','Asistencia pedida a mantenimiento (solo si quieres que salga en este reporte)','Ej. Bagger de la máq. 6 rompe las bolsas','Lo de la Solicitud de asistencia ya no sale aquí: está abajo, en «Reporte de mantenimiento».'));
 h+=box('2. Moldes',ta('moldes','Cómo funcionaron los moldes',''));
 h+=box('3. Periféricos',ta('perif','Qué hubo con los periféricos','','Si lo dejas vacío se pone «(Sin novedades )».'));
 h+=box('4. Asistencia y puntualidad',`<b style="font-size:16px">De Personal</b>${auto(asisAuto())}${noW.length?`<div class="warn">Falta el motivo de ${esc(noW.join(', '))}. Ponlo en la pestaña Personal.</div>`:''}`+ta('asis','Agregar (llegadas tarde, máquinas apagadas por esto…)',''));
 h+=box('5. Buenas Prácticas de Manufactura',ta('bpm','Implicados (nombre y apellidos)','','Si lo dejas vacío se pone «(Sin incidencias)».'));
 h+=box('6. Otras observaciones',ta('otras','Otras observaciones generales',''));
 h+=`<button class="btn" onclick="genRep()">Generar reporte</button>`;
+{const mt=mantText();h+=`<div class="blk"><h3 style="font-size:19px">🔧 Reporte de mantenimiento</h3><p class="tag" style="margin:0">Aparte del reporte diario. Para conocimiento y para guardar el histórico: asistencia pedida a mantenimiento y problemas persistentes de este día.</p>${auto(mt?mantBody():'')}${mt?`<button class="btn" onclick="mantCopy()">Copiar reporte de mantenimiento</button><a class="btn soft" href="https://wa.me/?text=${encodeURIComponent(mt)}" target="_blank" rel="noopener" style="text-decoration:none">Abrir en WhatsApp</a><div class="tag" id="rcs3" style="margin-top:6px"></div>`:''}</div>`}
 if(repShow===date){
 h+=`<div id="rout" class="blk"><h3>Reporte completo</h3><button class="btn" onclick="repCopy(false)">Copiar reporte</button><a class="btn soft" id="rwa" href="#" target="_blank" rel="noopener" style="text-decoration:none">Abrir en WhatsApp</a><div class="tag" id="rcs" style="margin-top:6px"></div><pre id="rpv" style="white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.45;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 0"></pre></div>`;
 h+=`<div class="blk"><h3>Reporte para Recursos Humanos</h3><p class="tag" style="margin:0">Mismo encabezado y solo el punto 4.</p><button class="btn" onclick="repCopy(true)">Copiar reporte de RR. HH.</button><a class="btn soft" id="rwa2" href="#" target="_blank" rel="noopener" style="text-decoration:none">Abrir en WhatsApp</a><div class="tag" id="rcs2" style="margin-top:6px"></div><pre id="rpv2" style="white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.45;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 0"></pre></div>`;
@@ -1768,6 +1996,7 @@ markDirty();save();notice={t:names.length+' persona(s) agregada(s).'};rr();
 function rm(kind,id){
 if(armed!==kind+id){armed=kind+id;return rr()}
 armed=null;
+if(kind==='vac'){const v=S.vac.find(x=>x.id===id);if(v&&v.repAct)vacRepOff(v,v.repAct)}
 S[kind]=S[kind].filter(x=>x.id!==id);
 if(kind==='people')S.vac=S.vac.filter(v=>v.pid!==id);
 if(kind==='posts')postsChanged();else markDirty();save();rr();
@@ -1907,8 +2136,9 @@ function guideBody(){return `<div id="gbody">
 <div class="step"><h3><b>7</b>Pon tus días de trabajo en Mes</h3><p>En <b>Mes</b> elige tu patrón: 2-2-3, Rotación (ej. 4 y 4) o Días fijos. Toca un día para cambiarlo solo ese día. Los días libres la rotación no avanza y sigue en tu próximo día de trabajo.</p></div>
 <div class="step"><h3><b>8</b>La rotación del día en Hoy</h3><ol><li>Toca <b>«Generar rotación»</b>. Arriba ves quién está en cada máquina ahora y cuánto falta para el cambio.</li><li>Para decir dónde empieza alguien, en un bloque elige a la persona en su máquina (ej. <b>Ana en la máquina 13</b>). A partir de ahí toda la rotación sigue sola, bloque tras bloque y día tras día.</li><li>Si cambia el personal o las máquinas, toca «Recalcular rotación» desde el bloque actual.</li><li><b>⏰ Alguien llegó tarde</b> y <b>🚪 Alguien se va antes de hora</b> lo anotan con la hora y salen en el reporte.</li><li>Los Utility cambian de línea cada cierto tiempo: toca <b>«⇄ Cambio de líneas»</b>, junto a sus nombres en Hoy, y el de la línea 1 pasa a la 2 y el de la 2 a la 1. Los de «Ambas líneas» no se mueven.</li><li>En <b>Retrabajo y Utility</b> eliges quién va a retrabajo y a qué operario sacas a cubrir como Utility.</li><li><b>Imprimir desayuno y almuerzo</b>: hoja carta, etiqueta Zebra por turno o notas por persona.</li></ol></div>
 <div class="step"><h3><b>9</b>Recordatorios (Avisos)</h3><p>En <b>Avisos</b> escribe lo que no se te puede olvidar y elige cuándo: <b>Cada…</b> (ej. chequear los secadores cada 1 hora), <b>Dentro de…</b> (ej. en 40 minutos encender temperatura) o <b>A una hora</b> (todos los días o una sola vez). A la hora suena una alarma, vibra y sale el aviso en pantalla: toca «Hecho» o «En 5 min». En Hoy, arriba, ves el próximo recordatorio.</p><p><b>Solo suenan con la app abierta en pantalla.</b> Si apagas la pantalla o cambias de app, el teléfono la pausa; al volver te salen los que se pasaron. Usa «Probar la alarma» para comprobar el volumen.</p></div>
-<div class="step"><h3><b>10</b>Vacaciones</h3><p>En <b>Vacaciones</b> registra las aprobadas. Esos días la persona sale de la rotación y la app avisa el día antes.</p></div>
-<div class="step"><h3><b>10b</b>Bitácora de máquinas detenidas</h3><p>En <b>Bitácora</b> queda anotada cada máquina que marcas <b>Detenida</b> o <b>Parada</b>: el motivo, la descripción, a qué hora, quién la marcó y cuánto tiempo estuvo así (se cierra cuando la vuelves a poner Encendida). Filtra por periodo, máquina o motivo, mira el total de horas por motivo, y cópiala, mándala por WhatsApp o descárgala para Excel. Si una hora quedó mal (por ejemplo, olvidaste encenderla), toca «Corregir».</p><p><b>Solicitud de asistencia:</b> arriba en Máquinas toca el botón «🛠️ Solicitud de asistencia», toca las máquinas que dieron problemas aunque no se detuvieron, elige si es la máquina o su bagger, EMI, paletizador, detector o ANDO, escribe el problema y toca «Enviar por WhatsApp». Sale «Buen día, se requiere asistencia en:» con tu lista, y lo mismo pasa al reporte diario.</p></div>
+<div class="step"><h3><b>10</b>Vacaciones</h3><p>En <b>Vacaciones</b> registra las aprobadas. Esos días la persona sale de la rotación y la app avisa el día antes.</p><p>Si ya tienes el reemplazo, elígelo en <b>«Lo reemplaza»</b> (uno de los extras de Personal, o escribe el nombre de alguien de fuera del grupo). Si no es el mismo todos los días, toca <b>«Reemplazo distinto por día»</b>: salen solo los días que trabaja tu grupo (según «Mes») y eliges uno para cada día. El primer día de las vacaciones el reemplazo se activa solo en su lugar, y al terminar se desactiva y todo vuelve como estaba.</p><p><b>➕ Personal extra (no es por vacaciones):</b> en la convocatoria toca «Pedir personal extra», elige desde, hasta y cuántos por día (por ejemplo 1 operario extra lo que queda del mes). Sale en la convocatoria cada día de trabajo de tu grupo. Cuando eliges o aceptas a alguien para un día, ese día se activa solo y al día siguiente vuelve a «Hoy no».</p><p><b>📣 Convocatoria de overtime:</b> en la pestaña <b>Overtime y extras</b> (en ⚙️, al lado de Vacaciones) salen los días de trabajo que todavía no tienen reemplazo. Publícalos para que los supervisores de los otros grupos los vean y ofrezcan a alguien («Ofrecer»), o mándalos por WhatsApp. Cuando llega una oferta, toca «Aceptar» y esa persona queda como reemplazo de ese día.</p></div>
+<div class="step"><h3><b>10b</b>Bitácora de máquinas detenidas</h3><p>En <b>Bitácora</b> queda anotada cada máquina que marcas <b>Detenida</b> o <b>Parada</b>: el motivo, la descripción, a qué hora, quién la marcó y cuánto tiempo estuvo así (se cierra cuando la vuelves a poner Encendida). Filtra por periodo, máquina o motivo, mira el total de horas por motivo, y cópiala, mándala por WhatsApp o descárgala para Excel. Si una hora quedó mal (por ejemplo, se avisó a mantenimiento antes de marcarla, u olvidaste encenderla), en <b>Ahora</b> toca «🕓 Ajustar hora» para la hora en que se detuvo, o en el Historial toca «Corregir» para cambiar fecha y hora de inicio y de fin.</p><p><b>Solicitud de asistencia:</b> arriba en Máquinas toca el botón «🛠️ Solicitud de asistencia», toca las máquinas que dieron problemas aunque no se detuvieron, elige si es la máquina o su bagger, EMI, paletizador, detector o ANDO, escribe el problema y toca «Enviar por WhatsApp». Sale «Buen día, se requiere asistencia en:» con tu lista, y lo mismo pasa al reporte diario.</p></div>
+<div class="step"><h3><b>10c</b>Mantenimiento y 🖥️ Pantalla del supervisor</h3><p>En <b>Personal → Mantenimiento</b> agrega a los mecánicos, técnicos y electricistas (no entran en la rotación). En <b>Máquinas → 🛠️ Solicitud de asistencia</b>, en cada máquina elige <b>quién la atiende</b> (pueden ser varios) y toca <b>✓ Resuelto</b> cuando quede lista; la lista sigue de un turno al otro. Desde que asignas empieza a contar el tiempo; en <b>Bitácora</b> quedan la espera, el trabajo y el total de cada correctivo, y el tiempo de cada mecánico. Arriba, <b>🖥️ Pantalla</b> deja la app fija para un monitor: rotación de ahora, descansos, solicitudes con su mecánico y máquinas detenidas, con letra grande y actualizándose sola. Toca <b>Salir</b> abajo para volver.</p></div>
 <div class="step"><h3><b>11</b>El reporte sale solo</h3><p>En <b>Reporte</b> las máquinas y la asistencia se llenan con lo que marcaste. Si marcas bien las máquinas detenidas y paradas con su motivo, quién faltó y por quién viene cada extra, el reporte sale completo. Agrega lo demás y toca «Generar reporte» para copiarlo o mandarlo por WhatsApp. También sale el reporte para Recursos Humanos.</p></div>
 <div class="step"><h3><b>12</b>Guarda un respaldo</h3><p>Todo queda guardado <b>solo en este teléfono o computadora</b>. En <b>Grupo</b> toca «Copiar código de respaldo», mándatelo y pégalo en la primera pantalla del otro teléfono, en «Cargar un respaldo».</p></div>
 <div class="step"><h3><b>13</b>Manda tus sugerencias</h3><p>Al final de <b>Cómo usar</b> hay un formulario de <b>Sugerencias</b>. Escribe qué te gustaría cambiar y mándalo por WhatsApp.</p></div>
@@ -2029,15 +2259,19 @@ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=
 const bitCanEdit=()=>!isRO()&&(!bitShared()||(cloud.canEditPlant&&cloud.canEditPlant()));
 const bitDL=ms=>bitYMD(ms)+'T'+bitHM(ms);
 function bitSave(id){const r=bitAll().find(x=>x.id===id);if(!r)return;const a=new Date($('#bt_a').value).getTime(),bv=$('#bt_b')?$('#bt_b').value:'',b=bv?new Date(bv).getTime():0;
-if(!a||isNaN(a)){notice={t:'Pon la hora de inicio.',bad:true};rr();return}if(b&&b<=a){notice={t:'El fin tiene que ser después del inicio.',bad:true};rr();return}
+if(!a||isNaN(a)){notice={t:'Pon la hora de inicio.',bad:true};rr();return}if(a>Date.now()+6e4||b>Date.now()+6e4){notice={t:'La hora no puede ser en el futuro.',bad:true};rr();return}if(b&&b<=a){notice={t:'El fin tiene que ser después del inicio.',bad:true};rr();return}
 bitPut([Object.assign({},r,{a,b:r.b?b||r.b:0,r:$('#bt_r').value,nt:$('#bt_n').value.trim()})]);bitEdit=null;save();notice={t:'Registro corregido.'};rr()}
+/* Ajustar la hora real en que se detuvo una máquina que sigue parada (ej. se avisó a mantenimiento antes de marcarla). */
+function bitSaveA(id){const r=bitAll().find(x=>x.id===id);if(!r)return;const v=$('#bt_aa').value,a=v?new Date(v).getTime():NaN;
+if(!a||isNaN(a)){notice={t:'Pon la fecha y hora en que se detuvo.',bad:true};rr();return}if(a>Date.now()+6e4){notice={t:'La hora no puede ser en el futuro.',bad:true};rr();return}
+bitPut([Object.assign({},r,{a})]);bitEdit=null;save();notice={t:'Hora ajustada: máquina '+r.n+' detenida desde '+bitDT(a)+'.'};rr()}
 function bitDel(id){if(bitArm!==id){bitArm=id;rr();return}const r=bitAll().find(x=>x.id===id);bitArm=null;if(r){bitPut([Object.assign({},r,{del:true})]);save();notice={t:'Registro quitado de la bitácora.'}}rr()}
 function bitacoraHTML(){if(!bitSnap||bitSnap._g!==S.g)bitSnapNow();
 const ed=bitCanEdit(),now=Date.now(),[s]=bitRange();
 let h=`<h2 style="margin-bottom:4px">📒 Bitácora de máquinas detenidas</h2><p class="sub" style="margin-top:0">Se anota sola: cuando en <b>Máquinas</b> marcas una como <b>Detenida</b> o <b>Parada</b>, queda la hora, el motivo, la descripción y quién la marcó. Cuando la vuelves a poner <b>Encendida</b>, se cierra y queda cuánto tiempo estuvo detenida.${bitShared()?' Es una sola para los 4 grupos.':''}</p>`;
 if(bitShared()&&cloud.bitErr)h+=`<div class="warn">${esc(cloud.bitErr)}</div>`;
 const cur=S.machines.filter(m=>bitKind(m));
-h+=`<h2 class="lh">Ahora</h2>`+(cur.length?cur.map(m=>{const o=bitOpen(m.n);return `<div class="prow" style="border-color:var(--bad)"><b class="num">${m.n}</b><span><b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''}<br><span class="tag">${o?'desde '+esc(bitDT(o.a))+' · '+bitDur(now-o.a)+(o.por?' · '+esc(o.por):''):'inicio sin anotar (se marcó antes de la bitácora)'}</span></span></div>`}).join(''):`<p class="sub">Todas las máquinas están trabajando.</p>`);
+h+=`<h2 class="lh">Ahora</h2>`+(cur.length?cur.map(m=>{const o=bitOpen(m.n);return `<div class="prow" style="border-color:var(--bad)"><b class="num">${m.n}</b><span style="flex:1;min-width:180px"><b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''}<br><span class="tag">${o?'desde '+esc(bitDT(o.a))+' · '+bitDur(now-o.a)+(o.por?' · '+esc(o.por):''):'inicio sin anotar (se marcó antes de la bitácora)'}</span>${o&&ed&&bitEdit==='A'+o.id?`<label for="bt_aa">¿A qué hora se detuvo de verdad?</label><input type="datetime-local" id="bt_aa" value="${bitDL(o.a)}" max="${bitDL(now)}"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="bitSaveA('${o.id}')">Guardar</button><button class="btn soft" onclick="bitEdit=null;rr()">Cancelar</button></div>`:''}</span>${o&&ed&&bitEdit!=='A'+o.id?`<button class="x" onclick="bitEdit='A${o.id}';rr()">🕓 Ajustar hora</button>`:''}</div>`}).join(''):`<p class="sub">Todas las máquinas están trabajando.</p>`);
 const all=bitAll(),ms=[...new Set(S.machines.map(m=>m.n).concat(all.map(r=>r.n)))].sort((a,b)=>a-b),rs=[...new Set(REASONS.concat(all.map(r=>r.r||'Sin motivo')))];
 h+=`<h2 class="lh">Historial</h2><div class="row2"><div><label for="bf_p">Periodo</label><select id="bf_p" onchange="bitSet('p',this.value)">${[['hoy','Hoy'],['7','Últimos 7 días'],['30','Últimos 30 días'],['mes','Este mes'],['todo','Todo']].map(([k,l])=>`<option value="${k}" ${bitF.p===k?'selected':''}>${l}</option>`).join('')}</select></div><div><label for="bf_m">Máquina</label><select id="bf_m" onchange="bitSet('m',this.value)"><option value="">Todas</option>${ms.map(n=>`<option value="${n}" ${bitF.m===String(n)?'selected':''}>${n}</option>`).join('')}</select></div></div>
 <div class="row2"><div><label for="bf_r">Motivo</label><select id="bf_r" onchange="bitSet('r',this.value)"><option value="">Todos</option>${rs.map(r=>`<option value="${esc(r)}" ${bitF.r===r?'selected':''}>${esc(r)}</option>`).join('')}</select></div><div><label for="bf_k">Estado</label><select id="bf_k" onchange="bitSet('k',this.value)"><option value="">Todas</option><option value="hold" ${bitF.k==='hold'?'selected':''}>Solo detenidas</option><option value="off" ${bitF.k==='off'?'selected':''}>Solo paradas</option></select></div></div>`;
@@ -2047,43 +2281,377 @@ h+=L.length?L.map(r=>{if(bitEdit===r.id&&ed)return `<div class="prow" style="dis
 return `<div class="prow"><b class="num">${r.n}</b><span style="flex:1;min-width:180px"><b>${bitKL(r.k)}</b> · ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''}<br><span class="tag">${esc(bitDT(r.a))} → ${r.b?esc(bitDT(r.b)):'<b>sigue</b>'} · <b>${bitDur((r.b||now)-r.a)}</b>${r.por?' · '+esc(r.por):''}${r.g?' · grupo '+esc(r.g):''}</span></span>${ed?`<button class="x" onclick="bitEdit='${r.id}';rr()">Corregir</button><button class="x del" onclick="bitDel('${r.id}')">${bitArm===r.id?'¿Quitar?':'Quitar'}</button>`:''}</div>`}).join(''):`<p class="sub">No hay máquinas detenidas en este periodo.</p>`;
 const t=bitText();
 h+=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn soft" style="flex:1" onclick="bitCopy()">Copiar</button><a class="btn soft" style="flex:1;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn soft" style="flex:1" onclick="bitCSV()">Descargar Excel</button></div>`;
+{const [cs,ce]=bitRange(),CL=corHistList(cs,ce);corCSVL=CL;corCSVG=null;h+=corHistHTML(CL,mtData().gente)}
 return h}
 
-/* ---------- Pedir asistencia a mantenimiento ----------
-   Eliges las máquinas o sus equipos (bagger, EMI, paletizador, detectores, ANDO) que dieron problemas
-   en el turno pero no se detuvieron, para que mantenimiento las atienda antes de que se paren.
-   Sale un mensaje corto para WhatsApp y lo mismo pasa al reporte diario de ese día. Se guarda en este aparato. */
-let corOpen=false;
-function corTop(){const nA=corGet().x.length;return `<button class="btn" style="margin-top:0;font-size:20px" aria-expanded="${corOpen}" onclick="corOpen=!corOpen;rr()">🛠️ Solicitud de asistencia${nA?' ('+nA+')':''} ${corOpen?'▲':'▼'}</button>`+(corOpen?corHTML():'')}
+/* ---------- Pedir asistencia a mantenimiento (correctivos) ----------
+   Eliges las máquinas o sus equipos (bagger, EMI, paletizador, detectores, ANDO) que dieron problemas,
+   para que mantenimiento las atienda. A cada una le asignas el mecánico o técnico que la va a corregir.
+   Con el equipo activado la lista es una sola para los 4 grupos (planta/mantenimiento): sigue abierta
+   de un turno al otro hasta que se marca «Resuelto». Sin equipo se guarda en este aparato.
+   Sale un mensaje corto para WhatsApp, lo mismo pasa al reporte diario y a la pantalla del supervisor. */
+let corOpen=false,mtOpen=false;
+const MTK='rotMant';
+const mtShared=()=>!!(window.cloud&&cloud.mode==='compartido'&&!(S&&S.example));
+let mtEx=null;/* en el ejemplo no se guarda nada */
+function mtLocal(){if(S&&S.example)return mtEx=mtEx||{gente:{},cor:{},enc:{}};mtEx=null;const v=lsGet(MTK)||{};return {gente:v.gente||{},cor:v.cor||{},enc:v.enc||{}}}
+function mtData(){if(mtShared()){const m=cloud.mant||{};return {gente:m.gente||{},cor:m.cor||{},enc:m.enc||{}}}return mtLocal()}
+/* Técnico encargado de planta: cambia cada día (y de noche), así que se elige por turno, no es la función de la persona.
+   Clave: fecha + d (6:00 a 18:00) o n (18:00 a 6:00; antes de las 6 cuenta como la noche anterior). */
+function encKey(){const t=new Date(),h=t.getHours(),n=h<6||h>=18;if(h<6)t.setDate(t.getDate()-1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())+(n?'n':'d')}
+function encName(M){M=M||mtData();const e=(M.enc||{})[encKey()];return e&&e.who?mtNameG(M.gente,e.who):''}
+function encSet(v){if(!mtCanAct())return;const k=encKey();mtPut('enc',[{id:k,who:v||'',por:bitWho(),ms:Date.now()}]);notice={t:v?'Técnico encargado de planta en este turno: '+mtNameG(mtData().gente,v)+'.':'Sin técnico encargado de planta en este turno.'};rr()}
+function encSelHTML(){const G=mtGente(),M=mtData(),e=(M.enc||{})[encKey()],cur=e&&e.who||'';if(!G.length)return '';
+return `<label for="enc_s">🧰 Técnico encargado de planta en este turno</label><select id="enc_s" class="${cur?'':'miss'}" onchange="encSet(this.value)" ${mtCanAct()?'':'disabled'}><option value="">Sin elegir</option>${G.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><p class="tag" style="margin:4px 0 0">Cambia cada día: elígelo cuando mantenimiento mande su resumen. Sale en la Pantalla y en Planta.</p>`}
+const mtCanEdit=()=>!isRO()&&(!mtShared()||(cloud.canEditPlant&&cloud.canEditPlant()));
+/* Asignar mecánicos, resolver y elegir el técnico encargado: también desde la Pantalla (aunque el aparato esté bloqueado)
+   y desde Planta con la cuenta de mecánico. No cambia la rotación de ningún grupo. */
+const mtCanAct=()=>mtShared()?!!(cloud.canStop&&cloud.canStop()):true;
+function mtPut(kind,list,drop){list=list||[];drop=drop||[];if(!list.length&&!drop.length)return;
+if(mtShared()){if(!(kind==='gente'?mtCanEdit():mtCanAct())){notice={t:kind==='gente'?'Solo los supervisores pueden cambiar la lista de mantenimiento.':'Tu acceso es solo para ver.',bad:true};return}cloud.pushMant(kind,list,drop).then(r=>{if(r!=='ok'&&r!=='no'){notice={t:'No se pudo guardar en la nube: '+r,bad:true};rr()}});return}
+const L=mtLocal();list.forEach(x=>L[kind][x.id]=x);drop.forEach(id=>delete L[kind][id]);if(!(S&&S.example))lsSet(MTK,L)}
+const MTKIND=[['mec','Mecánico'],['tec','Técnico'],['ele','Electricista'],['coo','Coordinador de mantenimiento']];
+const mtKL=k=>(MTKIND.find(x=>x[0]===k)||MTKIND[0])[1];
+function mtGente(){return Object.values(mtData().gente).filter(x=>x&&x.id&&!x.del).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}
+function mtName(id){const p=mtData().gente[id];return p&&!p.del?p.name:''}
+function corAll(){return Object.values(mtData().cor).filter(x=>x&&x.id&&!x.del&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0))}
+const corPend=()=>corAll().filter(x=>!x.fin);
+/* Lo que estaba guardado en el aparato (lista de un solo día) pasa a la lista nueva una sola vez. */
 const corK=d=>'asist:'+(S&&S.g)+':'+(d||todayStr());
-function corGet(d){const v=lsGet(corK(d))||{};return {x:Array.isArray(v.x)?v.x:[]}}
-function corPut(c){lsSet(corK(),c)}
+function corMigrate(){if(!S||!S.g||S.example)return;if(mtShared()&&(!cloud.mantReady||!mtCanEdit()))return;const k=corK(),v=lsGet(k);if(!v||!Array.isArray(v.x)){return}
+const now=Date.now(),who=bitWho();mtPut('cor',v.x.filter(x=>x&&x.n!=null).map((x,i)=>({id:'c'+x.id,n:Number(x.n),e:x.e||'Máquina',d:x.d||'',a:now+i,day:todayStr(),g:String(S.g),por:who,who:'',fin:0})));try{localStorage.removeItem(k)}catch(e){}}
 /* Equipos pegados a la máquina: la bagger empaca los pomos en bolsas, la EMI llena las cajas, el paletizador.
    Según el molde, cualquier máquina puede llevar además un detector de fugas, de metales o un ANDO (EQOPT). */
 const EQX={1:['Bagger'],2:['Bagger'],6:['Bagger'],8:['Bagger','Paletizador'],3:['EMI'],4:['EMI'],5:['EMI'],7:['EMI'],18:['EMI'],19:['EMI'],12:['Paletizador']};
 const EQOPT=['Detector de fugas','Detector de metales','ANDO'];
 const eqOf=n=>['Máquina'].concat(EQX[n]||[],EQOPT);
 const eqLab=(n,e)=>!e||e==='Máquina'?'Máq. '+n:e+' de la máq. '+n;
+/* Quién atiende cada solicitud: ws=[{id, a: hora en que se le asignó, b: hora en que la soltó (0 = sigue)}].
+   Puede haber más de uno (ej. cambio de molde con dos mecánicos). Las viejas tenían un solo «who». */
+function corWs(x){if(Array.isArray(x.ws))return x.ws.filter(w=>w&&w.id);return x.who?[{id:x.who,a:x.wa||x.a,b:0}]:[]}
+const corNowWs=x=>x.fin?corWs(x):corWs(x).filter(w=>!w.b);
+const mtNameG=(G,id)=>{const p=G&&G[id];return p&&!p.del?p.name:''};
+const corNames=(x,G)=>[...new Set(corNowWs(x).map(w=>mtNameG(G,w.id)).filter(Boolean))];
+const andJoin=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' y '+L[L.length-1];
+/* Tiempos: espera = de pedida a la primera asignación; trabajo = de la primera asignación a resuelto (o ahora); total. */
+function corTm(x){const W=corWs(x),f=W.length?Math.min(...W.map(w=>w.a||x.a)):0,e=x.fin||Date.now();return {f,esp:Math.max(0,(f||e)-x.a),trab:f?Math.max(0,e-f):0,tot:Math.max(0,e-x.a)}}
 /* Si la máquina está detenida o parada, sale sola el motivo y cuánto tiempo lleva así. */
 function corStop(n){const m=S.machines.find(y=>y.n===Number(n)),k=m&&bitKind(m);if(!k)return '';const o=bitOpen(m.n);
 return (k==='off'?'⛔ Parada':'Detenida')+(m.reason?' por '+m.reason:'')+(m.note?' ('+m.note+')':'')+(o?', lleva '+bitDur(Date.now()-o.a)+' (desde '+bitHM(o.a)+')':'')}
-const corLine=x=>{const st=corStop(x.n),d=String(x.d||'').trim();return eqLab(x.n,x.e)+(st||d?': ':'')+[st,d].filter(Boolean).join('. ')};
-function corPick(n,e){const c=corGet();c.x.push({id:uid(),n,e:e||'Máquina',d:''});corPut(c);rr()}
-function corSetF(id,k,v){const c=corGet(),x=c.x.find(y=>y.id===id);if(!x)return;x[k]=v;corPut(c);if(k==='e')return rr();corFill()}
-function corDel(id){const c=corGet();c.x=c.x.filter(x=>x.id!==id);corPut(c);rr()}
-function corClear(){if(armed!=='cor'){armed='cor';return rr()}armed=null;corPut({x:[]});notice={t:'Lista de asistencia limpia.'};rr()}
-/* Para el reporte diario del día elegido. */
-function eqAuto(){if(!S||!S.g)return '';return corGet(date).x.map(x=>'• '+corLine(x)).join('\n')}
-function corText(){const h=new Date().getHours(),L=corGet().x;
-return (h>=5&&h<12?'Buen día':h>=12&&h<19?'Buenas tardes':'Buenas noches')+'\nSe requiere asistencia en:\n\n'+L.map(x=>'• '+corLine(x)).join('\n')+'\n\nGracias.'}
+const corLine=x=>{const st=corStop(x.n);let d=String(x.d||'').trim();if(d&&st&&d.split(/:\s*/).every(p=>st.includes(p)))d='';const w=andJoin(corNames(x,mtData().gente));return eqLab(x.n,x.e)+(x.pp?' ⚠️ PROBLEMA PERSISTENTE':'')+(st||d?': ':'')+[st,d].filter(Boolean).join('. ')+(w?' → '+w:'')};
+/* Nuevas = pedidas aquí que todavía no se mandaron a mantenimiento ni tienen mecánico. Al enviar o copiar el mensaje,
+   o al asignar a alguien, pasan a «En curso»: siguen contando y saliendo en la Pantalla, pero no se repiten en el próximo mensaje. */
+const COR_V2=1796744000000;/* las pedidas antes de este cambio (8 dic 2026) ya se habían mandado: cuentan como en curso */
+const corIsNew=x=>!x.fin&&!x.env&&!corWs(x).length&&(x.a||0)>=COR_V2;
+const corNew=()=>corPend().filter(corIsNew),corCurso=()=>corPend().filter(x=>!corIsNew(x));
+/* Problema persistente: la máquina (o su bagger, EMI…) no se detiene pero el problema se repite y mantenimiento tiene que darle solución. */
+const ppB=x=>x.pp?'<span class="ppb">⚠️ Problema persistente</span> ':'';
+function corPPHTML(x){return `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" style="width:24px;height:24px" ${x.pp?'checked':''} onchange="corSetF('${x.id}','pp',this.checked)"> ⚠️ Problema persistente <span class="tag" style="font-weight:400">(no se detiene, pero sigue fallando)</span></label>`}
+/* Reporte diario, punto 6: problemas persistentes abiertos y los que se resolvieron ese día. */
+function ppAuto(){if(!S||!S.g)return '';const G=mtData().gente;return corAll().filter(x=>x.pp&&(!x.fin||bitYMD(x.fin)===date)).map(x=>{let d=String(x.d||'').trim();const N=corNames(x,G);return '• '+eqLab(x.n,x.e)+(d?': '+d:'')+(N.length?' – atiende '+andJoin(N):' – sin mecánico')+(x.fin?' (resuelto)':'')}).join('\n')}
+function corSent(){const L=corNew();if(!L.length)return;const now=Date.now();mtPut('cor',L.map(x=>Object.assign({},x,{env:now})));setTimeout(()=>{notice={t:'Enviado: '+L.length+' solicitud'+(L.length>1?'es pasaron':' pasó')+' a «En curso».'};rr()},300)}
+function corAgain(id){const x=corFind(id);if(!x||!mtCanAct())return;mtPut('cor',[Object.assign({},x,{env:0})]);notice={t:eqLab(x.n,x.e)+': vuelve a «Para enviar».'};rr()}
+function corGet(d){return {x:d?corAll().filter(x=>x.day===d&&String(x.g)===String(S.g)):corPend()}}
+function corFind(id){return corAll().find(x=>x.id===id)}
+function corPick(n,e){if(!mtCanEdit())return;const now=Date.now(),old=corAll().filter(x=>x.fin&&now-x.fin>45*864e5).map(x=>x.id);
+mtPut('cor',[{id:'c'+now.toString(36)+uid(),n,e:e||'Máquina',d:'',a:now,day:todayStr(),g:String(S.g),por:bitWho(),ws:[],fin:0}],old);rr()}
+let corT={};
+function corSetF(id,k,v){const x=corFind(id);if(!x)return;const y=Object.assign({},x,{[k]:v});
+if(k==='d'){if(mtShared()){cloud.mant=cloud.mant||{};(cloud.mant.cor=cloud.mant.cor||{})[id]=y;clearTimeout(corT[id]);corT[id]=setTimeout(()=>{delete corT[id];const z=corFind(id);if(z)mtPut('cor',[z])},900)}else mtPut('cor',[y]);return corFill()}
+mtPut('cor',[y]);rr()}
+function corAddW(id,mid){if(!mid||!mtCanAct())return;const x=corFind(id);if(!x)return;const W=corWs(x).map(w=>Object.assign({},w));if(W.some(w=>w.id===mid&&!w.b))return rr();
+W.push({id:mid,a:Date.now(),b:0});mtPut('cor',[Object.assign({},x,{ws:W,who:'',wa:0})]);notice={t:eqLab(x.n,x.e)+': la atiende '+andJoin(corNames(Object.assign({},x,{ws:W}),mtData().gente))+'. El tiempo empezó a contar.'};rr()}
+/* Quitar a alguien: si fue un error (menos de 2 min) se borra; si ya estuvo trabajando, queda su tiempo en el historial. */
+function corRmW(id,mid){if(!mtCanAct())return;const x=corFind(id);if(!x)return;const now=Date.now();let W=corWs(x).map(w=>Object.assign({},w));
+W=W.filter(w=>!(w.id===mid&&!w.b&&now-(w.a||0)<120000)).map(w=>w.id===mid&&!w.b?Object.assign(w,{b:now}):w);mtPut('cor',[Object.assign({},x,{ws:W,who:'',wa:0})]);rr()}
+const corClose=(x,now,who)=>Object.assign({},x,{fin:now,porFin:who,ws:corWs(x).map(w=>w.b?w:Object.assign({},w,{b:now})),who:'',wa:0});
+function corDone(id,heat){armed=null;if(!mtCanAct())return;const x=corFind(id);if(!x)return;const y=corClose(x,Date.now(),bitWho()),t=corTm(y);mtPut('cor',[y]);const on=heat?corMachHeat(x):corMachOn(x);notice={t:eqLab(x.n,x.e)+': resuelto. Total '+bitDur(t.tot)+(t.f?' (esperó '+bitDur(t.esp)+', trabajo '+bitDur(t.trab)+')':'')+'.'+(on?(heat?' La máquina '+x.n+' quedó calentando (detenida, motivo «Calentando»). Cuando produzca, actívala.':' La máquina '+x.n+' quedó funcionando.'):'')};rr()}
+/* Al resolver el último correctivo abierto de una máquina parada o detenida, la máquina pasa a funcionar sola
+   (se cierra su parada en la bitácora). Si todavía tiene otro correctivo abierto, se queda como está. */
+function corMachStopped(x){const {M}=pctx(),m=M.find(y=>y.n===Number(x.n));return !!(m&&bitKind(m))&&!corPend().some(y=>y.id!==x.id&&Number(y.n)===Number(x.n))}
+function corMachOn(x){if(!corMachStopped(x))return false;const n=Number(x.n);
+if(canPlantAct()){const z=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note=''});if(!z)return false;cloud.pushPlant({machines:z.P.machines,posts:z.P.posts||[]}).then(r=>{if(r!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a funcionar: '+r,bad:true};rr();return}if(z.out.length)cloud.pushBit(z.out)});return true}
+if(S&&S.g&&!isRO()&&S.machines.some(m=>m.n===n)){setMState(n,'on');return true}return false}
+/* Resuelto pero la máquina primero calienta: queda detenida con motivo «Calentando» (empieza a contar en la bitácora). */
+function corMachHeat(x){if(!corMachStopped(x))return false;const n=Number(x.n),r='Calentando';
+if(canPlantAct()){const z=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note='';out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt:'',a:now,b:0,por:who,g:''})});if(!z)return false;cloud.pushPlant({machines:z.P.machines,posts:z.P.posts||[]}).then(res=>{if(res!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a calentar: '+res,bad:true};rr();return}cloud.pushBit(z.out)});return true}
+if(S&&S.g&&!isRO()&&S.machines.some(m=>m.n===n)){setMState(n,'hold');setReason(n,r);return true}return false}
+function corDel(id){const x=corFind(id);if(!x)return;mtPut('cor',[Object.assign({},x,{del:true})]);rr()}
+function corClear(){if(armed!=='cor'){armed='cor';return rr()}armed=null;const now=Date.now(),who=bitWho();mtPut('cor',corPend().map(x=>corClose(x,now,who)));notice={t:'Todas las solicitudes quedaron como resueltas.'};rr()}
+/* Para el reporte diario del día elegido: lo que pidió este grupo ese día. */
+function eqAuto(){if(!S||!S.g)return '';return corGet(date).x.map(x=>'• '+corLine(x)+(x.fin?' (resuelto)':'')).join('\n')}
+function corText(){const h=new Date().getHours(),L=[...new Set(corNew().map(x=>'• '+corLine(x)))];
+return (h>=5&&h<12?'Buen día':h>=12&&h<19?'Buenas tardes':'Buenas noches')+'\nSe requiere asistencia en:\n\n'+L.join('\n')+'\n\nGracias.'}
 function corFill(){const t=corText(),w=$('#cr_wa'),pv=$('#cr_pv');if(w)w.href='https://wa.me/?text='+encodeURIComponent(t);if(pv)pv.textContent=t}
-async function corCopy(){try{await navigator.clipboard.writeText(corText());notice={t:'Mensaje copiado.'}}catch(e){notice={t:'No se pudo copiar solo.',bad:true}}rr()}
-function corHTML(){const L=corGet().x,has=new Set(L.map(x=>Number(x.n))),t=corText();
-let h=`<div class="cbox" id="corbox" style="border-color:var(--warnink)"><p class="sub" style="margin-top:0">Toca las máquinas que necesitan mantenimiento. Si está detenida (⛔), sale sola el motivo y cuánto tiempo lleva. Si no se ha detenido pero dio problemas, escribe el problema. En cada una elige si es la máquina, la bagger, la EMI, el paletizador u otro equipo. Sale también en el reporte diario.</p>`;
+async function corCopy(){try{await navigator.clipboard.writeText(corText());notice={t:'Mensaje copiado.'};corSent()}catch(e){notice={t:'No se pudo copiar solo.',bad:true}}rr()}
+function corTop(){corMigrate();const nN=corNew().length,nC=corCurso().length;return `<button class="btn" style="margin-top:0;font-size:20px" aria-expanded="${corOpen}" onclick="corOpen=!corOpen;rr()">🛠️ Solicitud de asistencia${nN||nC?' ('+[nN?nN+' para enviar':'',nC?nC+' en curso':''].filter(Boolean).join(' · ')+')':''} ${corOpen?'▲':'▼'}</button>`+(corOpen?corHTML():'')}
+const corAgo=ms=>bitDur(Date.now()-ms);
+function corWhoSel(x){const G=mtGente(),GM=mtData().gente,now=Date.now(),W=corWs(x),on=W.filter(w=>!w.b),off=W.filter(w=>w.b),t=corTm(x);
+if(!G.length&&!W.length)return `<span class="tag">Para asignar a un mecánico o técnico, agrégalos en <b>Personal → Mantenimiento</b>.</span>`;
+let h=`<div style="margin-top:6px"><b>¿Quién la atiende?</b>${t.f?` <span class="tag">esperó ${bitDur(t.esp)} · trabajando ${bitDur(t.trab)}</span>`:''}</div>`;
+h+=on.map(w=>`<div style="display:flex;gap:8px;align-items:center;margin-top:4px;padding:6px 10px;border:2px solid var(--accent);border-radius:12px"><span style="flex:1">👷 <b>${esc(mtNameG(GM,w.id)||'(ya no está en la lista)')}</b><br><span class="tag">desde ${bitHM(w.a)} · ${bitDur(now-w.a)}</span></span><button class="x del" aria-label="Quitar a ${esc(mtNameG(GM,w.id))}" onclick="corRmW('${x.id}','${w.id}')">✕</button></div>`).join('');
+if(off.length)h+=`<div class="tag" style="margin-top:4px">Antes: ${off.map(w=>esc(mtNameG(GM,w.id)||'?')+' ('+bitDur(w.b-w.a)+')').join(', ')}</div>`;
+const free=G.filter(p=>!on.some(w=>w.id===p.id));
+if(free.length)h+=`<select style="margin-top:6px" class="${on.length?'':'miss'}" aria-label="Asignar a alguien de mantenimiento" onchange="corAddW('${x.id}',this.value)"><option value="">${on.length?'+ Agregar a otro…':'Sin asignar: elige quién la atiende…'}</option>${free.map(p=>`<option value="${p.id}">${esc(p.name)} · ${mtKL(p.k)}</option>`).join('')}</select>`;
+return h}
+function corHTML(){const L=corNew(),EC=corCurso(),has=new Set(L.map(x=>Number(x.n))),t=corText(),ed=mtCanEdit();
+let h=`<div class="cbox" id="corbox" style="border-color:var(--warnink)"><p class="sub" style="margin-top:0">Toca las máquinas que necesitan mantenimiento. Si está detenida (⛔), sale sola el motivo y cuánto tiempo lleva. Si no se ha detenido pero dio problemas, escribe el problema. En cada una elige el equipo y, cuando mantenimiento te diga, <b>quién la atiende</b>. La lista sigue de un turno al otro${mtShared()?' y es la misma para los 4 grupos':''} hasta que tocas <b>✓ Resuelto</b>. El mensaje de WhatsApp lleva solo las <b>nuevas</b>: al enviarlo o asignar mecánico pasan a <b>En curso</b> (no se dan por resueltas). Puedes pedir otra vez la misma máquina. Sale en la 🖥️ Pantalla y en el reporte diario.</p>`;
+if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
+h+=encSelHTML();
 [1,2,0].forEach(l=>{const M=S.machines.filter(m=>(m.line||0)===l);if(!M.length)return;h+=`<div class="tag" style="margin-top:6px">${l?'Línea '+l:'Otras'}</div><div class="pills">`+M.map(m=>`<button class="pill ${has.has(m.n)?'hold':''}" style="padding:6px 12px" onclick="corPick(${m.n})">${has.has(m.n)?'✓ ':''}${bitKind(m)?'⛔ ':''}${m.n}${EQX[m.n]?' <small>'+EQX[m.n].join(', ')+'</small>':''}</button>`).join('')+`</div>`});
-h+=L.map(x=>`<div class="prow" style="display:block"><div style="display:flex;gap:8px;align-items:center"><b class="num">${esc(x.n)}</b><select style="flex:1" aria-label="Equipo" onchange="corSetF('${x.id}','e',this.value)">${eqOf(Number(x.n)).map(e=>`<option ${x.e===e?'selected':''}>${e}</option>`).join('')}</select><button class="x del" onclick="corDel('${x.id}')">Quitar</button></div>${corStop(x.n)?`<div class="tag" style="margin-top:6px;color:var(--bad);font-weight:700">${esc(corStop(x.n))}</div>`:''}<input style="margin-top:6px" maxlength="200" autocomplete="off" aria-label="Problema" placeholder="${corStop(x.n)?'Algo más (opcional)':'Qué problema dio (ej. no sella, se atora)'}" value="${esc(x.d||'')}" oninput="corSetF('${x.id}','d',this.value)"></div>`).join('');
-if(L.length)h+=`<pre id="cr_pv" style="white-space:pre-wrap;font:inherit;font-size:15px;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">${esc(t)}</pre><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="cr_wa" class="btn" style="flex:2;text-decoration:none;text-align:center" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn soft" style="flex:1" onclick="corCopy()">Copiar</button><button class="btn soft" style="flex:1" onclick="corClear()">${armed==='cor'?'¿Limpiar todo?':'Limpiar'}</button></div>`;
+if(L.length)h+=`<h3 style="margin:12px 0 4px">📤 Para enviar (${L.length})</h3>`;
+h+=L.map(x=>`<div class="prow" style="display:block"><div style="display:flex;gap:8px;align-items:center"><b class="num">${esc(x.n)}</b><select style="flex:1" aria-label="Equipo" onchange="corSetF('${x.id}','e',this.value)">${eqOf(Number(x.n)).map(e=>`<option ${x.e===e?'selected':''}>${e}</option>`).join('')}</select><button class="x del" onclick="corDel('${x.id}')">Quitar</button></div><div class="tag" style="margin-top:4px">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day))} a las ${bitHM(x.a)} · hace ${corAgo(x.a)}${x.g?' · grupo '+esc(x.g):''}${x.por?' · '+esc(x.por):''}</div>${corStop(x.n)?`<div class="tag" style="margin-top:6px;color:var(--bad);font-weight:700">${esc(corStop(x.n))}</div>`:''}<input style="margin-top:6px" maxlength="200" autocomplete="off" aria-label="Problema" placeholder="${corStop(x.n)?'Algo más (opcional)':'Qué problema dio (ej. no sella, se atora)'}" value="${esc(x.d||'')}" oninput="corSetF('${x.id}','d',this.value)">${corPPHTML(x)}${corWhoSel(x)}<div style="margin-top:8px">${corDoneBtn(x,'btn soft')}</div></div>`).join('');
+if(L.length)h+=`<pre id="cr_pv" style="white-space:pre-wrap;font:inherit;font-size:15px;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">${esc(t)}</pre><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><a id="cr_wa" class="btn" style="flex:2;text-decoration:none;text-align:center" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" onclick="corSent()">Enviar por WhatsApp</a><button class="btn soft" style="flex:1" onclick="corCopy()">Copiar</button></div>`;
+if(EC.length){const G=mtData().gente;h+=`<h3 style="margin:14px 0 4px">🔧 En curso (${EC.length})</h3><p class="tag" style="margin:0 0 4px">Ya enviadas o con mecánico. Siguen contando hasta ✓ Resuelto.</p>`+EC.map(x=>{const st=corStop(x.n),tm=corTm(x);return `<div class="prow" style="display:block"><div style="display:flex;gap:8px;align-items:center"><b class="num">${esc(x.n)}</b><span style="flex:1"><b>${esc(x.e||'Máquina')}</b>${x.d?' · '+esc(x.d):''}<br><span class="tag">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day))} ${bitHM(x.a)}${x.env?' · enviada '+bitHM(x.env):''} · ${bitDur(tm.tot)}</span></span>${!corWs(x).length?`<button class="x" onclick="corAgain('${x.id}')">↩ Pedir otra vez</button>`:''}</div>${st?`<div class="tag" style="margin-top:4px;color:var(--bad);font-weight:700">${esc(st)}</div>`:''}${corPPHTML(x)}${corWhoSel(x)}<div style="margin-top:8px">${corDoneBtn(x,'btn soft')}</div></div>`}).join('')}
+if(!ed)h=h.replace(/onclick="cor(Pick|Del|Done|DoneS|DoneX|Clear|Again)\([^"]*\)"/g,'disabled');
 return h+`</div>`}
+/* Personal de mantenimiento: mecánicos, técnicos y electricistas. No entran en la rotación ni en los descansos;
+   solo se usan para asignarles las solicitudes de asistencia. */
+function mtAdd(){const ns=String($('#mt_n').value||'').split('\n').map(x=>x.trim()).filter(Boolean),k=$('#mt_k').value||'mec';if(!ns.length){notice={t:'Escribe al menos un nombre.',bad:true};return rr()}
+const have=new Set(mtGente().map(p=>norm(p.name)));const L=ns.filter(n=>!have.has(norm(n))).map(n=>({id:'m'+uid()+Date.now().toString(36).slice(-3),name:n,k}));mtPut('gente',L);notice={t:L.length?'Agregado a mantenimiento: '+L.map(p=>p.name).join(', ')+'.':'Ya estaban en la lista.'};rr()}
+function mtSet(id,k,v){const p=mtData().gente[id];if(!p)return;v=String(v).trim();if(k==='name'&&!v)return rr();mtPut('gente',[Object.assign({},p,{[k]:v})]);rr()}
+function mtDel(id){if(armed!=='mt'+id){armed='mt'+id;return rr()}armed=null;const p=mtData().gente[id];if(!p)return;mtPut('gente',[Object.assign({},p,{del:true})]);notice={t:p.name+' salió de la lista de mantenimiento.'};rr()}
+/* Los que mantenimiento asigna en su WhatsApp (dic. 2026). Se corrige la función tocando la lista. */
+const MT_SEED=[['Alberto Fernández','mec'],['Jesús Ampueda','mec'],['Raúl Arrozarena','mec'],['Dailan','mec'],['Niko Kravitz','mec']];
+function mtSeedMiss(){const have=new Set(mtGente().map(p=>norm(p.name)));return MT_SEED.filter(x=>!have.has(norm(x[0])))}
+function mtSeed(){const L=mtSeedMiss().map(([name,k])=>({id:'m'+uid()+Date.now().toString(36).slice(-3),name,k}));mtPut('gente',L);notice={t:'Agregados: '+L.map(p=>p.name).join(', ')+'. Si alguno no es mecánico, cámbialo en la lista.'};rr()}
+function mtHTML(){const G=mtGente(),ed=mtCanEdit();
+let h=`<h2 class="lh">🔧 Mantenimiento</h2><p class="sub">Mecánicos, técnicos, electricistas y coordinador de mantenimiento. <b>No entran en la rotación</b> ni en los descansos: solo sirven para asignarles las solicitudes de asistencia (en <b>Máquinas → 🛠️ Solicitud de asistencia</b>).${mtShared()?' La lista es la misma para los 4 grupos.':''}</p>`;
+if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
+h+=encSelHTML();
+if(ed)h+=`<label for="mt_n">Agregar (uno por línea)</label><textarea id="mt_n" placeholder="Nombre y apellido"></textarea><label for="mt_k">Qué es</label><select id="mt_k">${MTKIND.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn" onclick="mtAdd()">Agregar a mantenimiento</button>`;
+{const F=mtSeedMiss();if(ed&&F.length)h+=`<button class="btn soft" onclick="mtSeed()">+ Agregar a los del grupo de WhatsApp de mantenimiento: ${esc(F.map(x=>x[0]).join(', '))}</button>`}
+h+=G.length?G.map(p=>`<div class="prow"><input class="nm" value="${esc(p.name)}" aria-label="Nombre" onchange="mtSet('${p.id}','name',this.value)" ${ed?'':'disabled'}><select aria-label="Qué es" onchange="mtSet('${p.id}','k',this.value)" ${ed?'':'disabled'}>${MTKIND.map(([k,l])=>`<option value="${k}" ${p.k===k?'selected':''}>${l}</option>`).join('')}</select>${ed?`<button class="x del" onclick="mtDel('${p.id}')">${armed==='mt'+p.id?'¿Quitar?':'Quitar'}</button>`:''}</div>`).join(''):`<p class="sub">Todavía no hay nadie de mantenimiento.</p>`;
+return h}
+window.mantApply=function(){if(!ready||printing)return;if(areaShown()){if(!cloudBusy())rr();return}if(scrOn&&S&&S.g){if(!cloudBusy()&&scrTab!=='px')render();return}if((tab==='maquinas'||tab==='personal'||tab==='reporte')&&!cloudBusy())rr()};
+/* ---------- Historial de correctivos: cuánto esperó cada uno, cuánto se trabajó y el tiempo de cada mecánico ---------- */
+function corHistList(s,e,C){return Object.values(C||mtData().cor).filter(x=>x&&x.id&&!x.del&&x.n!=null&&x.a<e&&(x.fin||Date.now())>s).sort((a,b)=>b.a-a.a)}
+function corHistHTML(L,G){const now=Date.now();
+let h=`<h2 class="lh">🛠️ Correctivos: tiempos</h2>`;if(!L.length)return h+`<p class="sub">No hay solicitudes de asistencia en este periodo.</p>`;
+const M={};L.forEach(x=>corWs(x).forEach(w=>{const k=w.id,o=M[k]=M[k]||{id:k,c:new Set(),ms:0,on:0};o.c.add(x.id);o.ms+=Math.max(0,(w.b||x.fin||now)-w.a);if(!w.b&&!x.fin)o.on++}));
+const R=Object.values(M).sort((a,b)=>b.ms-a.ms),done=L.filter(x=>x.fin),av=f=>done.length?bitDur(done.reduce((t,x)=>t+corTm(x)[f],0)/done.length):'—';
+h+=`<div class="alert soft"><b>Promedio de los resueltos (${done.length})</b><div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>Espera hasta asignar</span><b>${av('esp')}</b></div><div style="display:flex;justify-content:space-between;gap:8px"><span>Trabajo</span><b>${av('trab')}</b></div><div style="display:flex;justify-content:space-between;gap:8px"><span>Total</span><b>${av('tot')}</b></div></div>`;
+if(R.length)h+=`<div class="alert soft"><b>Por mecánico o técnico</b>`+R.map(o=>`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>${esc(mtNameG(G,o.id)||'(ya no está en la lista)')}${o.on?' <span class="tag" style="color:var(--accent)">· trabajando ahora</span>':''}</span><span><b>${bitDur(o.ms)}</b> <span class="tag">· ${o.c.size} correctivo${o.c.size>1?'s':''} · prom. ${bitDur(o.ms/o.c.size)}</span></span></div>`).join('')+`</div>`;
+h+=L.slice(0,150).map(x=>{const t=corTm(x),W=corWs(x);return `<div class="prow"><b class="num">${esc(x.n)}</b><span style="flex:1;min-width:180px"><b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''} · ${x.fin?'✓ resuelto':'<b>pendiente</b>'}<br><span class="tag">Pedida ${esc(bitDT(x.a))}${x.g?' · grupo '+esc(x.g):''}${x.fin?' · resuelto '+esc(bitDT(x.fin)):''}</span><br><span class="tag">${W.length?W.map(w=>'👷 '+esc(mtNameG(G,w.id)||'?')+' '+bitHM(w.a)+'→'+(w.b?bitHM(w.b):x.fin?bitHM(x.fin):'sigue')+' ('+bitDur((w.b||x.fin||now)-w.a)+')').join(' · '):'Sin asignar'}</span><br><span class="tag">Espera <b>${bitDur(t.esp)}</b> · trabajo <b>${bitDur(t.trab)}</b> · total <b>${bitDur(t.tot)}</b></span></span></div>`}).join('');
+return h+`<button class="btn soft" style="margin-top:10px" onclick="corCSV()">Descargar Excel de correctivos</button>`}
+let corCSVL=null,corCSVG=null;
+function corCSV(){const L=corCSVL||[],G=corCSVG||mtData().gente,q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',mn=ms=>Math.round(ms/60000),dt=ms=>ms?bitYMD(ms)+' '+bitHM(ms):'';
+const rows=[['Máquina','Equipo','Problema','Grupo','Pedida','Primera asignación','Resuelto','Espera (min)','Trabajo (min)','Total (min)','Quién la atendió','Pidió','Cerró']].concat(L.map(x=>{const t=corTm(x);return [x.n,x.e||'Máquina',x.d||'',x.g||'',dt(x.a),dt(t.f),x.fin?dt(x.fin):'pendiente',mn(t.esp),mn(t.trab),mn(t.tot),corWs(x).map(w=>(mtNameG(G,w.id)||'?')+' ('+mn((w.b||x.fin||Date.now())-w.a)+' min)').join(', '),x.por||'',x.porFin||'']}));
+const blob=new Blob(['﻿'+rows.map(x=>x.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='correctivos-'+todayStr()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+/* ---------- 🖥️ Pantalla del supervisor (monitor vertical) ----------
+   Vista para dejar fija en un monitor: la rotación de ahora (lo que ve el utility), los descansos,
+   las máquinas detenidas (bitácora) y las solicitudes de asistencia con quién las atiende.
+   Se actualiza sola cada 20 segundos y cuando llega algo de la nube. Solo para ver. */
+let scrOn=false;try{scrOn=localStorage.getItem('rotPantalla')==='1'}catch(e){}
+let scrWL=null;setTimeout(()=>{try{scrWake()}catch(e){}},1500);
+function scrOpen(){scrOn=true;try{localStorage.setItem('rotPantalla','1')}catch(e){}date=todayStr();render();window.scrollTo(0,0);scrWake()}
+function scrClose(){scrOn=false;try{localStorage.removeItem('rotPantalla')}catch(e){}document.body.classList.remove('scr');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{scrWL&&scrWL.release()}catch(e){}scrWL=null;tab='hoy';date=nextShift();render();window.scrollTo(0,0)}
+function scrFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}}
+async function scrWake(){try{if(!scrOn||scrWL||!navigator.wakeLock||document.hidden)return;scrWL=await navigator.wakeLock.request('screen');scrWL.addEventListener('release',()=>{scrWL=null})}catch(e){scrWL=null}}
+document.addEventListener('visibilitychange',()=>{if(scrOn&&!document.hidden){scrWake();if(ready&&S&&S.g)render()}});
+setInterval(()=>{if(!ready||!scrOn||!S||!S.g||document.hidden||printing||areaShown()||cloudBusy()||scrTab==='px')return;render()},20000);
+function scrRot(d){const cur=curBlock(d),T=todayStr();
+if(!isWork(T))return `<p class="sxsub">Hoy el grupo ${esc(S.g)} no trabaja. Próximo turno: ${esc(fmtD(nextShift()))}.</p>`;
+if(cur<0)return `<p class="sxsub">Fuera del horario del turno (${esc(d.start)}).</p>`;
+const b=d.blocks[cur];if(!b)return `<p class="sxsub">La rotación de hoy todavía no está generada. El supervisor la genera en <b>Hoy</b>.</p>`;
+let h=rotNowHTML(d,cur).replace(/<button class="go"[\s\S]*?<\/button>/,'');
+h=h.replace(/<\/div>$/,'')+mfRowsHTML(d,cur)+blockFree(b,rtIds(d,cur,b),utIds(d,cur),mfIds(d,cur))+`</div>`;
+const nb=d.blocks[cur+1];
+if(nb){const P=nb.posts.map((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p)return '';const sel=nb.arr[j]||'';return `<span class="sxnx"><b>${esc(postLabel(p))}</b> ${sel?esc(pname(sel)):'Sin cubrir'}</span>`}).join('');
+h+=`<div class="sxnext"><div class="sxh3">Siguiente: ${blockLabel(d,cur+1)}</div>${P}</div>`}
+return h}
+/* Máquinas y bitácora de donde se mira: en Planta la planta compartida; en la Pantalla del grupo, las del grupo. */
+function pctx(){if(areaShown()||!(S&&S.g))return {M:((window.cloud&&cloud.plant)||{}).machines||[],open:aOpen};return {M:S.machines||[],open:bitOpen}}
+const mtReason=r=>/mantenim|correctiv|molde/i.test(r||'');
+const isMolde=x=>/molde/i.test((x.e||'')+' '+(x.d||''));
+const canPlantAct=()=>!!(window.cloud&&cloud.mode==='compartido'&&cloud.canStop&&cloud.canStop()&&cloud.plantReady);
+function stopTxt(M,openFn,n){const m=M.find(y=>y.n===Number(n)),k=m&&bitKind(m);if(!k)return '';const o=openFn(m.n);
+return (k==='off'?'⛔ Parada':'Detenida')+(m.reason?' por '+m.reason:'')+(m.note?' ('+m.note+')':'')+(o?', lleva '+bitDur(Date.now()-o.a)+' (desde '+bitHM(o.a)+')':'')}
+function scrStops(){const now=Date.now(),{M,open}=pctx(),A=corPend(),G=mtData().gente,act=canPlantAct(),cur=M.filter(m=>bitKind(m)).sort((a,b)=>(bitKind(a)==='hold'?0:1)-(bitKind(b)==='hold'?0:1)||a.n-b.n);
+let h='';
+h+=cur.length?cur.map(m=>{const o=open(m.n),k=bitKind(m),N=[...new Set(A.filter(x=>Number(x.n)===m.n).flatMap(x=>corNames(x,G)))];return `<div class="sxrow ${k==='off'?'bad sm':'hold'}"><b class="sxn">${m.n}</b><div class="sxtx"><b>${bitKL(k)}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''}${N.length?`<div class="sxwho">👷 ${esc(andJoin(N))}</div>`:''}<div class="sxmeta">${o?'desde '+bitHM(o.a)+(bitYMD(o.a)!==bitYMD(now)?' ('+esc(fmtD(bitYMD(o.a)))+')':'')+(o.por?' · '+esc(o.por):''):'inicio sin anotar'}</div></div><div class="sxdur">${o?bitDur(now-o.a):''}${act?`<br><button class="pill sxc" onclick="areaStart(${m.n})">${armed==='ast'+m.n?'¿Activar?':'▶ Activar'}</button>`:''}</div></div>`}).join(''):`<p class="sxok">✓ Todas las máquinas funcionando</p>`;
+const s0=shiftStart();
+const done=(areaShown()||!(S&&S.g)?[]:bitAll()).filter(r=>r.b&&r.b>=s0).sort((a,b)=>b.b-a.b);
+if(done.length)h+=`<div class="sxh3">Ya arrancaron en este turno</div>`+done.slice(0,8).map(r=>`<div class="sxmini"><b>${r.n}</b> ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''} <span>${bitHM(r.a)}→${bitHM(r.b)} · ${bitDur(r.b-r.a)}</span></div>`).join('')+(done.length>8?`<div class="sxmini">y ${done.length-8} más</div>`:'');
+return h}
+/* Controles de un correctivo en la Pantalla y en Planta: quitar a alguien, agregar a otro, resuelto. */
+function corCtl(x,G){const on=corNowWs(x),L=Object.values(G||{}).filter(p=>p&&p.id&&!p.del&&!on.some(w=>w.id===p.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+return `<div class="sxcw">${on.map(w=>`<span class="sxchip">👷 ${esc(mtNameG(G,w.id)||'?')} <small>${bitDur(Date.now()-w.a)}</small><button class="sxc" aria-label="Quitar a ${esc(mtNameG(G,w.id))}" onclick="corRmW('${x.id}','${w.id}')">✕</button></span>`).join('')}${L.length?`<select class="sxc" aria-label="Asignar mecánico a la máquina ${esc(x.n)}" onchange="corAddW('${x.id}',this.value)"><option value="">${on.length?'+ Otro mecánico…':'👷 Asignar mecánico…'}</option>${L.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>`:''}${corDoneBtn(x,'pill sxc')}</div>`}
+function corDoneS(id){if(armed!=='cd'+id){armed='cd'+id;return rr()}armed=null;corDone(id)}
+const corDoneLab=x=>armed==='cd'+x.id?'¿Seguro? Toca otra vez':'✓ Resuelto';
+function corDoneX(){armed=null;rr()}
+/* ✓ Resuelto: si la máquina está parada, se elige si pasa a funcionar o primero a calentar. */
+function corDoneBtn(x,c){if(armed==='cd'+x.id&&corMachStopped(x))return `<div class="tag" style="margin:4px 0">La máquina ${esc(x.n)}:</div><button class="${c}" onclick="corDone('${x.id}')">▶ Pasa a funcionar</button> <button class="${c}" onclick="corDone('${x.id}',1)">🔥 Pasa a calentar</button> <button class="${c}" onclick="corDoneX()">Cancelar</button>`;
+return `<button class="${c}" onclick="corDoneS('${x.id}')">${corDoneLab(x)}</button>`}
+/* Una solicitud: quién la atiende, desde cuándo y cuánto lleva. */
+function corRowHTML(x,G,st,act){const N=corNames(x,G),t=corTm(x),W=corNowWs(x);
+return `<div class="sxrow ${N.length?'asg':'una'}"><b class="sxn">${esc(x.n)}</b><div class="sxtx">${ppB(x)}<b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}${st?`<div class="sxst">${esc(st)}</div>`:''}<div class="sxwho">${N.length?'👷 '+esc(andJoin(N))+' <small>desde '+bitHM(Math.min(...W.map(w=>w.a)))+' · trabajando '+bitDur(t.trab)+'</small>':'⚠️ Sin mecánico · esperando '+bitDur(t.esp)}</div><div class="sxmeta">Pedida ${x.day===todayStr()?'hoy':esc(fmtD(x.day||todayStr()))} ${bitHM(x.a)}${x.g?' · grupo '+esc(x.g):''}${t.f?' · esperó '+bitDur(t.esp):''}</div>${act?corCtl(x,G):''}</div><div class="sxdur">${bitDur(t.tot)}</div></div>`}
+function corDoneHTML(L,G){if(!L.length)return '';return `<div class="sxh3">Resueltas en este turno: ${L.length}</div>`+L.slice(-6).reverse().map(x=>{const t=corTm(x),N=corNames(x,G);return `<div class="sxmini"><b>${esc(x.n)}</b> ${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}${N.length?' · '+esc(andJoin(N)):''} <span>✓ ${bitHM(x.fin)} · total ${bitDur(t.tot)}${t.f?' · trabajo '+bitDur(t.trab):''}</span></div>`}).join('')}
+const shiftStart=()=>{const d0=new Date(todayStr()+'T00:00:00');d0.setHours(SHIFT==='noche'?18:6);return d0.getTime()};
+/* Máquinas paradas por mantenimiento, correctivo o cambio de molde que todavía no tienen solicitud: se les asigna mecánico aquí mismo. */
+function corNoSol(A,M){const open=new Set(A.filter(x=>!x.fin).map(x=>Number(x.n)));return M.filter(m=>bitKind(m)&&mtReason(m.reason)&&!open.has(m.n)).sort((a,b)=>a.n-b.n)}
+function corSecHTML(A,G,M,openFn,act,s0fn){const now=Date.now(),L=A.filter(x=>!x.fin),Q=corNoSol(A,M),GL=Object.values(G||{}).filter(p=>p&&p.id&&!p.del).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+let h=L.map(x=>corRowHTML(x,G,stopTxt(M,openFn,x.n),act)).join('');
+h+=Q.map(m=>{const o=openFn(m.n);return `<div class="sxrow una"><b class="sxn">${m.n}</b><div class="sxtx"><b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'')}${m.note?' · '+esc(m.note):''}<div class="sxwho">⚠️ Sin mecánico${o?' · esperando '+bitDur(now-o.a):''}</div>${act&&GL.length?`<div class="sxcw"><select class="sxc" aria-label="Asignar mecánico a la máquina ${m.n}" onchange="corAssignM(${m.n},this.value)"><option value="">👷 Asignar mecánico…</option>${GL.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>`:''}</div><div class="sxdur">${o?bitDur(now-o.a):''}</div></div>`}).join('');
+if(!h)h=`<p class="sxok">✓ No hay correctivos en curso</p>`;
+if(act&&!GL.length)h+=`<p class="sxsub">Para asignar, agrega a los mecánicos en Personal → Mantenimiento.</p>`;
+return h+corDoneHTML(A.filter(x=>x.fin&&x.fin>=s0fn(now)),G)}
+function corAssignM(n,mid){if(!mid||!mtCanAct())return;const x=corPend().filter(y=>Number(y.n)===Number(n)).sort((a,b)=>(a.e==='Máquina'?0:1)-(b.e==='Máquina'?0:1))[0];if(x)return corAddW(x.id,mid);
+const {M,open}=pctx(),m=M.find(y=>y.n===Number(n)),o=open(Number(n)),now=Date.now();
+mtPut('cor',[{id:'c'+now.toString(36)+uid(),n:Number(n),e:'Máquina',d:m?[m.reason,m.note].filter(Boolean).join(': '):'',a:o?o.a:now,day:todayStr(),g:S&&S.g?String(S.g):'',por:bitWho(),ws:[{id:mid,a:now,b:0}],fin:0}]);
+notice={t:'Máq. '+n+': la atiende '+mtNameG(mtData().gente,mid)+'. El tiempo empezó a contar.'};rr()}
+function scrCor(){const {M,open}=pctx();return corSecHTML(corAll(),mtData().gente,M,open,mtCanAct(),()=>shiftStart())}
+/* ---------- 📋 Reporte para la gerencia: cómo está la planta ahora, para el recorrido. Solo ver. ---------- */
+function gerData(M,openFn,mant){const G=mant.gente||{},A=Object.values(mant.cor||{}).filter(x=>x&&x.id&&!x.del&&x.n!=null),L=A.filter(x=>!x.fin).sort((a,b)=>a.a-b.a),now=Date.now();
+const stop=M.filter(m=>bitKind(m)).sort((a,b)=>a.n-b.n),molM=stop.filter(m=>/molde/i.test(m.reason||''));
+const molde=molM.map(m=>({n:m.n,m,o:openFn(m.n),c:L.filter(x=>Number(x.n)===m.n)})).concat(L.filter(x=>isMolde(x)&&!molM.some(m=>m.n===Number(x.n))).map(x=>({n:Number(x.n),m:M.find(y=>y.n===Number(x.n)),o:null,c:[x]})));
+const molSet=new Set(molde.map(x=>x.n)),cor=L.filter(x=>!molSet.has(Number(x.n))),q=corNoSol(A,M).filter(m=>!molSet.has(m.n));
+const corSet=new Set(cor.map(x=>Number(x.n)).concat(q.map(m=>m.n))),otras=stop.filter(m=>!molSet.has(m.n)&&!corSet.has(m.n));
+const s0=now-12*36e5,ok=A.filter(x=>x.fin&&x.fin>=s0);
+return {G,L,now,stop,molde,cor,q,otras,ok,en:encName({gente:G,enc:mant.enc||{}}),n:M.length}}
+const gerWho=(c,G)=>{const N=[...new Set(c.flatMap(x=>corNames(x,G)))];return N.length?'👷 '+andJoin(N):'⚠️ Sin mecánico asignado'};
+function gerHTML(M,openFn,mant,grp){const D=gerData(M,openFn,mant),t=new Date(),nS=D.stop.filter(m=>bitKind(m)==='hold').length,nP=D.stop.length-nS,row=(n,a,b,c,cls)=>`<div class="sxrow ${cls||''}"><b class="sxn">${esc(n)}</b><div class="sxtx">${a}${b?`<div class="sxwho">${b}</div>`:''}</div><div class="sxdur">${c||''}</div></div>`;
+let h=`<div class="sxsec"><h2>📋 Reporte para la gerencia</h2><p class="sxsub" style="margin-top:0">Cómo está la planta ahora · ${esc(fmtD(todayStr()))} ${pad(t.getHours())}:${pad(t.getMinutes())}${grp?' · turno del grupo '+esc(grp):''}</p>`;
+h+=`<div class="sxkpi"><div class="ok"><b>${D.n-D.stop.length}</b>funcionando</div><div class="${nS?'hold':'ok'}"><b>${nS}</b>detenidas</div><div class="${nP?'bad':'ok'}"><b>${nP}</b>paradas</div><div class="${D.L.length+D.q.length?'hold':'ok'}"><b>${D.L.length+D.q.length}</b>correctivos</div></div>`;
+h+=`<div class="sxenc ${D.en?'':'no'}">🧰 Técnico encargado de planta: <b>${D.en?esc(D.en):'sin elegir'}</b></div>`;
+h+=`<div class="gerh">🔧 Cambios de molde en curso (${D.molde.length})</div>`+(D.molde.length?D.molde.map(x=>{const st=x.o?x.o.a:(x.c[0]&&x.c[0].a)||D.now;return row(x.n,`<b>${x.m?bitKL(bitKind(x.m))||'En marcha':'Máquina'}</b> · ${esc((x.m&&x.m.reason)||'Cambio de molde')}${x.m&&x.m.note?' · '+esc(x.m.note):''}<div class="sxmeta">desde ${bitHM(st)}</div>`,gerWho(x.c,D.G),bitDur(D.now-st),'hold')}).join(''):`<p class="sxok">✓ Ninguno</p>`);
+h+=`<div class="gerh">🛠️ Correctivos en curso (${D.cor.length+D.q.length})</div>`+(D.cor.length+D.q.length?D.cor.map(x=>{const tm=corTm(x),m=M.find(y=>y.n===Number(x.n)),k=m&&bitKind(m);return row(x.n,`${ppB(x)}<b>${esc(x.e&&x.e!=='Máquina'?x.e:'Máquina')}</b>${x.d?' · '+esc(x.d):''}${k?' · '+bitKL(k):''}<div class="sxmeta">pedido ${bitHM(x.a)}${tm.f?' · esperó '+bitDur(tm.esp)+' · trabajando '+bitDur(tm.trab):''}</div>`,gerWho([x],D.G),bitDur(tm.tot),corNames(x,D.G).length?'asg':'una')}).join('')+D.q.map(m=>{const o=openFn(m.n);return row(m.n,`<b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'')}${m.note?' · '+esc(m.note):''}`,'⚠️ Sin mecánico asignado',o?bitDur(D.now-o.a):'','una')}).join(''):`<p class="sxok">✓ Ninguno</p>`);
+h+=`<div class="gerh">⛔ Otras máquinas detenidas o paradas (${D.otras.length})</div>`+(D.otras.length?D.otras.map(m=>{const o=openFn(m.n);return row(m.n,`<b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''}`,'',o?bitDur(D.now-o.a):'',bitKind(m)==='off'?'bad sm':'hold')}).join(''):`<p class="sxok">✓ Ninguna</p>`);
+if(D.ok.length){const av=D.ok.reduce((a,x)=>a+corTm(x).tot,0)/D.ok.length;h+=`<div class="gerh">✓ Correctivos resueltos en las últimas 12 h: ${D.ok.length} · promedio ${bitDur(av)}</div>`}
+return h+`<div class="pbar" style="margin-top:10px"><button class="pill sxc" onclick="gerCopy()">📋 Copiar resumen</button></div></div>`}
+function gerText(){const {M,open}=pctx(),mant=mtShared()?(cloud.mant||{}):mtData(),D=gerData(M,open,mant),t=new Date(),W=c=>{const N=[...new Set(c.flatMap(x=>corNames(x,D.G)))];return N.length?andJoin(N):'sin mecánico'};
+const L=['PLANTA AHORA – '+fmtD(todayStr())+' '+pad(t.getHours())+':'+pad(t.getMinutes()),(D.n-D.stop.length)+' funcionando · '+D.stop.length+' detenidas o paradas · '+(D.cor.length+D.q.length)+' correctivos'+(D.en?'\nTécnico encargado: '+D.en:''),''];
+L.push('Cambios de molde:');L.push(D.molde.length?D.molde.map(x=>'• Máq. '+x.n+' – '+W(x.c)+(x.o?' – '+bitDur(D.now-x.o.a):'')).join('\n'):'• Ninguno');
+L.push('','Correctivos:');L.push(D.cor.length+D.q.length?D.cor.map(x=>'• '+eqLab(x.n,x.e)+(x.d?': '+x.d:'')+' – '+W([x])+' – '+bitDur(corTm(x).tot)).concat(D.q.map(m=>'• Máq. '+m.n+': '+(m.reason||'')+(m.note?' ('+m.note+')':'')+' – sin mecánico')).join('\n'):'• Ninguno');
+L.push('','Otras detenidas o paradas:');L.push(D.otras.length?D.otras.map(m=>{const o=open(m.n);return '• Máq. '+m.n+': '+(m.reason||'sin motivo')+(o?' – '+bitDur(D.now-o.a):'')}).join('\n'):'• Ninguna');
+return L.join('\n')}
+async function gerCopy(){try{await navigator.clipboard.writeText(gerText());notice={t:'Resumen copiado. Pégalo en WhatsApp o en un correo.'}}catch(e){notice={t:'No se pudo copiar solo.',bad:true}}rr()}
+/* Técnico encargado de planta en la Pantalla y en Planta: se toca y se elige ahí mismo. */
+function encBanner(M){const G=Object.values(M.gente||{}).filter(p=>p&&p.id&&!p.del).sort((a,b)=>String(a.name).localeCompare(String(b.name))),e=(M.enc||{})[encKey()],cur=e&&e.who||'',en=encName(M);
+if(!mtCanAct()||!G.length)return `<div class="sxenc ${en?'':'no'}">🧰 Técnico encargado de planta: <b>${en?esc(en):'sin elegir'}</b></div>`;
+return `<label class="sxenc sxc ${en?'':'no'}" style="display:flex;flex-wrap:wrap;align-items:center;gap:.4em;margin-top:0">🧰 Técnico encargado de planta: <select class="sxc" style="font-size:inherit;font-weight:800;flex:1;min-width:10em" aria-label="Técnico encargado de planta en este turno" onchange="encSet(this.value)"><option value="">Toca para elegir…</option>${G.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`}
+/* Cuadros de la Pantalla: al tocar uno se abre la lista de esas máquinas y ahí mismo se asigna o se quita mecánico. */
+let scrKp='';function scrKpi(k){scrKp=scrKp===k?'':k;armed=null;render()}
+function scrKpHTML(k){const {M,open}=pctx(),G=mtData().gente,A=corAll(),P=A.filter(x=>!x.fin),act=mtCanAct(),now=Date.now(),GL=Object.values(G).filter(p=>p&&p.id&&!p.del).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const T={det:'Detenidas',par:'Paradas',cor:'Correctivos en curso',sin:'Sin mecánico',fun:'Funcionando'}[k];
+const ctl=n=>{const x=P.filter(y=>Number(y.n)===n).sort((a,b)=>(a.e==='Máquina'?0:1)-(b.e==='Máquina'?0:1))[0];if(x)return act?corCtl(x,G):`<div class="sxwho">${corNames(x,G).length?'👷 '+esc(andJoin(corNames(x,G))):'⚠️ Sin mecánico'}</div>`;
+return act&&GL.length?`<div class="sxcw"><select class="sxc" aria-label="Asignar mecánico a la máquina ${n}" onchange="corAssignM(${n},this.value)"><option value="">👷 Asignar mecánico…</option>${GL.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>`:''};
+const mrow=m=>{const kk=bitKind(m),o=kk&&open(m.n);return `<div class="sxrow ${kk==='off'?'bad':kk==='hold'?'hold':'grn'}"><b class="sxn">${m.n}</b><div class="sxtx"><b>${kk?bitKL(kk):'✓ Funcionando'}</b>${kk?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):''):' · línea '+(m.line||'?')}${o?`<div class="sxmeta">desde ${bitHM(o.a)}${o.por?' · '+esc(o.por):''}</div>`:''}${ctl(m.n)}</div><div class="sxdur">${o?bitDur(now-o.a):''}</div></div>`};
+let h='';
+if(k==='det'||k==='par'){const L=M.filter(m=>bitKind(m)===(k==='det'?'hold':'off')).sort((a,b)=>a.n-b.n);h=L.length?L.map(mrow).join(''):`<p class="sxok">✓ Ninguna</p>`}
+else if(k==='fun'){const L=M.filter(m=>!bitKind(m)).sort((a,b)=>(a.line||0)-(b.line||0)||a.n-b.n);h=L.length?`<div class="sxgreen">${L.map(m=>{const x=P.find(y=>Number(y.n)===m.n);const pp=P.some(y=>Number(y.n)===m.n&&y.pp);return `<span class="g${x?' w':''}" title="${pp?'Problema persistente':x?'Tiene un correctivo abierto':''}"><b>${m.n}</b>${pp?'⚠️':x?'🛠️':''}</span>`}).join('')}</div>`+(P.some(x=>L.some(m=>m.n===Number(x.n)))?`<p class="sxsub">🛠️ = funcionando pero con un correctivo abierto (por ejemplo la bagger). ⚠️ = problema persistente.</p>`:''):`<p class="sxsub">Ninguna máquina funcionando.</p>`}
+else{const Q=corNoSol(A,M);let L=P.map(x=>corRowHTML(x,G,stopTxt(M,open,x.n),act));let QQ=Q.map(m=>mrow(m));
+if(k==='sin'){L=P.filter(x=>!corNames(x,G).length).map(x=>corRowHTML(x,G,stopTxt(M,open,x.n),act))}
+h=L.concat(QQ).join('')||`<p class="sxok">✓ Ninguno</p>`}
+return `<section class="sxsec sxkpl"><h2>${T} <button class="pill sxc" style="float:right" onclick="scrKpi('')">✕ Cerrar</button></h2>${act&&!GL.length&&k!=='fun'?'<p class="sxsub">Para asignar, agrega a los mecánicos en Personal → Mantenimiento.</p>':''}${h}</section>`}
+let scrTab='hoy';function scrSetTab(t){scrTab=t;armed=null;render();window.scrollTo(0,0)}
+function screenHTML(){date=todayStr();const d=day(),t=new Date(),nS=S.machines.filter(m=>bitKind(m)==='hold').length,nP=S.machines.filter(m=>bitKind(m)==='off').length,L=corPend(),G=mtData().gente,nQ=corNoSol(corAll(),S.machines).length,nU=L.filter(x=>!corNames(x,G).length).length+nQ;
+const fecha=(s=>s.charAt(0).toUpperCase()+s.slice(1))(t.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}));
+let h=`<div class="sxtop"><div><div class="sxg">Grupo ${esc(S.g)} <span>${S.shift==='noche'?'Noche':'Día'}</span></div><div class="sxdate">${esc(fecha)}</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
+h+=encBanner(mtData());
+h+=`<div class="sxtabs"><button class="pill sxback" onclick="scrClose()">‹ Gestión del grupo ${esc(S.g)}</button>${[['hoy','🖥️ Ahora'],['ger','📋 Reporte para la gerencia'],['px','🧪 Plastrac']].map(([k,l])=>`<button class="pill${scrTab===k?' new':''}" onclick="scrSetTab('${k}')">${l}</button>`).join('')}</div>`;
+if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
+if(window.cloud&&cloud.mode==='compartido'&&(cloud.mantErr||cloud.bitErr))h+=`<div class="warn">${esc(cloud.mantErr||cloud.bitErr)}</div>`;
+const foot=`<div class="sxfoot"><span>Se actualiza sola · ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}</span><span><button class="pill" onclick="scrFull()">⛶ Pantalla completa</button> <button class="pill" onclick="scrClose()">Salir</button></span></div>`;
+if(scrTab==='px')return h+`<div class="sxpx">`+pxHTML()+`</div>`+foot;
+if(scrTab==='ger')return h+gerHTML(S.machines,bitOpen,mtData(),S.g)+foot;
+{const K=[['det',nS,nS?'hold':'ok','detenidas'],['par',nP,nP?'bad':'ok','paradas'],['cor',L.length+nQ,L.length+nQ?'hold':'ok','correctivos'],['sin',nU,nU?'bad':'ok','sin mecánico'],['fun',S.machines.length-nS-nP,'grn','funcionando']];
+h+=`<div class="sxkpi kp5">${K.map(([k,n,c,l])=>`<button class="${c}${scrKp===k?' sel':''}" aria-expanded="${scrKp===k}" onclick="scrKpi('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`+(scrKp?scrKpHTML(scrKp):'')}
+h+=`<div class="sxgrid"><section class="sxsec"><h2>🔄 Rotación ahora</h2>${scrRot(d)}${breakBanner(d)}</section>`;
+h+=`<section class="sxsec"><h2>🛠️ Correctivos en curso</h2>${scrCor()}</section>`;
+h+=`<section class="sxsec"><h2>⛔ Máquinas detenidas y paradas</h2>${scrStops()}</section></div>`;
+return h+foot}
+
+
+
+/* ---------- Área común: lo que ven todos (también utility y mecánicos) ----------
+   Máquinas detenidas y paradas, prioridades, distribución del turno que está trabajando y solicitudes de asistencia.
+   Nadie cambia la rotación aquí. Supervisores, administrador y mecánicos pueden detener o activar una máquina. */
+let areaOn=false,areaTab='hoy',areaPick=null,turnoSig='',turnoT=null,turnoErr='';
+function areaShown(){return !!(URLAREA||areaOn||(window.cloud&&cloud.isMec&&cloud.isMec()))}
+function areaOpenF(){try{turnoCheck()}catch(e){}areaOn=true;areaPick=null;armed=null;render();window.scrollTo(0,0)}
+function areaCloseF(){areaOn=false;areaPick=null;render();window.scrollTo(0,0)}
+/* Día del turno que corre ahora: el de noche que empezó ayer sigue siendo "ayer" pasada la medianoche. */
+function turnoDay(){const now=Date.now(),t=todayStr(),y=addDays(t,-1);for(const ds of [y,t]){const d=S.days&&S.days[ds];if(!d||!isWork(ds)||!d.start)continue;const s0=new Date(ds+'T'+d.start+':00').getTime();if(now>=s0&&now<s0+(d.hours||2)*36e5*(d.n||6))return ds}return t}
+function turnoData(){const T=turnoDay(),d=S.days&&S.days[T];if(!d||!isWork(T))return {day:T,off:true,shift:S.shift||'dia'};
+const B=(d.blocks||[]).map((b,i)=>{if(!b)return null;const r=b.posts.map((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p)return null;const sel=b.arr[j]||'';return [postLabel(p),sel?pname(sel)+pmark(sel):'',postHeld(p)?1:0]}).filter(Boolean);
+let fx=[],u=[];try{fx=mfList(d,i).map(e=>[e.ms.join(', '),pname(e.pid)])}catch(e){}try{u=Array.from(utIds(d,i)).map(pname)}catch(e){}return {r,fx,u}});
+return {day:T,shift:S.shift||'dia',start:d.start,hours:d.hours,n:d.n,blocks:B}}
+function turnoCheck(){if(!S||!S.g||S.example||!window.cloud||cloud.mode!=='compartido'||!cloud.canWrite||!cloud.canWrite(S.g))return;
+let x;try{x=turnoData()}catch(e){return}const sg=S.g+'|'+JSON.stringify(x);if(sg===turnoSig)return;
+clearTimeout(turnoT);turnoT=setTimeout(()=>cloud.pushTurno(S.g,x).then(r=>{const e=r==='ok'||r==='no'?'':String(r||'');if(r==='ok')turnoSig=sg;if(e!==turnoErr){turnoErr=e;if(areaShown())rr()}}),1500)}
+setInterval(()=>{try{turnoCheck()}catch(e){}},60000);
+const aKind=m=>!m.on?'off':m.hold?'hold':'';
+function aOpen(n){return Object.values(cloud.bit||{}).filter(r=>r&&r.n===n&&!r.b&&!r.del&&r.a).sort((a,b)=>b.a-a.a)[0]}
+function aTurnos(){const now=Date.now(),out=[],T=Object.assign({},cloud.turnos||{});if(S&&S.g&&!S.example){const k=Object.keys(T).find(k=>String(T[k]&&T[k].g)===String(S.g));const c=k&&T[k];let x=null;try{x=turnoData()}catch(e){}if(x&&!x.off&&(!c||c.off||c.day!==x.day))T[k||('_'+S.g)]=Object.assign({},x,{g:String(S.g)})}Object.values(T).forEach(t=>{if(!t||t.off||!t.start||!t.day)return;
+const s0=new Date(t.day+'T'+t.start+':00').getTime(),bl=(t.hours||2)*36e5,e0=s0+bl*(t.n||6);if(now<s0||now>=e0)return;
+out.push({t,i:Math.floor((now-s0)/bl),s0,bl})});return out.sort((a,b)=>String(a.t.g).localeCompare(String(b.t.g),'es',{numeric:true}))}
+function aRows(b){if(!b)return `<p class="sxsub">Este bloque todavía no está generado.</p>`;
+let h=b.r.map(x=>`<div class="rr${x[2]?' h':''}"><b>${esc(x[0])}</b><span>${x[1]?esc(x[1]):'Sin cubrir'}${x[2]?'<small>Detenida</small>':''}</span></div>`).join('');
+if(b.fx&&b.fx.length)h+=b.fx.map(x=>`<div class="rr"><b>${esc(x[0])}</b><span>${esc(x[1])} <small>fijo</small></span></div>`).join('');
+if(b.u&&b.u.length)h+=`<div class="rr"><b>Utility</b><span>${b.u.map(esc).join(', ')}</span></div>`;return h}
+function aRot(){const L=aTurnos(),w=turnoErr?`<p class="sxsub" style="color:#b42318">No se pudo publicar el turno de tu grupo en la planta (${esc(turnoErr)}). Si dice permisos, hay que publicar las reglas nuevas de Firebase.</p>`:'';if(!L.length)return w+`<p class="sxsub">Ahora no hay ningún grupo en turno, o su supervisor todavía no abrió la app hoy.</p>`;
+return w+L.map(({t,i,s0,bl})=>{const lab=k=>bitHM(s0+k*bl)+' – '+bitHM(s0+(k+1)*bl),nb=(t.blocks||[])[i+1];
+return `<div class="rnow"><div class="rh">Grupo ${esc(t.g)} · ${lab(i)}<span>${t.shift==='noche'?'Noche':'Día'} · bloque ${i+1} de ${t.n||6}</span></div>${aRows((t.blocks||[])[i])}</div>`+(nb?`<div class="sxnext"><div class="sxh3">Siguiente: ${lab(i+1)}</div>${nb.r.map(x=>`<span class="sxnx"><b>${esc(x[0])}</b> ${x[1]?esc(x[1]):'Sin cubrir'}</span>`).join('')}</div>`:'')}).join('')}
+function aMachines(can){const M=((cloud.plant||{}).machines||[]).slice(),now=Date.now();if(!M.length)return `<p class="sxsub">Todavía no hay máquinas en la planta compartida.</p>`;
+const n=M.filter(m=>m.prio).length,col=m=>{if(!m.prio||!n)return 'var(--muted)';return `hsl(${n<2?0:Math.round(120*(m.prio-1)/(n-1))} 72% 40%)`};
+M.sort((a,b)=>(a.prio||999)-(b.prio||999)||a.n-b.n);
+return M.map(m=>{const k=aKind(m),o=k&&aOpen(m.n);let act='';
+if(can){if(k)act=`<button class="pill" onclick="areaStart(${m.n})">▶ Activar</button>`;else act=areaPick===m.n?'':`<button class="pill" onclick="areaPick=${m.n};rr()">⏸ Detener</button>`}
+let h=`<div class="sxrow ${k==='off'?'bad':k==='hold'?'hold':''}"><b class="sxn">${m.n}</b><div class="sxtx">${m.prio?`<span style="background:${col(m)};color:#fff;font-weight:800;padding:2px 8px;border-radius:8px">Prioridad ${m.prio}</span> `:''}<b>${k?bitKL(k):'✓ Funcionando'}</b>${k?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):''):''}<div class="sxmeta">Línea ${m.line||'?'}${o?' · desde '+bitHM(o.a)+(o.por?' · '+esc(o.por):''):''}</div></div><div class="sxdur">${o?bitDur(now-o.a):''} ${act}</div></div>`;
+if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p style="margin:0 0 6px"><b>Detener máquina ${m.n}</b></p><select id="ar_r"><option value="">Motivo…</option>${reasonOpts('')}</select><input id="ar_n" placeholder="Nota (opcional)" style="margin-top:6px"><div class="pbar" style="margin-top:8px"><button class="btn" style="margin-top:0" onclick="areaStop(${m.n})">Detener</button><button class="btn soft" style="margin-top:0" onclick="areaPick=null;rr()">Cancelar</button></div></div>`;
+return h}).join('')}
+function aCor(){const M=cloud.mant||{},G=M.gente||{},A=Object.values(M.cor||{}).filter(x=>x&&x.id&&!x.del&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0));
+return corSecHTML(A,G,((cloud.plant||{}).machines||[]),aOpen,mtCanAct(),now0=>now0-12*36e5)}
+function areaHTML(){const c=window.cloud||{},t=new Date();
+let h=`<div class="sxtop"><div><div class="sxg">🏭 Planta PCI</div><div class="sxdate">Hoy en la planta · cada supervisor cambia su rotación en la página de su grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
+if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
+if(!c.user&&!c.ready){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
+if(!c.user){h+=`<div class="cbox"><p style="margin:0"><b>Entra con tu correo de Google</b> para ver la planta.</p><p class="sub">El administrador tiene que haberte agregado al equipo.</p><button class="btn" onclick="cloud.signIn()">Entrar con Google</button>${c.err?`<div class="warn">${esc(c.err)}</div>`:''}</div>`;return h+areaFoot(c)}
+if(c.mode==='sinacceso'){h+=`<div class="cbox"><p style="margin:0"><b>🔒 Sin acceso</b></p><p class="sub">Tu correo ${esc(c.user.email)} no está en el equipo. Pide a la administradora que te agregue (como Mecánico / pantalla o Solo ver).</p></div>`;return h+areaFoot(c)}
+if(c.mode!=='compartido'){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
+const can=!!(c.canStop&&c.canStop()),M=(c.plant||{}).machines||[],nS=M.filter(m=>aKind(m)==='hold').length,nP=M.filter(m=>aKind(m)==='off').length,nC=Object.values((c.mant||{}).cor||{}).filter(x=>x&&!x.del&&!x.fin&&x.n!=null).length;
+{const A=corAll(),Pn=A.filter(x=>!x.fin),nQ=corNoSol(A,M).length,G=mtData().gente,nU=Pn.filter(x=>!corNames(x,G).length).length+nQ;
+const K=[['det',nS,nS?'hold':'ok','detenidas'],['par',nP,nP?'bad':'ok','paradas'],['cor',Pn.length+nQ,Pn.length+nQ?'hold':'ok','correctivos'],['sin',nU,nU?'bad':'ok','sin mecánico'],['fun',M.length-nS-nP,'grn','funcionando']];
+h+=`<div class="sxkpi kp5">${K.map(([k,n,c,l])=>`<button class="${c}${scrKp===k?' sel':''}" aria-expanded="${scrKp===k}" onclick="scrKpi('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`+(scrKp?scrKpHTML(scrKp):'')}
+h+=encBanner(c.mant||{});
+if(c.plantErr||c.bitErr)h+=`<div class="warn">${esc(c.plantErr||c.bitErr)}</div>`;
+if(!URLAREA&&!(c.isMec&&c.isMec())&&S&&S.g)h+=`<div class="sxtabs"><button class="pill sxback" onclick="areaCloseF()">‹ Gestión del grupo ${esc(S.g)}</button></div>`;
+const TB=[['hoy','🏭 Hoy'],['ger','📋 Reporte para la gerencia'],['px','🧪 Plastrac'],['bit','📒 Bitácora']];
+h+=`<div class="pbar" style="margin:4px 0 10px">${TB.map(([k,l])=>`<button class="pill${areaTab===k?' new':''}" onclick="areaTab='${k}';areaPick=null;rr()">${l}</button>`).join('')}</div>`;
+if(areaTab==='px')return h+(pxCanEdit()&&!pxEdit?`<button class="btn" onclick="pxEdit='new';rr()">+ Nueva calibración</button>`:'')+pxHTML()+areaFoot(c);
+if(areaTab==='bit')return h+aBit()+areaFoot(c);
+if(areaTab==='ger')return h+gerHTML(((c.plant||{}).machines||[]),aOpen,c.mant||{},'')+areaFoot(c);
+h+=avisosHTML();
+h+=`<div class="sxgrid"><section class="sxsec"><h2>🔄 Distribución del turno</h2>${aRot()}</section>`;
+h+=`<section class="sxsec"><h2>⛔ Máquinas y prioridades</h2>${can?'<p class="sub" style="margin-top:0">Al detener o activar una máquina, el tiempo empieza o deja de contar en la bitácora.</p>':''}${aMachines(can)}</section>`;
+h+=`<section class="sxsec"><h2>🛠️ Correctivos en curso</h2>${aCor()}</section></div>`;
+return h+areaFoot(c)}
+
+/* Bitácora de la planta (solo ver): paradas y detenciones de los últimos 7 días, de los 4 grupos. */
+function aBit(){const now=Date.now(),s0=now-7*864e5,L=Object.values(cloud.bit||{}).filter(r=>r&&r.a&&!r.del&&(r.b||now)>=s0).sort((a,b)=>b.a-a.a);
+let h=`<h2 style="margin-bottom:4px">📒 Bitácora de máquinas</h2><p class="sub" style="margin-top:0">Últimos 7 días, los cuatro grupos. Se anota sola al detener o activar una máquina. Abajo, los tiempos de los correctivos.</p>`;
+if(!L.length)return h+`<p class="sxok">✓ Sin paradas en los últimos 7 días</p>`+aCorHist(s0,now);
+const sm=bitSum(L,s0);h+=`<div class="cbox"><b>Tiempo por motivo</b>${sm.map(x=>`<div class="sxmini"><b>${esc(x.r)}</b> ${x.c} vez${x.c>1?'es':''} <span>${bitDur(x.ms)}</span></div>`).join('')}</div>`;
+h+=L.slice(0,150).map(r=>`<div class="sxrow ${r.b?'':(r.k==='off'?'bad':'hold')}"><b class="sxn">${esc(r.n)}</b><div class="sxtx"><b>${bitKL(r.k)}</b> · ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''}<div class="sxmeta">${esc(fmtD(bitYMD(r.a)))} ${bitHM(r.a)} → ${r.b?bitHM(r.b):'sigue'}${r.por?' · '+esc(r.por):''}${r.porFin?' · activó '+esc(r.porFin):''}${r.g?' · grupo '+esc(r.g):''}</div></div><div class="sxdur">${bitDur((r.b||now)-r.a)}</div></div>`).join('');
+h+=aCorHist(s0,now);
+return h}
+function aCorHist(s0,now){const M=cloud.mant||{},CL=corHistList(s0,now+1,M.cor||{});corCSVL=CL;corCSVG=M.gente||{};return corHistHTML(CL,corCSVG)}
+function areaFoot(c){const back=!URLAREA&&!(c.isMec&&c.isMec())&&S&&S.g;
+return `<div class="sxfoot"><span>${c.user?esc(c.name||c.user.email)+' · ':''}se actualiza sola</span><span>${back?'<button class="pill" onclick="areaCloseF()">‹ Volver al grupo</button> ':''}<button class="pill" onclick="scrFull()">⛶ Pantalla completa</button>${c.user?` <button class="pill" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir'}</button>`:''}</span></div>`}
+function aEdit(n,f){const c=cloud;if(!c.canStop||!c.canStop()){notice={t:'Tu acceso es solo para ver.',bad:true};rr();return null}
+const P=JSON.parse(JSON.stringify(c.plant||{})),m=(P.machines||[]).find(x=>x.n===n);if(!m){notice={t:'No se encontró la máquina '+n+'.',bad:true};rr();return null}
+const now=Date.now(),who=c.name||(c.user&&c.user.email)||'',op=aOpen(n),out=[];if(op)out.push(Object.assign({},op,{b:now,porFin:who}));f(m,now,who,out);return {P,out}}
+async function areaStop(n){const r=($('#ar_r')||{}).value||'',nt=String(($('#ar_n')||{}).value||'').trim();if(!r){notice={t:'Elige el motivo.',bad:true};return rr()}
+const x=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note=nt;out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt,a:now,b:0,por:who,g:''})});if(!x)return;
+const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
+await cloud.pushBit(x.out);areaPick=null;notice={t:'Máquina '+n+' detenida. El tiempo empezó a contar.'};rr()}
+async function areaStart(n){if(armed!=='ast'+n){armed='ast'+n;notice={t:'Toca otra vez «▶ Activar» para poner la máquina '+n+' a funcionar.'};return rr()}armed=null;
+const x=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note=''});if(!x)return;
+const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
+if(x.out.length)await cloud.pushBit(x.out);notice={t:'Máquina '+n+' activa. Se dejó de contar el tiempo.'};rr()}
+setInterval(()=>{if(ready&&areaShown()&&!printing&&!cloudBusy())rr()},30000);
 
 /* ---------- Avisos a supervisores (cloud.js): se quedan hasta que todos los marcan como vistos ---------- */
 let avOpen=false;const avAlerted=new Set();
@@ -2219,11 +2787,11 @@ function unlockBox(){return unlockOpen?`<div class="cbox" style="border-color:va
 const isRO=()=>!!(S&&S.g&&!S.example&&((window.cloud&&cloud.readOnly&&cloud.readOnly())||devLocked()));
 function myTabs(){
 if(isRO())return [['hoy','Hoy'],['bitacora','Bitácora'],['plan','Plan'],['vacaciones','Vacaciones'],['calendario','Mes'],['plastrac','Plastrac'],['ayuda','Cómo usar']];
-const T=[['hoy','Hoy'],['maquinas','Máquinas'],['puestos','Puestos'],['personal','Personal'],['vacaciones','Vacaciones'],['calendario','Mes'],['reporte','Reporte'],['bitacora','Bitácora'],['avisos','Avisos'],['plan','Plan'],['grupo','Grupo'],['plastrac','Plastrac'],['ayuda','Cómo usar']];
+const T=[['hoy','Hoy'],['maquinas','Máquinas'],['puestos','Puestos'],['personal','Personal'],['vacaciones','Vacaciones'],['overtime','Overtime y extras'],['calendario','Mes'],['reporte','Reporte'],['bitacora','Bitácora'],['avisos','Avisos'],['plan','Plan'],['grupo','Grupo'],['plastrac','Plastrac'],['ayuda','Cómo usar']];
 if(window.cloud&&cloud.isAdmin&&cloud.isAdmin()&&!S.example)T.splice(T.length-1,0,['equipo','Equipo']);
 return T}
 /* Solo ver: se desactiva todo lo que cambia datos; quedan pestañas, fechas, imprimir y copiar. */
-const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV']);
+const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','corDoneX','scrKpi','scrOpen','scrClose','scrFull','areaCloseF','areaOpenF']);
 const roName=a=>{const m=String(a||'').trim().match(/^[A-Za-z_$][\w$.]*/);return m?m[0]:''};
 function roAllowed(el){for(const at of ['onclick','onchange','oninput']){const v=el.getAttribute(at);if(v&&!RO_OK.has(roName(v)))return false}return true}
 function roLock(){const app=$('#app');if(!app)return;const ro=isRO();app.classList.toggle('ro',ro);if(!ro)return;
@@ -2234,7 +2802,7 @@ app.querySelectorAll('input:not([type=date]):not([type=month]),textarea,select')
 function openTeam(){teamOpen=true;teamEdit=null;armed=null;render();window.scrollTo(0,0)}
 let claimName='';
 async function claimAdmin(){const v=($('#adn')&&$('#adn').value||'').trim();if(v)claimName=v;if(armed!=='claim'){armed='claim';rr();const i=$('#adn');if(i)i.value=claimName;return}armed=null;const n=claimName;notice={t:'Activando el equipo…'};rr();const r=await cloud.claimAdmin(n);notice=r==='ok'?{t:'Listo: eres el administrador. Ahora agrega a tu equipo en «👥 Administrar equipo».'}:{t:r,bad:true};rr()}
-const ROLES=[['supervisor','Supervisor','Edita la rotación de su grupo'],['utility','Solo ver','Ve la rotación y los descansos, no cambia nada'],['admin','Administrador','Maneja el equipo y todos los grupos']];
+const ROLES=[['supervisor','Supervisor','Edita la rotación de su grupo'],['utility','Solo ver','Ve la rotación y los descansos, no cambia nada'],['admin','Administrador','Maneja el equipo y todos los grupos'],['mecanico','Mecánico / pantalla','Sin grupo: ve el área común y detiene o activa máquinas']];
 const parseGs=v=>String(v||'').split(/[,;\s]+/).map(x=>x.trim().replace(/^grupo/i,'')).filter(Boolean);
 function memberForm(m){const isMe=m&&m.email===String(cloud.user.email||'').toLowerCase();const r=m?m.rol:'supervisor';
 return `<div class="cbox"><h2 style="margin-top:0">${m?'Cambiar a '+esc(m.nombre||m.email):'Agregar a una persona'}</h2>
@@ -2258,7 +2826,7 @@ return h}
 async function saveMember(email){const isNew=!email;email=email||($('#tm_e')&&$('#tm_e').value)||'';const n=$('#tm_n')?$('#tm_n').value:'';const me=String(cloud.user.email||'').toLowerCase();const self=email.toLowerCase()===me;
 const r=self?'admin':($('#tm_r')?$('#tm_r').value:'supervisor');const gs=self?[]:parseGs($('#tm_g')?$('#tm_g').value:'');
 if(isNew&&cloud.members.some(m=>m.email===email.trim().toLowerCase())){notice={t:'Esa persona ya está en el equipo. Toca «Cambiar» en su tarjeta.',bad:true};return rr()}
-if(r!=='admin'&&!gs.length){notice={t:'Escribe al menos un grupo para esa persona.',bad:true};return rr()}
+if(r!=='admin'&&r!=='mecanico'&&!gs.length){notice={t:'Escribe al menos un grupo para esa persona.',bad:true};return rr()}
 const res=await cloud.saveMember(email,r,n,gs);if(res==='ok'){teamEdit=null;notice={t:'Guardado. La persona entra a la app con ese correo y verá su grupo.'}}else notice={t:res,bad:true};rr()}
 async function delMember(email){const k='dm:'+email;if(armed!==k){armed=k;return rr()}armed=null;const res=await cloud.delMember(email);notice=res==='ok'?{t:'Quitada del equipo. Su grupo se borra de sus aparatos la próxima vez que abran la app.'}:{t:res,bad:true};rr()}
 /* Nube: entrar con Google y sincronizar los grupos entre aparatos (cloud.js). */
@@ -2267,7 +2835,7 @@ const err=c.err?`<p class="sub" style="color:var(--bad);margin:8px 0 0">${esc(c.
 if(!c.ready)return `<div class="cbox"><b>☁ Conectando con la nube…</b>${err}</div>`;
 if(!c.user)return `<div class="cbox"><h2 style="margin-top:0">☁ Sincronizar con tu correo</h2><p class="sub">Entra con tu cuenta de Google y tus grupos se guardan en la nube. Lo que cambies en el teléfono aparece solo en la computadora o la tablet donde entres con el mismo correo.</p><button class="btn" style="margin-top:0" onclick="cloud.signIn()">Entrar con Google</button>${err}</div>`;
 if(!c.mode)return `<div class="cbox"><b>☁ Revisando tu acceso…</b> ${esc(c.user.email)}${err}</div>`;
-const outB=`<button class="btn soft" style="margin-top:10px" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir de la cuenta'}</button>`;
+const outB=`<button class="btn soft" style="margin-top:10px" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir (tus grupos se borran de este aparato; siguen en la nube)':'Salir de la cuenta'}</button>`;
 if(c.mode==='sinacceso')return `<div class="cbox"><p style="margin:0"><b>🔒 Sin acceso</b></p><p class="sub" style="margin:4px 0 0">Tu correo ${esc(c.user.email)} no está en el equipo. Pide al administrador que te agregue con este correo. Mientras tanto, lo que hagas queda solo en este aparato.</p>${err}${outB}</div>`;
 const roleTxt=c.mode==='compartido'?` · ${({admin:'Administrador',supervisor:'Supervisor',utility:'Solo ver'})[c.role]||''}${c.role!=='admin'?' · '+(c.groups.length?'Grupo '+c.groups.map(esc).join(', '):'sin grupo asignado'):''}`:'';
 const claim=c.canClaim?`<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--line)"><b>👥 Activar el equipo</b><p class="sub" style="margin:4px 0 8px">Te vuelves administrador: agregas a los supervisores y utilities con su correo, les das su rol y su grupo, y los quitas cuando se vayan. Tus grupos pasan a la nube del equipo. Antes tienen que estar pegadas las reglas nuevas en Firebase.</p><label for="adn" style="margin-top:0">Tu nombre</label><input id="adn" placeholder="Ej. Aramis" autocomplete="off"><button class="btn" onclick="claimAdmin()">${armed==='claim'?'Toca otra vez para activar':'Hacerme administrador'}</button></div>`:'';
@@ -2279,17 +2847,17 @@ async function syncPush(){if(!S||!S.g)return;if(armed!=='spush'){armed='spush';r
 function cloudOut(){if(armed!=='cout'){armed='cout';return rr()}armed=null;cloud.signOut()}
 function cloudBusy(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 let cloudKey='';
-function cloudUI(){if(!ready||printing)return;const c=window.cloud||{};const k=[c.mode,c.role,(c.groups||[]).join(','),c.user&&c.user.uid,(c.avisos||[]).map(a=>a.id+':'+Object.keys(a.vistos||{}).length).join(','),c.avErr||''].join('|');const roleChanged=k!==cloudKey;cloudKey=k;if((roleChanged||teamOpen||!S||!S.g||tab==='grupo'||tab==='equipo'||tab==='plan')&&!cloudBusy()){const keep={};document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>{if(e.value)keep[e.id]=e.value});rr();for(const id in keep){const e=document.getElementById(id);if(e&&!e.value)e.value=keep[id]}}}
+function cloudUI(){if(!ready||printing)return;const c=window.cloud||{};const k=[c.mode,c.role,(c.groups||[]).join(','),c.user&&c.user.uid,(c.avisos||[]).map(a=>a.id+':'+Object.keys(a.vistos||{}).length).join(','),c.avErr||''].join('|');const roleChanged=k!==cloudKey;cloudKey=k;if((roleChanged||teamOpen||areaShown()||!S||!S.g||tab==='grupo'||tab==='equipo'||tab==='plan')&&!cloudBusy()){const keep={};document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>{if(e.value)keep[e.id]=e.value});rr();for(const id in keep){const e=document.getElementById(id);if(e&&!e.value)e.value=keep[id]}}}
 let cloudWait=null;
 function cloudApply(g,o,force){g=String(g);if(!o||typeof o!=='object')return;o.g=g;
 if(S&&String(S.g)===g&&!S.example){if(!force&&(saveT||cloudBusy())){clearTimeout(cloudWait);cloudWait=setTimeout(()=>cloudApply(g,o),2000);return}
 const t=tab;lsSet(GKEY+'g:'+g,o);S=o;prepS();if(plantOn())plantMerge(cloud.plant);tab=t;if(!printing)rr();return}
-lsSet(GKEY+'g:'+g,o);if(!S||!S.g)render()}
+lsSet(GKEY+'g:'+g,o);if(URLG===g&&!urlDone&&(!S||!S.g)){urlDone=true;return openGroup(g)}if(!S||!S.g)render()}
 function cloudRemove(g){g=String(g);lsDel(GKEY+'g:'+g);if(S&&String(S.g)===g&&!S.example){clearTimeout(saveT);saveT=null;S=defaults();SHIFT='dia';tab='hoy';notice={t:'El grupo '+g+' se borró desde otro aparato.'};render()}else if(!S||!S.g)render()}
 
 /* Arranque: abre el último grupo usado en este dispositivo. */
 (function(){
-const last=lsGet(GKEY+'last');let o=last!=null?lsGet(GKEY+'g:'+last):null;
+const last=URLG!=null?URLG:lsGet(GKEY+'last');let o=last!=null?lsGet(GKEY+'g:'+last):null;if(URLG!=null&&o)urlDone=true;
 if(o){let msg=null;if(!o.machines){o=convertSimple(o);msg='El grupo '+o.g+' se pasó a la versión completa. Revisa Máquinas, Personal y Desayuno y almuerzo.'}S=o;prepS();date=nextShift();notice=msg?{t:msg}:null;if(msg)saveNow()}
 else{S=defaults();SHIFT='dia'}
 ready=true;render();

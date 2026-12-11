@@ -338,9 +338,24 @@ function listenTurnos() {
     const T = {}; s.forEach(d => { T[d.id] = d.data() }); C.turnos = T; ui();
   }, () => { C.turnos = {}; ui() });
 }
+/* Firestore no acepta listas dentro de listas ni valores «undefined» (da invalid-argument).
+   Cada fila [puesto, nombre, detenida] se guarda como {0:…,1:…,2:…}: se lee igual con x[0], x[1], x[2]. */
+function fsSafe(v, inArr) {
+  if (v === undefined) return null;
+  if (Array.isArray(v)) {
+    const a = v.map(x => fsSafe(x, true));
+    if (!inArr) return a;
+    const o = {}; a.forEach((x, i) => { o[i] = x }); return o;
+  }
+  if (v && typeof v === 'object') {
+    const o = {}; Object.keys(v).forEach(k => { if (v[k] !== undefined) o[k] = fsSafe(v[k], false) }); return o;
+  }
+  if (typeof v === 'number' && !isFinite(v)) return null;
+  return v;
+}
 C.pushTurno = async (g, data) => {
   if (!shared() || !C.canWrite(g)) return 'no';
-  try { await F.setDoc(F.doc(db, 'turnos', docId(g)), Object.assign({}, data, { g: String(g), por: C.user.email || '', ms: Date.now() })); return 'ok' }
+  try { await F.setDoc(F.doc(db, 'turnos', docId(g)), fsSafe(Object.assign({}, data, { g: String(g), por: C.user.email || '', ms: Date.now() }))); return 'ok' }
   catch (e) { return msg(e) }
 };
 

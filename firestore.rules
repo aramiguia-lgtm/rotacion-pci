@@ -8,12 +8,18 @@ service cloud.firestore {
     function memberPath() { return /databases/$(database)/documents/miembros/$(em()); }
     function isMember() { return signedIn() && exists(memberPath()); }
     function me() { return get(memberPath()).data; }
-    function isAdmin() { return isMember() && me().rol == 'admin'; }
+    // Acceso completo por días: un utility con tmpDe/tmpHasta trabaja como supervisor solo entre esas horas.
+    function rol() {
+      let m = me();
+      return (m.rol == 'utility' && ('tmpDe' in m) && ('tmpHasta' in m)
+        && request.time >= m.tmpDe && request.time < m.tmpHasta) ? 'supervisor' : m.rol;
+    }
+    function isAdmin() { return isMember() && rol() == 'admin'; }
     function hasGroup(gid) { return isMember() && gid in me().docs; }
-    function canEdit(gid) { return isAdmin() || (hasGroup(gid) && me().rol == 'supervisor'); }
-    function isSup() { return isMember() && me().rol in ['admin', 'supervisor']; }
+    function canEdit(gid) { return isAdmin() || (hasGroup(gid) && rol() == 'supervisor'); }
+    function isSup() { return isMember() && rol() in ['admin', 'supervisor']; }
     function validRole() { return request.resource.data.rol in ['admin', 'supervisor', 'utility', 'mecanico']; }
-    function isMec() { return isMember() && me().rol == 'mecanico'; }
+    function isMec() { return isMember() && rol() == 'mecanico'; }
 
     // Grupos personales (antes de activar el administrador). Solo el dueño.
     match /usuarios/{uid}/{rest=**} {
@@ -42,7 +48,7 @@ service cloud.firestore {
     // Planta compartida: máquinas y puestos de los 4 grupos. Todos la ven; la cambian supervisores y administrador.
     match /planta/{doc} {
       allow read: if isMember();
-      allow write: if isAdmin() || (isMember() && me().rol == 'supervisor')
+      allow write: if isAdmin() || (isMember() && rol() == 'supervisor')
         || (isMec() && doc in ['main', 'bitacora', 'mantenimiento']);
     }
 

@@ -1277,9 +1277,9 @@ function remNextHTML(){if(!S||!Array.isArray(S.rem))return '';const A=S.rem.filt
 setInterval(remTick,5000);setInterval(()=>{try{planTick()}catch(e){}},15000);
 
 let cfgOpen=false;
-function toggleCfg(){const CFG=['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'];if(CFG.includes(tab)){cfgOpen=false;tab='hoy'}else cfgOpen=!cfgOpen;rr()}
+function toggleCfg(){eqOk=false;const CFG=['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'];if(CFG.includes(tab)){cfgOpen=false;tab='hoy'}else cfgOpen=!cfgOpen;rr()}
 let vacOpen=false;
-function setTab(t){vacOpen=false;plEdit=null;pxEdit=null;if(!['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'].includes(t))cfgOpen=false;if(t!=='personal')evLock();printing=false;tab=t;armed=null;render();window.scrollTo(0,0)}
+function setTab(t){eqOk=false;eqBad=false;vacOpen=false;plEdit=null;pxEdit=null;if(!['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'].includes(t))cfgOpen=false;if(t!=='personal')evLock();printing=false;tab=t;armed=null;render();window.scrollTo(0,0)}
 /* Reordenar arrastrando: dejar presionado un puesto u operario y moverlo (como los iconos del teléfono). */
 let DG=null;
 function dgRows(dk){return [...document.querySelectorAll('.prow[data-dk="'+dk+'"]')]}
@@ -1301,7 +1301,7 @@ document.addEventListener('click',e=>{if(Date.now()-dgNoClick<400&&e.target.clos
 function rr(){if(DG&&DG.on){DG.pend=1;return}const y=window.scrollY;render();window.scrollTo(0,y)}
 function render(){
 try{vacRepTick();needTick()}catch(e){}
-if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
+if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;eqOk=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
 teamOpen=false;
 if(areaShown()){document.body.classList.remove('scr');$('#app').innerHTML=areaHTML();notice=null;return}
 document.body.classList.toggle('scr',!!(scrOn&&S&&S.g&&!printing));
@@ -2831,6 +2831,12 @@ plMine.add(t.id);S.plan=(S.plan||[]).concat([t]);save();notice={t:'Tarea agregad
 function rmPlan(id){if(armed!=='pl'+id){armed='pl'+id;return rr()}armed=null;S.plan=(S.plan||[]).filter(t=>t.id!==id);save();rr()}
 /* ---------- Equipo y roles ---------- */
 let teamOpen=false,teamEdit=null;
+/* Equipo con contraseña: la app está en la pantalla de la planta, así que los correos y roles
+   se piden con PIN cada vez que se entra a Equipo (no se recuerda entre visitas). */
+const EQ_PIN='0527';let eqOk=false,eqBad=false;
+function eqPinHTML(){return `<div class="cbox"><p style="margin:0"><b>🔒 Equipo protegido</b></p><p class="sub">Escribe la contraseña para ver y cambiar el equipo.</p><input id="eqpin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Contraseña" placeholder="Contraseña" onkeydown="if(event.key==='Enter')eqTry()">${eqBad?'<div class="warn">Contraseña incorrecta.</div>':''}<button class="btn" onclick="eqTry()">Entrar</button></div>`}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&eqOk){eqOk=false;if(tab==='equipo'||teamOpen)rr()}});
+function eqTry(){const i=$('#eqpin');const v=(i&&i.value||'').trim();if(i)i.value='';if(v===EQ_PIN){eqOk=true;eqBad=false}else eqBad=true;rr();if(!eqOk)setTimeout(()=>{const e=$('#eqpin');if(e)e.focus()},0)}
 /* Bloqueo de este aparato (computadora compartida): sin la contraseña se ve como un utility (solo ver). */
 const LOCKK='rotgrupos:lock';let devUnlocked=false,devLastAct=Date.now(),unlockOpen=false,unlockVal='';
 const devLock=()=>{try{return JSON.parse(localStorage.getItem(LOCKK)||'null')}catch(e){return null}};
@@ -2864,7 +2870,7 @@ app.querySelectorAll('[onclick],[onchange],[oninput]').forEach(el=>{if(roAllowed
 app.querySelectorAll('input:not([type=date]):not([type=month]),textarea,select').forEach(el=>{if(roAllowed(el)&&(el.getAttribute('onchange')||el.getAttribute('oninput')))return;el.disabled=true;el.classList.add('rolk')})}
 ['click','change','input'].forEach(ev=>document.addEventListener(ev,e=>{if(!isRO())return;const el=e.target.closest&&e.target.closest('[onclick],[onchange],[oninput]');if(el&&el.closest('#app')&&!roAllowed(el)){e.stopPropagation();e.preventDefault()}},true));
 
-function openTeam(){teamOpen=true;teamEdit=null;armed=null;render();window.scrollTo(0,0)}
+function openTeam(){eqOk=false;eqBad=false;teamOpen=true;teamEdit=null;armed=null;render();window.scrollTo(0,0)}
 let claimName='';
 async function claimAdmin(){const v=($('#adn')&&$('#adn').value||'').trim();if(v)claimName=v;if(armed!=='claim'){armed='claim';rr();const i=$('#adn');if(i)i.value=claimName;return}armed=null;const n=claimName;notice={t:'Activando el equipo…'};rr();const r=await cloud.claimAdmin(n);notice=r==='ok'?{t:'Listo: eres el administrador. Ahora agrega a tu equipo en «👥 Administrar equipo».'}:{t:r,bad:true};rr()}
 const ROLES=[['supervisor','Supervisor','Edita la rotación de su grupo'],['utility','Solo ver','Ve la rotación y los descansos, no cambia nada'],['admin','Administrador','Maneja el equipo y todos los grupos'],['mecanico','Mecánico / pantalla','Sin grupo: ve el área común y detiene o activa máquinas']];
@@ -2877,6 +2883,7 @@ ${isMe?'':`<label for="tm_r">Rol</label><select id="tm_r">${ROLES.map(([k,l,d])=
 ${isMe?'':`<label for="tm_g">Grupos (números, separados por coma)</label><input id="tm_g" inputmode="numeric" value="${esc((m&&m.grupos||[]).join(', '))}" placeholder="Ej. 3"><p class="sub" style="margin:4px 0 0">Grupos en la nube: ${cloud.allGroups.length?cloud.allGroups.map(esc).join(', '):'ninguno todavía'}. El administrador ve todos sin asignarlos.</p>`}
 <div class="pbar" style="margin-top:12px"><button class="btn" style="margin-top:0" onclick="saveMember(${m?`'${esc(m.email)}'`:'null'})">Guardar</button><button class="btn soft" style="margin-top:0" onclick="teamEdit=null;rr()">Cancelar</button></div></div>`}
 function equipoHTML(){const c=window.cloud;if(!c||!c.isAdmin())return `<p class="sub">Solo el administrador ve esta parte.</p>`;
+if(!eqOk)return eqPinHTML();
 let h=`<p class="sub">Cada persona entra con su correo de Google. Supervisor: edita su grupo. Solo ver: ve la rotación de su grupo sin poder cambiarla. Si alguien se va, quítalo y su grupo se borra de sus aparatos; luego asigna el grupo a otra persona.</p>`;
 if(teamEdit==='new')h+=memberForm(null);else h+=`<button class="btn" onclick="teamEdit='new';rr()">+ Agregar persona</button>`;
 const me=String(c.user.email||'').toLowerCase();

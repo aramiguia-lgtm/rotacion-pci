@@ -1277,9 +1277,9 @@ function remNextHTML(){if(!S||!Array.isArray(S.rem))return '';const A=S.rem.filt
 setInterval(remTick,5000);setInterval(()=>{try{planTick()}catch(e){}},15000);
 
 let cfgOpen=false;
-function toggleCfg(){const CFG=['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'];if(CFG.includes(tab)){cfgOpen=false;tab='hoy'}else cfgOpen=!cfgOpen;rr()}
+function toggleCfg(){eqOk=false;const CFG=['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'];if(CFG.includes(tab)){cfgOpen=false;tab='hoy'}else cfgOpen=!cfgOpen;rr()}
 let vacOpen=false;
-function setTab(t){vacOpen=false;plEdit=null;pxEdit=null;if(!['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'].includes(t))cfgOpen=false;if(t!=='personal')evLock();printing=false;tab=t;armed=null;render();window.scrollTo(0,0)}
+function setTab(t){eqOk=false;eqBad=false;vacOpen=false;plEdit=null;pxEdit=null;if(!['vacaciones','overtime','calendario','grupo','equipo','plastrac','ayuda'].includes(t))cfgOpen=false;if(t!=='personal')evLock();printing=false;tab=t;armed=null;render();window.scrollTo(0,0)}
 /* Reordenar arrastrando: dejar presionado un puesto u operario y moverlo (como los iconos del teléfono). */
 let DG=null;
 function dgRows(dk){return [...document.querySelectorAll('.prow[data-dk="'+dk+'"]')]}
@@ -1301,11 +1301,12 @@ document.addEventListener('click',e=>{if(Date.now()-dgNoClick<400&&e.target.clos
 function rr(){if(DG&&DG.on){DG.pend=1;return}const y=window.scrollY;render();window.scrollTo(0,y)}
 function render(){
 try{vacRepTick();needTick()}catch(e){}
-if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
+if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;eqOk=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
 teamOpen=false;
 if(areaShown()){document.body.classList.remove('scr');$('#app').innerHTML=areaHTML();notice=null;return}
 document.body.classList.toggle('scr',!!(scrOn&&S&&S.g&&!printing));
 if(!S||!S.g){$('#app').innerHTML=startHTML();return}
+if(grpLocked()){document.body.classList.remove('scr');$('#app').innerHTML=grpGateHTML();notice=null;setTimeout(()=>{const i=$('#gpin');if(i&&!document.activeElement.matches('input'))i.focus()},0);return}
 if(!bitSnap||bitSnap._g!==S.g)bitSnapNow();
 if(scrOn&&!printing){$('#app').innerHTML=screenHTML();notice=null;nightDom($('#app'));return}
 const d=day();
@@ -1313,7 +1314,7 @@ if(printing){$('#app').innerHTML=printHTML(d);nightDom($('#app'));if(onZebra())f
 if(tab==='hoy'&&!d.blocks.some(Boolean)&&canGen()&&isWork(date)){autoGen=true;try{gen(0)}finally{autoGen=false}}
 else if(tab==='hoy'&&date>todayStr()&&stale(d)&&canGen()){autoGen=true;try{gen(0)}finally{autoGen=false}notice=notice||{t:'La rotación de '+fmtD(date)+' se rehízo con los puestos actuales.'}}
 else if(stale(d))d.dirty=true;
-let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&cloud.on&&!S.example?'<button class="pill" onclick="syncGo()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Planta</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button><button class="pill" onclick="zoomNext()" title="Agrandar o achicar todo">🔍 ${Math.round(zoomV*100)}%</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
+let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div>${grpBarHTML()}</div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&cloud.on&&!S.example?'<button class="pill" onclick="syncGo()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Planta</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button><button class="pill" onclick="zoomNext()" title="Agrandar o achicar todo">🔍 ${Math.round(zoomV*100)}%</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
 if(S.example)h+=`<div class="ex">Estás viendo un ejemplo con nombres inventados. No se guarda. Para tu grupo, toca «+ Nuevo grupo».</div>`;
 const TABS=myTabs();if(!TABS.some(t=>t[0]===tab))tab='hoy';
 h+=unlockBox()+(devLocked()?'':avisosHTML());
@@ -2056,7 +2057,7 @@ return h;
 function pickShift(v){newShift=v;const g=$('#ng')?$('#ng').value:'';render();const i=$('#ng');if(i)i.value=g}
 function prepS(){(S.people||[]).forEach(p=>{if(p.role==='util')p.role='utl'});evLock();SHIFT=S.shift==='noche'?'noche':'dia';if(!S.cal)S.cal=calDef();fixS();ensureBreaks();if(!Array.isArray(S.machines))S.machines=[];if(!Array.isArray(S.posts))S.posts=[]}
 function enterGroup(o,msg,t){S=o;prepS();if(plantOn())plantMerge(cloud.plant);printing=false;repShow=null;armed=null;fromSel=null;lvOpen=false;ltOpen=false;tab=t||'hoy';calM=todayStr().slice(0,7);date=nextShift();notice=msg?{t:msg}:null;if(!S.example){saveNow()}render();window.scrollTo(0,0)}
-function openGroup(g){let o=lsGet(GKEY+'g:'+g);if(!o){notice={t:'No se encontró ese grupo.',bad:true};return render()}let msg=null;if(!o.machines){o=convertSimple(o);msg='El grupo '+o.g+' se pasó a la versión completa. Revisa Máquinas, Personal y Desayuno y almuerzo.'}enterGroup(o,msg)}
+function openGroup(g){gOpen=null;let o=lsGet(GKEY+'g:'+g);if(!o){notice={t:'No se encontró ese grupo.',bad:true};return render()}let msg=null;if(!o.machines){o=convertSimple(o);msg='El grupo '+o.g+' se pasó a la versión completa. Revisa Máquinas, Personal y Desayuno y almuerzo.'}enterGroup(o,msg)}
 function createGroup(){
 const g=String($('#ng').value||'').trim().replace(/^grupo\s*/i,'');
 if(!g){notice={t:'Escribe el número de tu grupo.',bad:true};render();const i=$('#ng');if(i)i.focus();return}
@@ -2075,7 +2076,7 @@ o.people.push({id:uid(),name:'Raúl Castro',role:'util',uline:1,present:true},{i
 const I=o.people.filter(p=>p.role==='op'&&!p.extra).map(p=>p.id);o.brk.g=[I.slice(0,3),I.slice(3,6),I.slice(6,9)];
 enterGroup(o,null,'hoy');
 }
-function leave(nw){if(saveT)saveNow();S=defaults();SHIFT='dia';printing=false;tab='hoy';startGuide=false;notice=null;render();window.scrollTo(0,0);if(nw){const i=$('#ng');if(i)i.focus()}}
+function leave(nw){gOpen=null;gBad=false;if(saveT)saveNow();S=defaults();SHIFT='dia';printing=false;tab='hoy';startGuide=false;notice=null;render();window.scrollTo(0,0);if(nw){const i=$('#ng');if(i)i.focus()}}
 /* Grupos guardados con la versión sencilla anterior: se pasan al formato completo. */
 function convertSimple(o){
 const posts=[],seen=new Set();
@@ -2118,6 +2119,7 @@ return h+`<button class="btn soft" onclick="setTab('hoy')">Ver la rotación en H
 function grupoHTML(){
 let h=(S.example?'':rotCfgHTML())+`<h2 class="lh">Horario del grupo</h2><div class="seg">${[['dia','Día','6:00 a 18:00'],['noche','Noche','18:00 a 6:00']].map(([k,l,s])=>`<button class="${S.shift===k?'on':''}" aria-pressed="${S.shift===k}" onclick="setShiftG('${k}')">${l}<small>${s}</small></button>`).join('')}</div>`;
 h+=`<p class="sub" style="margin-top:8px">En el turno de noche, la rotación de la noche que empezó ayer sigue en pantalla hasta las 6:00.</p>`;
+h+=grpPinCfgHTML();
 h+=`<label for="inf">Quién informa en el reporte</label><input id="inf" value="${esc(S.informa||'')}" placeholder="Nombre del supervisor" onchange="S.informa=this.value.trim();save()">`;
 if(S.example)h+=`<div class="ex">Esto es un ejemplo: no se guarda ni tiene respaldo.</div>`;
 else{
@@ -2831,6 +2833,28 @@ plMine.add(t.id);S.plan=(S.plan||[]).concat([t]);save();notice={t:'Tarea agregad
 function rmPlan(id){if(armed!=='pl'+id){armed='pl'+id;return rr()}armed=null;S.plan=(S.plan||[]).filter(t=>t.id!==id);save();rr()}
 /* ---------- Equipo y roles ---------- */
 let teamOpen=false,teamEdit=null;
+/* Equipo con contraseña: la app está en la pantalla de la planta, así que los correos y roles
+   se piden con PIN cada vez que se entra a Equipo (no se recuerda entre visitas). */
+const EQ_PIN='0527';let eqOk=false,eqBad=false;
+function eqPinHTML(){return `<div class="cbox"><p style="margin:0"><b>🔒 Equipo protegido</b></p><p class="sub">Escribe la contraseña para ver y cambiar el equipo.</p><input id="eqpin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Contraseña" placeholder="Contraseña" onkeydown="if(event.key==='Enter')eqTry()">${eqBad?'<div class="warn">Contraseña incorrecta.</div>':''}<button class="btn" onclick="eqTry()">Entrar</button></div>`}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&eqOk){eqOk=false;if(tab==='equipo'||teamOpen)rr()}});
+function eqTry(){const i=$('#eqpin');const v=(i&&i.value||'').trim();if(i)i.value='';if(v===EQ_PIN){eqOk=true;eqBad=false}else eqBad=true;rr();if(!eqOk)setTimeout(()=>{const e=$('#eqpin');if(e)e.focus()},0)}
+/* Contraseña de cada grupo: la pone el supervisor en la pestaña Grupo (S.gpin={salt,hash}, viaja con el grupo a la nube).
+   Se pide cada vez que se abre el grupo (al arrancar la app, desde la lista o con los botones Grupo 1, 2, 3, 4 de arriba).
+   No se pide a quien tiene ese grupo asignado en su cuenta (su propio teléfono). La contraseña de Equipo abre cualquier grupo. */
+let gOpen=null,gBad=false;
+const grpMine=g=>{const c=window.cloud;return !!(c&&c.mode==='compartido'&&['supervisor','utility'].includes(c.role)&&(c.groups||[]).includes(String(g)))};
+const grpLocked=()=>!!(S&&S.g&&!S.example&&S.gpin&&S.gpin.hash&&gOpen!==String(S.g)&&!grpMine(S.g));
+function grpBarHTML(){const G=savedGroups();if(G.length<2||S.example)return '';return `<div class="zcp" style="margin-top:10px" role="group" aria-label="Cambiar de grupo">${G.map(g=>`<button class="pill ${String(g.g)===String(S.g)?'on':''}" aria-pressed="${String(g.g)===String(S.g)}" onclick="grpGo('${esc(String(g.g)).replace(/'/g,'&#39;')}')">${g.gpin&&g.gpin.hash&&!grpMine(g.g)?'🔒 ':''}Grupo ${esc(g.g)}</button>`).join('')}</div>`}
+function grpGo(g){if(String(g)===String(S&&S.g))return;gBad=false;if(saveT)saveNow();openGroup(g)}
+function grpGateHTML(){return `<h1>Grupo ${esc(S.g)}</h1>${grpBarHTML()}<div class="cbox" style="margin-top:14px"><p style="margin:0"><b>🔒 Este grupo tiene contraseña</b></p><p class="sub">Escribe la contraseña del grupo ${esc(S.g)} para entrar.</p><input id="gpin" type="password" autocomplete="off" maxlength="20" aria-label="Contraseña del grupo" placeholder="Contraseña" onkeydown="if(event.key==='Enter')grpTry()">${gBad?'<div class="warn">Contraseña incorrecta.</div>':''}<button class="btn" onclick="grpTry()">Entrar</button></div><button class="link" onclick="leave()">Cambiar de grupo</button>`}
+async function grpTry(){const i=$('#gpin');const v=(i&&i.value||'').trim();if(i)i.value='';const P=S&&S.gpin;if(!P)return rr();if(v&&(v===EQ_PIN||await pinHash(v,P.salt)===P.hash)){gOpen=String(S.g);gBad=false;tab='hoy'}else gBad=true;render();window.scrollTo(0,0)}
+function grpPinCfgHTML(){if(S.example||isRO())return '';const on=!!(S.gpin&&S.gpin.hash);
+return `<h2 class="lh">Contraseña del grupo</h2><p class="sub">${on?'Activa: se pide cada vez que alguien abre el grupo '+esc(S.g)+' (en la pantalla de la planta o al cambiar de grupo). A los que tienen este grupo en su cuenta no se les pide.':'Pon una contraseña para que nadie abra tu grupo desde la pantalla de la planta o al cambiar de grupo. A los que tienen este grupo en su cuenta no se les pide.'}</p><label for="gp1">${on?'Nueva contraseña':'Contraseña'}</label><input id="gp1" type="password" autocomplete="new-password" maxlength="20"><label for="gp2">Repite la contraseña</label><input id="gp2" type="password" autocomplete="new-password" maxlength="20"><div class="pbar" style="margin-top:10px"><button class="btn" style="margin-top:0" onclick="grpSetPin()">${on?'Cambiar contraseña':'Poner contraseña'}</button>${on?`<button class="btn soft" style="margin-top:0" onclick="grpClearPin()">${armed==='gpclr'?'Toca otra vez para quitarla':'Quitar contraseña'}</button>`:''}</div>`}
+async function grpSetPin(){const a=(($('#gp1')||{}).value||'').trim(),b=(($('#gp2')||{}).value||'').trim();
+if(a.length<4){notice={t:'La contraseña debe tener al menos 4 caracteres.',bad:true};return rr()}if(a!==b){notice={t:'Las dos contraseñas no coinciden.',bad:true};return rr()}
+const salt=Math.random().toString(36).slice(2,10);S.gpin={salt,hash:await pinHash(a,salt)};gOpen=String(S.g);save();notice={t:'Listo: el grupo '+S.g+' pide contraseña al abrirlo.'};rr()}
+function grpClearPin(){if(armed!=='gpclr'){armed='gpclr';return rr()}armed=null;delete S.gpin;save();notice={t:'Se quitó la contraseña del grupo '+S.g+'.'};rr()}
 /* Bloqueo de este aparato (computadora compartida): sin la contraseña se ve como un utility (solo ver). */
 const LOCKK='rotgrupos:lock';let devUnlocked=false,devLastAct=Date.now(),unlockOpen=false,unlockVal='';
 const devLock=()=>{try{return JSON.parse(localStorage.getItem(LOCKK)||'null')}catch(e){return null}};
@@ -2856,7 +2880,7 @@ const T=[['hoy','Hoy'],['maquinas','Máquinas'],['puestos','Puestos'],['personal
 if(window.cloud&&cloud.isAdmin&&cloud.isAdmin()&&!S.example)T.splice(T.length-1,0,['equipo','Equipo']);
 return T}
 /* Solo ver: se desactiva todo lo que cambia datos; quedan pestañas, fechas, imprimir y copiar. */
-const RO_OK=new Set(['unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','syncGo','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','corDoneX','scrKpi','scrOpen','scrClose','scrFull','areaCloseF','areaOpenF']);
+const RO_OK=new Set(['grpTry','grpGo','unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','syncGo','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','corDoneX','scrKpi','scrOpen','scrClose','scrFull','areaCloseF','areaOpenF']);
 const roName=a=>{const m=String(a||'').trim().match(/^[A-Za-z_$][\w$.]*/);return m?m[0]:''};
 function roAllowed(el){for(const at of ['onclick','onchange','oninput']){const v=el.getAttribute(at);if(v&&!RO_OK.has(roName(v)))return false}return true}
 function roLock(){const app=$('#app');if(!app)return;const ro=isRO();app.classList.toggle('ro',ro);if(!ro)return;
@@ -2864,7 +2888,7 @@ app.querySelectorAll('[onclick],[onchange],[oninput]').forEach(el=>{if(roAllowed
 app.querySelectorAll('input:not([type=date]):not([type=month]),textarea,select').forEach(el=>{if(roAllowed(el)&&(el.getAttribute('onchange')||el.getAttribute('oninput')))return;el.disabled=true;el.classList.add('rolk')})}
 ['click','change','input'].forEach(ev=>document.addEventListener(ev,e=>{if(!isRO())return;const el=e.target.closest&&e.target.closest('[onclick],[onchange],[oninput]');if(el&&el.closest('#app')&&!roAllowed(el)){e.stopPropagation();e.preventDefault()}},true));
 
-function openTeam(){teamOpen=true;teamEdit=null;armed=null;render();window.scrollTo(0,0)}
+function openTeam(){eqOk=false;eqBad=false;teamOpen=true;teamEdit=null;armed=null;render();window.scrollTo(0,0)}
 let claimName='';
 async function claimAdmin(){const v=($('#adn')&&$('#adn').value||'').trim();if(v)claimName=v;if(armed!=='claim'){armed='claim';rr();const i=$('#adn');if(i)i.value=claimName;return}armed=null;const n=claimName;notice={t:'Activando el equipo…'};rr();const r=await cloud.claimAdmin(n);notice=r==='ok'?{t:'Listo: eres el administrador. Ahora agrega a tu equipo en «👥 Administrar equipo».'}:{t:r,bad:true};rr()}
 const ROLES=[['supervisor','Supervisor','Edita la rotación de su grupo'],['utility','Solo ver','Ve la rotación y los descansos, no cambia nada'],['admin','Administrador','Maneja el equipo y todos los grupos'],['mecanico','Mecánico / pantalla','Sin grupo: ve el área común y detiene o activa máquinas']];
@@ -2877,6 +2901,7 @@ ${isMe?'':`<label for="tm_r">Rol</label><select id="tm_r">${ROLES.map(([k,l,d])=
 ${isMe?'':`<label for="tm_g">Grupos (números, separados por coma)</label><input id="tm_g" inputmode="numeric" value="${esc((m&&m.grupos||[]).join(', '))}" placeholder="Ej. 3"><p class="sub" style="margin:4px 0 0">Grupos en la nube: ${cloud.allGroups.length?cloud.allGroups.map(esc).join(', '):'ninguno todavía'}. El administrador ve todos sin asignarlos.</p>`}
 <div class="pbar" style="margin-top:12px"><button class="btn" style="margin-top:0" onclick="saveMember(${m?`'${esc(m.email)}'`:'null'})">Guardar</button><button class="btn soft" style="margin-top:0" onclick="teamEdit=null;rr()">Cancelar</button></div></div>`}
 function equipoHTML(){const c=window.cloud;if(!c||!c.isAdmin())return `<p class="sub">Solo el administrador ve esta parte.</p>`;
+if(!eqOk)return eqPinHTML();
 let h=`<p class="sub">Cada persona entra con su correo de Google. Supervisor: edita su grupo. Solo ver: ve la rotación de su grupo sin poder cambiarla. Si alguien se va, quítalo y su grupo se borra de sus aparatos; luego asigna el grupo a otra persona.</p>`;
 if(teamEdit==='new')h+=memberForm(null);else h+=`<button class="btn" onclick="teamEdit='new';rr()">+ Agregar persona</button>`;
 const me=String(c.user.email||'').toLowerCase();

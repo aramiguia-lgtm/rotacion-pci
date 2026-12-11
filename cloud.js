@@ -192,7 +192,7 @@ async function decide(u) {
     stopGroups(); if (subTeam) { subTeam(); subTeam = null }
     if (!d.exists()) {
       const was = C.mode === 'compartido' || getMeta().mode === 'compartido';
-      C.role = null; C.groups = []; C.name = '';
+      C.role = null; C.me = null; C.groups = []; C.name = '';
       if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false }
       if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false }
       if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false }
@@ -203,7 +203,7 @@ async function decide(u) {
     }
     const x = d.data();
     setMode('compartido');
-    C.role = x.rol; C.name = x.nombre || '';
+    C.me = x; C.role = effRole(x); C.name = x.nombre || '';
     listenPlant(); listenPx(); listenBit(); listenMant(); listenConv(); listenAvisos(); listenTurnos();
     C.groups = (x.grupos || []).map(normG).filter(Boolean);
     if (C.role === 'admin') {
@@ -223,10 +223,46 @@ async function decide(u) {
   }, onErr);
 }
 
+/* ---------- Acceso completo por días (utility que cubre al supervisor) ----------
+   miembros/{correo}.tmpDe / tmpHasta (Timestamp) y tmpD / tmpH (fechas para mostrar).
+   Entre esas horas un utility trabaja como supervisor; después vuelve solo a ver.
+   Las reglas de Firebase hacen la misma cuenta con la hora del servidor. */
+const ms = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
+const tmpOn = (x, now) => !!x && x.rol === 'utility' && !!x.tmpDe && !!x.tmpHasta && (now = now || Date.now()) >= ms(x.tmpDe) && now < ms(x.tmpHasta);
+const effRole = x => tmpOn(x) ? 'supervisor' : x.rol;
+C.tmpOn = tmpOn;
+C.tmpActive = () => shared() && !!C.me && tmpOn(C.me);
+setInterval(() => {
+  if (!shared() || !C.me) return;
+  const r = effRole(C.me);
+  if (r === C.role) return;
+  C.role = r;
+  if (C.isSup()) listenAvisos(); else if (subAv) { try { subAv() } catch (e) { } subAv = null; C.avisos = [] }
+  ui();
+}, 30000);
+const dayAt = (d, h) => { const [y, m, dd] = String(d).split('-').map(Number); return new Date(y, m - 1, dd, h, 0, 0, 0) };
+C.setTemp = async (email, de, hasta) => {
+  email = normEmail(email);
+  if (!C.isAdmin()) return 'Solo el administrador puede hacer esto.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(de || '') || !/^\d{4}-\d{2}-\d{2}$/.test(hasta || '')) return 'Elige el primer y el último día.';
+  if (hasta < de) return 'El último día no puede ser antes del primero.';
+  const fin = dayAt(hasta, 7); fin.setDate(fin.getDate() + 1); // hasta las 7:00 del día siguiente (cubre el turno de noche)
+  try { await F.updateDoc(F.doc(db, 'miembros', email), { tmpDe: F.Timestamp.fromDate(dayAt(de, 0)), tmpHasta: F.Timestamp.fromDate(fin), tmpD: de, tmpH: hasta, por: C.user.email || '', at: F.serverTimestamp() }); return 'ok' } catch (e) { return msg(e) }
+};
+C.clearTemp = async email => {
+  email = normEmail(email);
+  if (!C.isAdmin()) return 'Solo el administrador puede hacer esto.';
+  try { await F.updateDoc(F.doc(db, 'miembros', email), { tmpDe: F.deleteField(), tmpHasta: F.deleteField(), tmpD: F.deleteField(), tmpH: F.deleteField() }); return 'ok' } catch (e) { return msg(e) }
+};
+
 /* ---------- Administrador ---------- */
 const memberDoc = (email, rol, nombre, grupos) => {
   const gs = Array.from(new Set((grupos || []).map(normG).filter(Boolean)));
-  return { rol, nombre: String(nombre || '').trim(), grupos: gs, docs: gs.map(docId), por: C.user.email || '', at: F.serverTimestamp() };
+  const d = { rol, nombre: String(nombre || '').trim(), grupos: gs, docs: gs.map(docId), por: C.user.email || '', at: F.serverTimestamp() };
+  // Conserva el acceso completo por días si ya lo tenía.
+  const old = (C.members || []).find(m => m.email === normEmail(email));
+  if (old && rol === 'utility' && old.tmpDe && old.tmpHasta) Object.assign(d, { tmpDe: old.tmpDe, tmpHasta: old.tmpHasta, tmpD: old.tmpD || '', tmpH: old.tmpH || '' });
+  return d;
 };
 
 /* Activa el modo con equipo: tú quedas de administrador y tus grupos pasan a la nube compartida. */

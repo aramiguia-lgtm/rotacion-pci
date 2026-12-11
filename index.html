@@ -333,6 +333,7 @@ brk:noche?{bS:'21:00',bM:15,lS:'01:00',lM:30,g:[[],[],[]]}:{bS:'07:00',bM:15,lS:
 }
 function defaults(){return newFull('','dia')}
 let S=defaults();
+let zoomV=1;try{zoomV=+localStorage.getItem('rotZoom')||1}catch(e){}
 let printing=false,db=null,tab='hoy',date=todayStr(),armed=null,notice=null,fromSel=null;
 
 /* Guardado: en la nube de Claude (se ve en todos tus dispositivos); si no está disponible, en este navegador. */
@@ -1307,7 +1308,7 @@ if(printing){$('#app').innerHTML=printHTML(d);nightDom($('#app'));if(onZebra())f
 if(tab==='hoy'&&!d.blocks.some(Boolean)&&canGen()&&isWork(date)){autoGen=true;try{gen(0)}finally{autoGen=false}}
 else if(tab==='hoy'&&date>todayStr()&&stale(d)&&canGen()){autoGen=true;try{gen(0)}finally{autoGen=false}notice=notice||{t:'La rotación de '+fmtD(date)+' se rehízo con los puestos actuales.'}}
 else if(stale(d))d.dirty=true;
-let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&cloud.on&&!S.example?'<button class="pill" onclick="syncGo()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Planta</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
+let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div></div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&cloud.on&&!S.example?'<button class="pill" onclick="syncGo()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Planta</button>':''}<button class="pill" onclick="scrOpen()">🖥️ Pantalla</button><button class="pill" onclick="zoomNext()" title="Agrandar o achicar todo">🔍 ${Math.round(zoomV*100)}%</button>${isRO()?'':'<button class="pill new" onclick="leave(true)">+ Nuevo grupo</button>'}<button class="link" onclick="leave()">Cambiar de grupo</button></div></div>`;
 if(S.example)h+=`<div class="ex">Estás viendo un ejemplo con nombres inventados. No se guarda. Para tu grupo, toca «+ Nuevo grupo».</div>`;
 const TABS=myTabs();if(!TABS.some(t=>t[0]===tab))tab='hoy';
 h+=unlockBox()+(devLocked()?'':avisosHTML());
@@ -2623,7 +2624,18 @@ const B=(d.blocks||[]).map((b,i)=>{if(!b)return null;const r=b.posts.map((pid,j)
 let fx=[],u=[];try{fx=mfList(d,i).map(e=>[e.ms.join(', '),pname(e.pid)])}catch(e){}try{u=Array.from(utIds(d,i)).map(pname)}catch(e){}return {r,fx,u}});
 let rh=null;try{rh=rhData(T)}catch(e){}
 return {day:T,shift:S.shift||'dia',start:d.start,hours:d.hours,n:d.n,blocks:B,rh}}
-function turnoCheck(){if(!S||!S.g||S.example||!window.cloud||cloud.mode!=='compartido'||!cloud.canWrite||!cloud.canWrite(S.g))return;
+/* Reloj del aparato: si la fecha está mal (ej. la pantalla grande decía 1 feb 2023), se avisa y no se publica el turno con un día equivocado.
+   La hora real sale del encabezado Date del propio sitio (HEAD no pasa por la caché sin internet). */
+let clockOff=0;
+async function clockCheck(){try{const r=await fetch(location.pathname+'?hora='+Date.now(),{method:'HEAD',cache:'no-store'});const d=Date.parse(r.headers.get('date')||'');if(!d)return;const off=d-Date.now(),bad=Math.abs(off)>15*60e3?off:0;if((bad!==0)!==(clockOff!==0)){clockOff=bad;clockBanner()}else clockOff=bad}catch(e){}}
+function clockBanner(){let b=document.getElementById('clockWarn');if(!clockOff){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='clockWarn';b.style.cssText='position:sticky;top:0;z-index:999;background:#b42318;color:#fff;padding:12px 16px;font-weight:700;font-size:18px;text-align:center';document.body.prepend(b)}
+const f=t=>new Date(t).toLocaleString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});b.textContent='⚠️ La fecha y hora de este aparato están mal: dice '+f(Date.now())+', pero ahora es '+f(Date.now()+clockOff)+'. Corrígela en Ajustes → Fecha y hora (activa «automática») y vuelve a abrir la app. Mientras tanto no se publica el turno en la Planta.'}
+clockCheck();setInterval(clockCheck,10*60e3);
+/* Tamaño de toda la app (para la pantalla grande): 100 % → 125 → 150 → 175 → 200 → 100. Se guarda en este aparato. */
+function zoomApply(){const a=document.getElementById('app');if(a)a.style.zoom=zoomV===1?'':String(zoomV)}
+function zoomNext(){const L=[1,1.25,1.5,1.75,2];zoomV=L[(L.indexOf(zoomV)+1)%L.length]||1;try{localStorage.setItem('rotZoom',String(zoomV))}catch(e){}zoomApply();render()}
+zoomApply();
+function turnoCheck(){if(clockOff||!S||!S.g||S.example||!window.cloud||cloud.mode!=='compartido'||!cloud.canWrite||!cloud.canWrite(S.g))return;
 let x;try{x=turnoData()}catch(e){return}const sg=S.g+'|'+JSON.stringify(x);if(sg===turnoSig)return;
 clearTimeout(turnoT);turnoT=setTimeout(()=>cloud.pushTurno(S.g,x).then(r=>{const e=r==='ok'||r==='no'?'':String(r||'');if(r==='ok')turnoSig=sg;if(e!==turnoErr){turnoErr=e;if(areaShown())rr()}}),1500)}
 setInterval(()=>{try{turnoCheck()}catch(e){}},60000);

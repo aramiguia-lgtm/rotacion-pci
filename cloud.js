@@ -108,7 +108,9 @@ async function push(g) {
   const m = getMeta(); m.base[g] = rev; setMeta(m);
   C.pending++; ui();
   try {
-    await F.setDoc(gref(g), { g: String(g), data: JSON.stringify(o), edit: o.edit || 0, rev, dev, por: C.user.email || '', at: F.serverTimestamp() });
+    const data = JSON.stringify(o);
+    if (data.length > 950000) throw { code: 'muy-grande (' + Math.round(data.length / 1024) + ' KB, el máximo de la nube es 1 MB)' };
+    await F.setDoc(gref(g), { g: String(g), data, edit: o.edit || 0, rev, dev, por: C.user.email || '', at: F.serverTimestamp() });
     const m2 = getMeta(); if (m2.base[g] === rev) delete m2.dirty[g]; setMeta(m2);
     C.last = Date.now(); C.err = '';
   } catch (e) { C.err = 'No se pudo guardar en la nube (' + (e && e.code || 'error') + '). Se reintentará al cambiar algo.'; }
@@ -516,9 +518,20 @@ C.pushNow = async g => {
   await push(g);
   return C.err ? C.err : 'ok';
 };
-C.sync = async g => {
+/* En el teléfono, después de estar un rato en segundo plano, la conexión en vivo con la nube
+   a veces queda colgada sin dar error: ni sube ni recibe. Se apaga y se vuelve a prender. */
+C.revive = async () => { if (!db) return; try { await F.disableNetwork(db) } catch (e) { } try { await F.enableNetwork(db) } catch (e) { } };
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return }
+  if (hiddenAt && Date.now() - hiddenAt > 30000) C.revive();
+  hiddenAt = 0;
+});
+window.addEventListener('online', () => C.revive());
+C.sync = async (g, fresh) => {
   g = String(g);
   if (!C.syncs(g)) return C.user ? 'Este grupo no está en tu cuenta.' : 'Primero entra con Google.';
+  if (fresh) await C.revive();
   try {
     const d = await F.getDocFromServer(gref(g));
     const local = lsGet(LS + 'g:' + g);

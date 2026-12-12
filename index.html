@@ -2350,10 +2350,22 @@ function bitSaveA(id){const r=bitAll().find(x=>x.id===id);if(!r)return;const v=$
 if(!a||isNaN(a)){notice={t:'Pon la fecha y hora en que se detuvo.',bad:true};rr();return}if(a>Date.now()+6e4){notice={t:'La hora no puede ser en el futuro.',bad:true};rr();return}
 bitPut([Object.assign({},r,{a})]);bitEdit=null;save();notice={t:'Hora ajustada: máquina '+r.n+' detenida desde '+bitDT(a)+'.'};rr()}
 function bitDel(id){if(bitArm!==id){bitArm=id;rr();return}const r=bitAll().find(x=>x.id===id);bitArm=null;if(r){bitPut([Object.assign({},r,{del:true})]);save();notice={t:'Registro quitado de la bitácora.'}}rr()}
+/* Solicitud corta para el técnico de guardia: solo «máquina: problema», sin horas ni tiempos.
+   Junta las solicitudes de asistencia pendientes (máquinas que siguen trabajando con un problema o detenidas)
+   y las máquinas que siguen detenidas sin solicitud. Con «Hoy», solo lo que empezó en este turno. */
+function bitAsk(){const [s]=bitRange(),h=bitF.p==='hoy',L=[],seen=new Set();
+corPend().filter(x=>!h||x.a>=s).sort((a,b)=>a.a-b.a).forEach(x=>{const t='• '+corLine(x,true);if(!L.includes(t))L.push(t);if(!x.e||x.e==='Máquina')seen.add(Number(x.n))});
+bitAll().filter(r=>!r.b&&(!h||r.a>=s)&&!seen.has(Number(r.n))&&r.r!=='Calentando').sort((a,b)=>a.a-b.a).forEach(r=>{seen.add(Number(r.n));L.push('• Máq. '+r.n+': '+[r.r,r.nt].filter(Boolean).join('. ')+(r.r||r.nt?'':'detenida'))});
+return L}
+function bitAskText(){const L=bitAsk(),hr=new Date().getHours();return (hr>=5&&hr<12?'Buen día':hr>=12&&hr<19?'Buenas tardes':'Buenas noches')+'\nSe requiere asistencia en:\n\n'+L.join('\n')+'\n\nGracias.'}
+function bitAskHTML(){const L=bitAsk();if(!L.length)return `<div class="alert soft"><b>📲 Pedir asistencia</b><p class="sub" style="margin:4px 0 0">${bitF.p==='hoy'?'No hay problemas pendientes de este turno.':'No hay problemas pendientes.'}</p></div>`;
+const t=bitAskText();return `<div class="alert soft"><b>📲 Pedir asistencia al técnico de guardia</b><p class="sub" style="margin:4px 0 6px">Solo máquina y problema${bitF.p==='hoy'?', de este turno':''}: lo detenido y las solicitudes de asistencia pendientes.</p><pre style="white-space:pre-wrap;font:inherit;margin:0 0 8px">${esc(t)}</pre><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" style="flex:1;text-decoration:none;margin-top:0" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn soft" style="flex:1;margin-top:0" onclick="bitAskCopy()">Copiar</button></div></div>`}
+async function bitAskCopy(){try{await navigator.clipboard.writeText(bitAskText());notice={t:'Solicitud copiada.'}}catch(e){notice={t:'No se pudo copiar solo.',bad:true}}rr()}
 function bitacoraHTML(){if(!bitSnap||bitSnap._g!==S.g)bitSnapNow();
 const ed=bitCanEdit(),now=Date.now(),[s]=bitRange();
 let h=`<h2 style="margin-bottom:4px">📒 Bitácora de máquinas detenidas</h2><p class="sub" style="margin-top:0">Se anota sola: cuando en <b>Máquinas</b> marcas una como <b>Detenida</b> o <b>Parada</b>, queda la hora, el motivo, la descripción y quién la marcó. Cuando la vuelves a poner <b>Encendida</b>, se cierra y queda cuánto tiempo estuvo detenida.${bitShared()?' Es una sola para los 4 grupos.':''}</p>`;
 if(bitShared()&&cloud.bitErr)h+=`<div class="warn">${esc(cloud.bitErr)}</div>`;
+h+=bitAskHTML();
 const cur=S.machines.filter(m=>bitKind(m));
 h+=`<h2 class="lh">Ahora</h2>`+(cur.length?cur.map(m=>{const o=bitOpen(m.n);return `<div class="prow" style="border-color:var(--bad)"><b class="num">${m.n}</b><span style="flex:1;min-width:180px"><b>${bitKL(bitKind(m))}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''}<br><span class="tag">${o?'desde '+esc(bitDT(o.a))+' · '+bitDur(now-o.a)+(o.por?' · '+esc(o.por):''):'inicio sin anotar (se marcó antes de la bitácora)'}</span>${o&&ed&&bitEdit==='A'+o.id?`<label for="bt_aa">¿A qué hora se detuvo de verdad?</label><input type="datetime-local" id="bt_aa" value="${bitDL(o.a)}" max="${bitDL(now)}"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="bitSaveA('${o.id}')">Guardar</button><button class="btn soft" onclick="bitEdit=null;rr()">Cancelar</button></div>`:''}</span>${o&&ed&&bitEdit!=='A'+o.id?`<button class="x" onclick="bitEdit='A${o.id}';rr()">🕓 Ajustar hora</button>`:''}</div>`}).join(''):`<p class="sub">Todas las máquinas están trabajando.</p>`);
 const all=bitAll(),ms=[...new Set(S.machines.map(m=>m.n).concat(all.map(r=>r.n)))].sort((a,b)=>a-b),rs=[...new Set(REASONS.concat(all.map(r=>r.r||'Sin motivo')))];
@@ -2366,7 +2378,7 @@ return `<div class="prow"><b class="num">${r.n}</b><span style="flex:1;min-width
 h+=L.length?L.map(bitRow).join(''):`<p class="sub">${bitF.p==='hoy'?'Hoy no se ha detenido ninguna máquina.':'No hay máquinas detenidas en este periodo.'}</p>`;
 {const O=bitOld();if(O.length)h+=`<details style="margin-top:10px"${O.some(r=>bitEdit===r.id)?' open':''}><summary class="sub" style="cursor:pointer">Siguen detenidas de días anteriores (${O.length}) · no salen en el mensaje de hoy</summary>${O.map(bitRow).join('')}</details>`}
 const t=bitText();
-h+=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn soft" style="flex:1" onclick="bitCopy()">Copiar</button><a class="btn soft" style="flex:1;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn soft" style="flex:1" onclick="bitCSV()">Descargar Excel</button></div>`;
+h+=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="btn soft" style="flex:1" onclick="bitCopy()">Copiar</button><a class="btn soft" style="flex:1;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp (con horas)</a><button class="btn soft" style="flex:1" onclick="bitCSV()">Descargar Excel</button></div>`;
 {const [cs,ce]=bitRange(),CL=corHistList(cs,ce).filter(x=>bitF.p!=='hoy'||x.a>=cs);corCSVL=CL;corCSVG=null;h+=corHistHTML(CL,mtData().gente)}
 return h}
 
@@ -2424,7 +2436,9 @@ function corTm(x){const W=corWs(x),f=W.length?Math.min(...W.map(w=>w.a||x.a)):0,
 /* Si la máquina está detenida o parada, sale sola el motivo y cuánto tiempo lleva así. */
 function corStop(n){const m=S.machines.find(y=>y.n===Number(n)),k=m&&bitKind(m);if(!k)return '';const o=bitOpen(m.n);
 return (k==='off'?'⛔ Parada':'Detenida')+(m.reason?' por '+m.reason:'')+(m.note?' ('+m.note+')':'')+(o?', lleva '+bitDur(Date.now()-o.a)+' (desde '+bitHM(o.a)+')':'')}
-const corLine=x=>{const st=corStop(x.n);let d=String(x.d||'').trim();if(d&&st&&d.split(/:\s*/).every(p=>st.includes(p)))d='';const w=andJoin(corNames(x,mtData().gente));return eqLab(x.n,x.e)+(x.pp?' ⚠️ PROBLEMA PERSISTENTE':'')+(st||d?': ':'')+[st,d].filter(Boolean).join('. ')+(w?' → '+w:'')};
+/* Sin horas: solo el motivo de la máquina detenida (para la solicitud corta). */
+function corStopS(x){if(x.e&&x.e!=='Máquina')return '';const m=S.machines.find(y=>y.n===Number(x.n));if(!m||!bitKind(m))return '';return [m.reason,m.note].filter(Boolean).join(': ')}
+const corLine=(x,nw)=>{const st=nw?corStopS(x):corStop(x.n);let d=String(x.d||'').trim();if(d&&st&&d.split(/:\s*/).every(p=>st.includes(p)))d='';const w=nw?'':andJoin(corNames(x,mtData().gente));return eqLab(x.n,x.e)+(x.pp?' ⚠️ PROBLEMA PERSISTENTE':'')+(st||d?': ':'')+[st,d].filter(Boolean).join('. ')+(w?' → '+w:'')};
 /* Nuevas = pedidas aquí que todavía no se mandaron a mantenimiento ni tienen mecánico. Al enviar o copiar el mensaje,
    o al asignar a alguien, pasan a «En curso»: siguen contando y saliendo en la Pantalla, pero no se repiten en el próximo mensaje. */
 const COR_V2=1796744000000;/* las pedidas antes de este cambio (8 dic 2026) ya se habían mandado: cuentan como en curso */

@@ -2253,11 +2253,15 @@ try{if(navigator.clipboard&&navigator.clipboard.writeText){const _wt=navigator.c
 /* ---------- Planta compartida (cloud.js): las máquinas son las mismas para los 4 grupos; los puestos son de cada grupo ---------- */
 /* Lo compartido: número, línea, estado, motivo, nota, prioridad y los puestos. Lo de cada grupo: qué hace el operario de una detenida. */
 let plantSig='',plantApplying=false,plantT=null;
-const plantData=()=>({machines:(S.machines||[]).map(m=>({n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',prio:m.prio||0,agua:!!m.agua})),posts:[]});
+/* tk: qué hace el operario de cada máquina detenida, por grupo ({g:{t,zc}}). Va en la planta para que Sincronizar
+   o un aparato con datos viejos del grupo no lo vuelva a «Cubre descansos». */
+function plantTk(m){const P=((window.cloud&&cloud.plant)||{}).machines||[],o=P.find(x=>x.n===m.n),tk=Object.assign({},(o&&o.tk)||{}),g=String(S.g);
+if(m.hold&&m.task){tk[g]={t:m.task};if(m.task==='zc')tk[g].zc=(m.zc||[]).slice()}else delete tk[g];return tk}
+const plantData=()=>({machines:(S.machines||[]).map(m=>({n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',prio:m.prio||0,agua:!!m.agua,tk:plantTk(m)})),posts:[]});
 const plantSigOf=d=>JSON.stringify(d);
 const plantRot=()=>JSON.stringify([(S.machines||[]).map(m=>[m.n,!!m.on,!!m.hold,!!m.zero]),(S.posts||[]).map(p=>[p.id,p.ms,p.sfx||'',p.zcx||[]])]);
 function plantMerge(x){const old=new Map((S.machines||[]).map(m=>[m.n,m]));
-S.machines=(x.machines||[]).map(m=>{const o=old.get(m.n)||{};const r=Object.assign({},o,{n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',agua:!!m.agua});if(m.prio)r.prio=m.prio;else delete r.prio;if(!r.hold){r.task='';delete r.zc}return r});
+S.machines=(x.machines||[]).map(m=>{const o=old.get(m.n)||{};const r=Object.assign({},o,{n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',agua:!!m.agua});if(m.prio)r.prio=m.prio;else delete r.prio;if(m.tk&&typeof m.tk==='object'){const e=m.tk[String(S.g)];r.task=e&&e.t||'';if(e&&e.t==='zc')r.zc=(e.zc||[]).slice();else delete r.zc}if(!r.hold){r.task='';delete r.zc}return r});
 plantSig=plantSigOf(plantData())}
 function plantOn(){return !!(window.cloud&&cloud.mode==='compartido'&&cloud.plant&&S&&S.g&&!S.example)}
 function plantApply(x){if(!S||!S.g||S.example||!x||!Array.isArray(x.machines))return;

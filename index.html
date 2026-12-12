@@ -727,7 +727,8 @@ const out=arr.concat(left);out.was=was;return out;
 const rotate=a=>a.length?a.slice(1).concat([a[0]]):a;
 /* Operario extra fijo: si lo pones en un puesto, se queda ahí todo el día; los demás rotan por los otros puestos. */
 const pinsOk=id=>{const p=S.people.find(q=>q.id===id);return !!(p&&here(p))};
-const pinsAt=(d,i)=>(d.pins||[]).filter(e=>i>=e.from&&pinsOk(e.pid));
+/* Solo cuentan los fijos que pusiste a mano con «📌 Fijar todo el día» (man): los que la app ponía sola al elegir un extra ya no valen. */
+const pinsAt=(d,i)=>(d.pins||[]).filter(e=>e.man&&i>=e.from&&pinsOk(e.pid));
 function pinFix(d,i,arr,ids){pinsAt(d,i).forEach(e=>{const j=ids.indexOf(e.post);if(j<0)return;const q=arr.indexOf(e.pid);if(q===j)return;
 if(q>=0){arr[q]=arr[j]||null;arr[j]=e.pid}else{if(arr[j])arr.push(arr[j]);arr[j]=e.pid}});
 const n=ids.length;return arr.slice(0,n).concat(arr.slice(n).filter(Boolean))}
@@ -1479,10 +1480,11 @@ const p=S.posts.find(x=>x.id===pid);if(!p)return '';
 const sel=b.arr[j]||'';
 const hd=postHeld(p),sp=postStop(p),rt=hd&&postRT(p),utk=hd&&postUT(p),zc=hd?postZC(p):[],cls=sp?'mrow held stop':hd?'mrow held':'mrow',zx=postZCX(p),lab=(p.util?'<b style="color:var(--accent)">Utility</b>':!hd&&zx.length&&!p.ms.some(machOn)?'':esc(postLabel(p)))+(hd?'<small>'+(sp?'⛔ Parada':'Detenida')+' · '+esc(heldReason(p))+'</small>':zx.length?zx.map(n=>' <span class="pill zero" title="Cero operario" style="display:inline-block;padding:1px 9px;margin:0 0 0 4px;font-size:inherit;line-height:1.3;vertical-align:middle">'+n+'</span>').join(''):'');
 const pn=i>=0&&pinOf(day(),i,p.id)&&pinOf(day(),i,p.id).pid===sel;
+const pb=i<0||isRO()||!sel?'':pn?`<button class="link noprint" style="display:block;font-size:13px;padding:2px 0;margin:0" onclick="unpinCell(${i},${j})">Quitar fijo</button>`:isExtra(sel)&&pinsOk(sel)?`<button class="link noprint" style="display:block;font-size:13px;padding:2px 0;margin:0" onclick="pinCell(${i},${j})">📌 Fijar todo el día</button>`:'';
 const task=rt?'Retrabajo':utk?'Cubre como utility':zc.length?'Cubre '+zc.join(', ')+' (sin puesto)':hd?'Cubre descansos':'';
 if(i<0)return `<div class="${cls}"><span>${lab}</span><span class="who">${sel?esc(pname(sel))+pmark(sel):'Sin cubrir'}${hd?'<b>'+task+'</b>':''}</span></div>`;
-if(hd)return `<div class="${cls}"><span>${lab}</span><span class="rtname">${pn?'<small style="color:var(--accent)">📌 Fijo todo el día</small>':''}${isRO()?(sel?esc(pname(sel))+pmark(sel):'Sin cubrir'):personSel(i,j,p,sel)}<small>${task}</small></span><div class="hctl">${heldCtl(p)}${!p.util&&!isRO()?`<button class="x" style="margin-top:6px" onclick="setOut('${p.id}',1)">Sacar de la rotación</button>`:''}</div></div>`;
-return `<div class="${cls}"><span>${lab}${pn?'<small style="display:block;color:var(--accent);font-size:14px">📌 Fijo todo el día</small>':''}</span>${personSel(i,j,p,sel)}</div>`;
+if(hd)return `<div class="${cls}"><span>${lab}</span><span class="rtname">${pn?'<small style="color:var(--accent)">📌 Fijo todo el día</small>':''}${pb}${isRO()?(sel?esc(pname(sel))+pmark(sel):'Sin cubrir'):personSel(i,j,p,sel)}<small>${task}</small></span><div class="hctl">${heldCtl(p)}${!p.util&&!isRO()?`<button class="x" style="margin-top:6px" onclick="setOut('${p.id}',1)">Sacar de la rotación</button>`:''}</div></div>`;
+return `<div class="${cls}"><span>${lab}${pn?'<small style="display:block;color:var(--accent);font-size:14px">📌 Fijo todo el día</small>':''}${pb}</span>${personSel(i,j,p,sel)}</div>`;
 }).join('');
 }
 function personSel(i,j,p,sel){return `<select class="${sel?'':'miss'}" aria-label="Persona en ${esc(postLabel(p))}" onchange="setCell(${i},${j},this.value)"><option value="">Sin cubrir</option>`+S.people.filter(q=>here(q)||q.id===sel).map(q=>`<option value="${q.id}" ${q.id===sel?'selected':''}>${esc(q.name)}${mk(q)}</option>`).join('')+`</select>`}
@@ -1554,6 +1556,22 @@ for(let q=0;q<n&&xs.length;q++)if(!arr[q]){const x=xs.shift();arr[q]=x;tail.spli
 b.arr=arr.concat(tail);
 return arr.filter(x=>!x).length;
 }
+/* Fijar a mano a un extra en este puesto el resto del día (solo cuando lo pide el supervisor). */
+function pinCell(i,j){
+const d=day(),b=d.blocks[i];if(!b)return;const n=b.posts.length,post=b.posts[j],pid=b.arr[j];if(!pid||!isExtra(pid)||!pinsOk(pid))return;
+d.pins=(d.pins||[]).filter(e=>e.post!==post&&e.pid!==pid);d.pins.push({pid,post,from:i,man:1});
+b.base=pinFix(d,i,(b.base||b.arr).slice(),b.posts);b.arr=applyRT(d,i,b.base,n);
+if(i+1<d.n&&canGen())gen(i+1);else{d.nextRing=rotate(b.base).filter(Boolean);save()}
+notice={t:pname(pid)+' queda fijo en '+postLabel(S.posts.find(x=>x.id===post))+' el resto del día. Los demás rotan por los otros puestos.'};
+rr();
+}
+function unpinCell(i,j){
+const d=day(),b=d.blocks[i];if(!b||!d.pins)return;const post=b.posts[j];
+d.pins=d.pins.filter(e=>e.post!==post);if(!d.pins.length)delete d.pins;
+if(i+1<d.n&&canGen())gen(i+1);else save();
+notice={t:'Ya no está fijo. Desde el próximo bloque vuelve la rotación normal.'};
+rr();
+}
 function setCell(i,j,pid){
 const d=day(),b=d.blocks[i],n=b.posts.length;
 /* Si pones a un operario del grupo en un puesto, la rotación arranca desde ahí: el resto del bloque se llena
@@ -1562,13 +1580,6 @@ const skip=new Set([...rtFixed(d,i),...utIds(d,i),...mfIds(d,i)]);
 /* Quitar al extra fijo de este puesto (o de donde estaba fijo) desde este bloque. */
 const post=b.posts[j];
 if(d.pins){d.pins=d.pins.filter(e=>!(e.post===post&&e.pid!==pid)&&!(e.pid===pid&&e.post!==post));if(!d.pins.length)delete d.pins}
-if(pid&&isExtra(pid)&&pinsOk(pid)){
-if(!d.pins)d.pins=[];if(!d.pins.some(e=>e.pid===pid))d.pins.push({pid,post,from:i});
-b.base=pinFix(d,i,(b.base||b.arr).slice(),b.posts);b.arr=applyRT(d,i,b.base,n);
-if(i+1<d.n&&canGen())gen(i+1);else{d.nextRing=rotate(b.base).filter(Boolean);save()}
-notice={t:pname(pid)+' queda fijo en '+postLabel(S.posts.find(x=>x.id===post))+' el resto del día. Los demás rotan por los otros puestos.'};
-return rr();
-}
 if(pid&&!skip.has(pid)&&opRing().indexOf(pid)>=0){
 const t={posts:b.posts.slice(),arr:(b.base||b.arr).slice()};
 fillFrom(t,j,pid,skip);

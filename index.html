@@ -96,6 +96,17 @@ a.pill{text-decoration:none;display:inline-block}.pill{border:2px solid var(--li
 .mrow.held.stop span small,.mrow.held.stop .rtname small{color:var(--bad)}
 .pill.hold{border-color:var(--warnink);color:var(--warnink);background:var(--warnbg)}
 .pill.ghost{opacity:.55}
+.agua{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:.35em .75em;font-weight:800;font-size:15px;border:2px solid;cursor:pointer;line-height:1.2;align-self:center;font-family:inherit}
+.agua.ok{background:#e8f5e9;color:#1b5e20;border-color:#2e7d32}
+.agua.no{background:#ffebee;color:#b71c1c;border-color:#c62828;animation:aguaP 1.6s ease-in-out infinite}
+@keyframes aguaP{50%{box-shadow:0 0 0 5px rgba(198,40,40,.25)}}
+#aguaq{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+body.scr .sxrow .agua{font-size:.8em;margin:.15em 0}
+#aguaq .aqb{background:var(--card,#fff);color:inherit;border-radius:18px;padding:22px 20px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#aguaq .aqi{font-size:54px;line-height:1}
+#aguaq h2{margin:8px 0 4px;font-size:26px}
+#aguaq .aqs{display:flex;gap:10px;margin-top:16px}
+#aguaq .aqs button{flex:1;font-size:20px;font-weight:800;padding:16px 8px;border-radius:14px;border:0;color:#fff;cursor:pointer;font-family:inherit}
 .rt{display:inline-block;margin-top:4px;border:2px solid var(--warnink);color:var(--warnink);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .rtbox{background:var(--card);border:2px solid var(--warnink);border-radius:16px;padding:12px;margin-top:14px}
 .rtbox h2{margin:0 0 4px;color:var(--warnink)}
@@ -1301,6 +1312,7 @@ document.addEventListener('mouseup',()=>{clearTimeout(dgT);dgT=null;dgP=null;if(
 document.addEventListener('click',e=>{if(Date.now()-dgNoClick<400&&e.target.closest&&e.target.closest('.prow[data-dk]')){e.preventDefault();e.stopPropagation()}},true);
 function rr(){if(DG&&DG.on){DG.pend=1;return}const y=window.scrollY;render();window.scrollTo(0,y)}
 function render(){
+try{aguaDraw()}catch(e){}
 try{vacRepTick();needTick()}catch(e){}
 if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;eqOk=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
 teamOpen=false;
@@ -1445,6 +1457,7 @@ const off=S.machines.filter(m=>!m.on);
 if(off.length){
 const g={};off.forEach(m=>{const k=m.reason||'Sin motivo';(g[k]=g[k]||[]).push(m.n)});
 h+=`<p class="stops">Paradas: `+Object.keys(g).map(k=>`<b>${esc(k)}</b> (${g[k].join(', ')})`).join(' · ')+`</p>`;
+const wa=S.machines.filter(m=>aguaNeed(m)&&!m.agua);if(wa.length)h+=`<p class="stops" style="color:#b71c1c;font-weight:700">💧 Agua sin cerrar: ${wa.map(m=>m.n).join(', ')}. En Máquinas toca el indicador rojo cuando la cierren.</p>`;
 }
 const hl=S.machines.filter(m=>m.on&&m.hold);
 const hc=hl.filter(m=>m.task!=='rt'&&m.task!=='ut'&&m.task!=='zc'),hr=hl.filter(m=>m.task==='rt'),hu=hl.filter(m=>m.task==='ut'),hz=hl.filter(m=>m.task==='zc'),ml=a=>a.map(m=>m.n+(m.reason?' ('+esc(m.reason)+')':'')).join(', ');
@@ -1478,7 +1491,7 @@ function blockRows(b,i){
 return b.posts.map((pid,j)=>{
 const p=S.posts.find(x=>x.id===pid);if(!p)return '';
 const sel=b.arr[j]||'';
-const hd=postHeld(p),sp=postStop(p),rt=hd&&postRT(p),utk=hd&&postUT(p),zc=hd?postZC(p):[],cls=sp?'mrow held stop':hd?'mrow held':'mrow',zx=postZCX(p),lab=(p.util?'<b style="color:var(--accent)">Utility</b>':!hd&&zx.length&&!p.ms.some(machOn)?'':esc(postLabel(p)))+(hd?'<small>'+(sp?'⛔ Parada':'Detenida')+' · '+esc(heldReason(p))+'</small>':zx.length?zx.map(n=>' <span class="pill zero" title="Cero operario" style="display:inline-block;padding:1px 9px;margin:0 0 0 4px;font-size:inherit;line-height:1.3;vertical-align:middle">'+n+'</span>').join(''):'');
+const hd=postHeld(p),sp=postStop(p),rt=hd&&postRT(p),utk=hd&&postUT(p),zc=hd?postZC(p):[],cls=sp?'mrow held stop':hd?'mrow held':'mrow',zx=postZCX(p),lab=(p.util?'<b style="color:var(--accent)">Utility</b>':!hd&&zx.length&&!p.ms.some(machOn)?'':esc(postLabel(p)))+(hd?'<small>'+(sp?'⛔ Parada':'Detenida')+' · '+esc(heldReason(p))+'</small>'+aguaPost(p):zx.length?zx.map(n=>' <span class="pill zero" title="Cero operario" style="display:inline-block;padding:1px 9px;margin:0 0 0 4px;font-size:inherit;line-height:1.3;vertical-align:middle">'+n+'</span>').join(''):'');
 const pn=i>=0&&pinOf(day(),i,p.id)&&pinOf(day(),i,p.id).pid===sel;
 const pb=i<0||isRO()||!sel?'':pn?`<button class="link noprint" style="display:block;font-size:13px;padding:2px 0;margin:0" onclick="unpinCell(${i},${j})">Quitar fijo</button>`:isExtra(sel)&&pinsOk(sel)?`<button class="link noprint" style="display:block;font-size:13px;padding:2px 0;margin:0" onclick="pinCell(${i},${j})">📌 Fijar todo el día</button>`:'';
 const task=rt?'Retrabajo':utk?'Cubre como utility':zc.length?'Cubre '+zc.join(', ')+' (sin puesto)':hd?'Cubre descansos':'';
@@ -1488,6 +1501,7 @@ return `<div class="${cls}"><span>${lab}${pn?'<small style="display:block;color:
 }).join('');
 }
 function personSel(i,j,p,sel){return `<select class="${sel?'':'miss'}" aria-label="Persona en ${esc(postLabel(p))}" onchange="setCell(${i},${j},this.value)"><option value="">Sin cubrir</option>`+S.people.filter(q=>here(q)||q.id===sel).map(q=>`<option value="${q.id}" ${q.id===sel?'selected':''}>${esc(q.name)}${mk(q)}</option>`).join('')+`</select>`}
+function aguaPost(p){const M=S.machines.filter(m=>p.ms.indexOf(m.n)>=0&&aguaNeed(m));return M.length?'<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">'+M.map(m=>(M.length>1||p.ms.length>1?'<b style="align-self:center">'+m.n+'</b> ':'')+aguaBadge(m)).join('')+'</span>':''}
 function heldReason(p){const m=S.machines.find(x=>(held(x.n)||stopM(x.n))&&p.ms.indexOf(x.n)>=0&&x.reason)||S.machines.find(x=>(held(x.n)||stopM(x.n))&&p.ms.indexOf(x.n)>=0);return m&&m.reason?m.reason:'sin motivo'}
 /* Máquinas fijas: quién las cubre en este bloque, fuera de la rotación. */
 function mfRowsHTML(d,i){return mfList(d,i).map(x=>`<div class="mrow"><span>${esc(x.ms.join(', '))} <small>Fijo · fuera de la rotación</small></span><span class="rtname">${esc(pname(x.pid))}${pmark(x.pid)}</span></div>`).join('')}
@@ -1749,10 +1763,10 @@ h+=`<label for="np">Agregar puesto (números de máquina)</label><input id="np" 
 h+=S.posts.map(p=>{const a=postActive(p);if(p.util)return `<div class="prow" data-dk="posts" data-id="${p.id}"><span class="grip" aria-hidden="true">⠿</span><b class="nm" style="padding:11px;color:var(--accent)">Utility</b><span class="tag">Puesto de utility · en rotación</span><button class="x" aria-label="Subir" onclick="movePost('${p.id}',-1)">↑</button><button class="x" aria-label="Bajar" onclick="movePost('${p.id}',1)">↓</button><button class="x del" onclick="rm('posts','${p.id}')">${armed==='posts'+p.id?'¿Borrar?':'Quitar'}</button></div>`;return `<div class="prow" data-dk="posts" data-id="${p.id}"><span class="grip" aria-hidden="true">⠿</span><input class="nm" inputmode="text" autocapitalize="characters" value="${esc(postLabel(p))}" aria-label="Máquinas del puesto" onchange="setPost('${p.id}',this.value)"><span class="tag" style="${postHeld(p)?'color:#c62828;font-weight:700':''}">${!p.ms.some(machOn)&&postZCX(p).length?'Parado · en rotación':postHeld(p)?(postStop(p)?'⛔ Parada':'Detenida')+(p.out?' · fuera de rotación':' · en rotación'):a?'Activo':'Parado'}</span>${postHeld(p)?`<button class="x" style="font-weight:700" onclick="setOut('${p.id}',${p.out?0:1})">${p.out?'Meter en rotación':'Sacar de rotación'}</button>`:''}${!postHeld(p)?`<button class="x" aria-pressed="${zcxOpen===p.id}" onclick="zcxOpen=zcxOpen==='${p.id}'?null:'${p.id}';rr()">${postZCX(p).length?'+ '+postZCX(p).join(', '):'＋ sin puesto'}</button>`:''}<button class="x" aria-label="Subir" onclick="movePost('${p.id}',-1)">↑</button><button class="x" aria-label="Bajar" onclick="movePost('${p.id}',1)">↓</button><button class="x del" onclick="rm('posts','${p.id}')">${armed==='posts'+p.id?'¿Borrar?':'Quitar'}</button>${zcxOpen===p.id?zcxCtl(p):''}</div>`}).join('');
 return h}
 function maquinasHTML(){
-let h=corTop()+plantInfoHTML(true)+`<p class="sub"><b>Encendida</b>: trabaja normal. <b>Detenida</b>: parada por un motivo pero sigue en la rotación con su operario; en desayuno y almuerzo ese operario cubre primero a los que salen, o lo mandas a retrabajo. <b>Cero operario</b>: encendida pero no es puesto; la atiende el utility. Las encendidas que no están en ningún puesto ya cuentan como cero operario. Si una detenida tiene «Cubre máq. sin puesto», su operario cubre las que elijas. <b>Parada</b>: apagada; sale en rojo en Hoy pero <b>sigue en la rotación</b>, y su operario cubre descansos. Si quieres sacarla, toca «Sacar de la rotación» en Hoy (y «Meter en la rotación» para devolverla). Cambiar una máquina nunca reacomoda a los demás.</p>`;
+let h=corTop()+plantInfoHTML(true)+`<p class="sub"><b>Encendida</b>: trabaja normal. <b>Detenida</b>: parada por un motivo pero sigue en la rotación con su operario; en desayuno y almuerzo ese operario cubre primero a los que salen, o lo mandas a retrabajo. <b>Cero operario</b>: encendida pero no es puesto; la atiende el utility. Las encendidas que no están en ningún puesto ya cuentan como cero operario. Si una detenida tiene «Cubre máq. sin puesto», su operario cubre las que elijas. <b>Parada</b>: apagada; sale en rojo en Hoy pero <b>sigue en la rotación</b>, y su operario cubre descansos. Si quieres sacarla, toca «Sacar de la rotación» en Hoy (y «Meter en la rotación» para devolverla). Cambiar una máquina nunca reacomoda a los demás.</p><p class="sub">💧 Al marcar una máquina <b>Parada</b> o <b>Detenida</b> sale la pregunta «¿Cerraste el agua?». <b style="color:#2e7d32">Verde: agua cerrada</b>. <b style="color:#c62828">Rojo: agua sin cerrar</b>. Toca el indicador para cambiarlo.</p>`;
 h+=`<div class="tabs">`+[['linea','Por línea'],['prio','Por prioridad']].map(([k,l])=>`<button class="tab ${mView===k?'on':''}" onclick="setMView('${k}')">${l}</button>`).join('')+`</div>`;
 if(mView==='prio')h+=prioHead();
-const mCard=m=>`<div class="prow">${mView==='prio'?prioCtl(m):''}<b class="num">${m.n}</b>${mView==='prio'?`<span class="tag">L${m.line}</span>`:''}${mState(m)}${mView!=='prio'&&m.prio?`<span style="margin-left:auto;align-self:center">${prioBadge(m)}</span>`:''}${m.on&&m.hold?`<select class="nm" aria-label="Operario de la máquina ${m.n}" onchange="setTask(${m.n},this.value)"><option value="" ${!m.task?'selected':''}>Operario cubre descansos</option><option value="rt" ${m.task==='rt'?'selected':''}>Operario va a retrabajo</option><option value="zc" ${m.task==='zc'?'selected':''}>Operario cubre máq. sin puesto (se eligen en Hoy)</option><option value="ut" ${m.task==='ut'?'selected':''}>Operario cubre como utility</option></select>`:''}${m.on&&!m.hold?'':`<select class="nm ${m.reason?'':'miss'}" aria-label="Motivo máquina ${m.n}" onchange="setReason(${m.n},this.value)"><option value="">Elige el motivo</option>${reasonOpts(m.reason)}</select><input class="nm" style="flex-basis:100%" maxlength="140" value="${esc(m.note||'')}" placeholder="Describe el problema" aria-label="Descripción del problema de la máquina ${m.n}" onchange="setNote(${m.n},this.value)">`}</div>`;
+const mCard=m=>`<div class="prow">${mView==='prio'?prioCtl(m):''}<b class="num">${m.n}</b>${mView==='prio'?`<span class="tag">L${m.line}</span>`:''}${mState(m)}${aguaNeed(m)||(mView!=='prio'&&m.prio)?`<span style="margin-left:auto;align-self:center;display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">${aguaBadge(m)}${mView!=='prio'&&m.prio?prioBadge(m):''}</span>`:''}${m.on&&m.hold?`<select class="nm" aria-label="Operario de la máquina ${m.n}" onchange="setTask(${m.n},this.value)"><option value="" ${!m.task?'selected':''}>Operario cubre descansos</option><option value="rt" ${m.task==='rt'?'selected':''}>Operario va a retrabajo</option><option value="zc" ${m.task==='zc'?'selected':''}>Operario cubre máq. sin puesto (se eligen en Hoy)</option><option value="ut" ${m.task==='ut'?'selected':''}>Operario cubre como utility</option></select>`:''}${m.on&&!m.hold?'':`<select class="nm ${m.reason?'':'miss'}" aria-label="Motivo máquina ${m.n}" onchange="setReason(${m.n},this.value)"><option value="">Elige el motivo</option>${reasonOpts(m.reason)}</select><input class="nm" style="flex-basis:100%" maxlength="140" value="${esc(m.note||'')}" placeholder="Describe el problema" aria-label="Descripción del problema de la máquina ${m.n}" onchange="setNote(${m.n},this.value)">`}</div>`;
 if(mView==='prio'){const P=prioList();h+=P.map(mCard).join('');const R=S.machines.filter(m=>!m.prio);if(R.length)h+=`<h2 class="lh">Sin prioridad</h2>`+R.map(mCard).join('')}
 else [1,2].forEach(l=>{h+=`<h2 class="lh">Línea ${l}</h2>`+S.machines.filter(m=>m.line===l).map(mCard).join('')});
 h+=`<button class="btn soft" style="margin-top:12px" onclick="setTab('bitacora')">📒 Ver la bitácora de máquinas detenidas</button>`;
@@ -1762,10 +1776,25 @@ return h;
 function mState(m){const st=!m.on?'off':m.zero?'zero':m.hold?'hold':'on';return [['on','Encendida','on'],['hold','Detenida','hold'],['zero','Cero operario','zero'],['off','Parada','stop']].map(([k,l,c])=>`<button class="pill ${st===k?c:'ghost'}" aria-pressed="${st===k}" onclick="setMState(${m.n},'${k}')">${l}</button>`).join('')}
 function setTask(n,v){S.machines.find(x=>x.n===n).task=v;save();rr()}
 function markZero(ns){ns.forEach(n=>{const m=S.machines.find(x=>x.n===n);if(m){m.on=true;m.zero=true;m.hold=false;m.task=''}});save();notice={t:'Máquina'+(ns.length>1?'s ':' ')+ns.join(', ')+' de cero operario.'};rr()}
-function setMState(n,k){const m=S.machines.find(x=>x.n===n),act=()=>ctx().posts.map(p=>p.id).join(),before=act();m.on=k!=='off';m.hold=k==='hold';m.zero=k==='zero';if(k==='on'){m.reason='';m.note=''}if(k==='on'||k==='zero')m.task='';outFix();
+function setMState(n,k){const m=S.machines.find(x=>x.n===n),act=()=>ctx().posts.map(p=>p.id).join(),before=act(),wasRun=m.on&&!m.hold;m.on=k!=='off';m.hold=k==='hold';m.zero=k==='zero';if(k==='on'){m.reason='';m.note=''}if(k==='on'||k==='zero'){m.task='';delete m.agua}if((k==='off'||k==='hold')&&wasRun){m.agua=false;aguaQ=n}outFix();
 /* Solo se rehace la rotación si cambia qué puestos están en ella (parada y detenida no la cambian). */
 if(before!==act())markDirty();save();
 if(k==='off'){const p=S.posts.find(x=>!x.util&&x.ms.indexOf(n)>=0);if(p&&postStop(p))notice={t:'Máq. '+n+' parada: sigue en la rotación. Si quieres sacarla, toca «Sacar de la rotación» en Hoy.'}}rr()}
+/* Agua: al parar o detener una máquina sale la pregunta «¿Cerraste el agua?». m.agua=true: cerrada (verde 💧). Si no, sale en rojo.
+   Es parte de la planta compartida: lo ven todos los aparatos. Tocar el indicador vuelve a preguntar. «Calentando» no la pide. */
+let aguaQ=null;
+const aguaNeed=m=>!!m&&(!m.on||(m.hold&&!/calent/i.test(m.reason||'')));
+const aguaPlant=()=>areaShown()||!(S&&S.g);
+function aguaCan(){return aguaPlant()?canPlantAct():!isRO()}
+function aguaBadge(m){if(!aguaNeed(m))return '';const ok=!!m.agua,t=ok?'💧 Agua cerrada':'💧 Agua sin cerrar';
+return aguaCan()?`<button class="agua sxc ${ok?'ok':'no'}" title="Toca para cambiar" onclick="aguaAsk(${m.n})">${t}</button>`:`<span class="agua ${ok?'ok':'no'}">${t}</span>`}
+function aguaAsk(n){if(!aguaCan())return;aguaQ=n;rr()}
+async function aguaSet(n,v){aguaQ=null;
+if(aguaPlant()){if(!canPlantAct()){notice={t:'Tu acceso es solo para ver.',bad:true};return rr()}const x=aEdit(n,m=>{m.agua=!!v});if(!x)return;rr();const r=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});notice=r==='ok'?{t:'Máquina '+n+': '+(v?'agua cerrada.':'agua SIN cerrar. Ciérrala y toca el indicador rojo.'),bad:!v}:{t:'No se pudo guardar: '+r,bad:true};return rr()}
+const m=(S.machines||[]).find(x=>x.n===n);if(!m||isRO())return rr();m.agua=!!v;save();notice={t:'Máquina '+n+': '+(v?'agua cerrada.':'agua SIN cerrar. Ciérrala y toca el indicador rojo.'),bad:!v};rr()}
+function aguaDraw(){let e=document.getElementById('aguaq');if(aguaQ==null||printing){if(e)e.remove();return}
+if(!e){e=document.createElement('div');e.id='aguaq';e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');document.body.appendChild(e)}
+const n=aguaQ;e.innerHTML=`<div class="aqb"><div class="aqi">💧</div><h2>¿Cerraste el agua?</h2><p class="sub" style="margin:0">Máquina <b>${n}</b>. Cuando está parada debe tener el agua cerrada.</p><div class="aqs"><button style="background:#2e7d32" onclick="aguaSet(${n},1)">Sí, cerrada</button><button style="background:#c62828" onclick="aguaSet(${n},0)">No, todavía</button></div></div>`}
 /* Quita la marca «fuera de la rotación» cuando el puesto ya no tiene máquinas paradas. */
 function outFix(){(S.posts||[]).forEach(p=>{if(p.out&&!postHeld(p))delete p.out})}
 function setOut(pid,v){const p=S.posts.find(x=>x.id===pid);if(!p)return;if(v)p.out=true;else delete p.out;markDirty();save();notice={t:'Máq. '+postLabel(p)+(v?': fuera de la rotación mientras esté '+(postStop(p)?'parada':'detenida')+'. Cuando arranque vuelve sola.':': vuelve a la rotación.')};rr()}
@@ -2222,11 +2251,11 @@ try{if(navigator.clipboard&&navigator.clipboard.writeText){const _wt=navigator.c
 /* ---------- Planta compartida (cloud.js): las máquinas son las mismas para los 4 grupos; los puestos son de cada grupo ---------- */
 /* Lo compartido: número, línea, estado, motivo, nota, prioridad y los puestos. Lo de cada grupo: qué hace el operario de una detenida. */
 let plantSig='',plantApplying=false,plantT=null;
-const plantData=()=>({machines:(S.machines||[]).map(m=>({n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',prio:m.prio||0})),posts:[]});
+const plantData=()=>({machines:(S.machines||[]).map(m=>({n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',prio:m.prio||0,agua:!!m.agua})),posts:[]});
 const plantSigOf=d=>JSON.stringify(d);
 const plantRot=()=>JSON.stringify([(S.machines||[]).map(m=>[m.n,!!m.on,!!m.hold,!!m.zero]),(S.posts||[]).map(p=>[p.id,p.ms,p.sfx||'',p.zcx||[]])]);
 function plantMerge(x){const old=new Map((S.machines||[]).map(m=>[m.n,m]));
-S.machines=(x.machines||[]).map(m=>{const o=old.get(m.n)||{};const r=Object.assign({},o,{n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||''});if(m.prio)r.prio=m.prio;else delete r.prio;if(!r.hold){r.task='';delete r.zc}return r});
+S.machines=(x.machines||[]).map(m=>{const o=old.get(m.n)||{};const r=Object.assign({},o,{n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',agua:!!m.agua});if(m.prio)r.prio=m.prio;else delete r.prio;if(!r.hold){r.task='';delete r.zc}return r});
 plantSig=plantSigOf(plantData())}
 function plantOn(){return !!(window.cloud&&cloud.mode==='compartido'&&cloud.plant&&S&&S.g&&!S.example)}
 function plantApply(x){if(!S||!S.g||S.example||!x||!Array.isArray(x.machines))return;
@@ -2416,7 +2445,7 @@ function corDone(id,heat){armed=null;if(!mtCanAct())return;const x=corFind(id);i
    (se cierra su parada en la bitácora). Si todavía tiene otro correctivo abierto, se queda como está. */
 function corMachStopped(x){const {M}=pctx(),m=M.find(y=>y.n===Number(x.n));return !!(m&&bitKind(m))&&!corPend().some(y=>y.id!==x.id&&Number(y.n)===Number(x.n))}
 function corMachOn(x){if(!corMachStopped(x))return false;const n=Number(x.n);
-if(canPlantAct()){const z=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note=''});if(!z)return false;cloud.pushPlant({machines:z.P.machines,posts:z.P.posts||[]}).then(r=>{if(r!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a funcionar: '+r,bad:true};rr();return}if(z.out.length)cloud.pushBit(z.out)});return true}
+if(canPlantAct()){const z=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note='';m.agua=false});if(!z)return false;cloud.pushPlant({machines:z.P.machines,posts:z.P.posts||[]}).then(r=>{if(r!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a funcionar: '+r,bad:true};rr();return}if(z.out.length)cloud.pushBit(z.out)});return true}
 if(S&&S.g&&!isRO()&&S.machines.some(m=>m.n===n)){setMState(n,'on');return true}return false}
 /* Resuelto pero la máquina primero calienta: queda detenida con motivo «Calentando» (empieza a contar en la bitácora). */
 function corMachHeat(x){if(!corMachStopped(x))return false;const n=Number(x.n),r='Calentando';
@@ -2516,7 +2545,7 @@ function stopTxt(M,openFn,n){const m=M.find(y=>y.n===Number(n)),k=m&&bitKind(m);
 return (k==='off'?'⛔ Parada':'Detenida')+(m.reason?' por '+m.reason:'')+(m.note?' ('+m.note+')':'')+(o?', lleva '+bitDur(Date.now()-o.a)+' (desde '+bitHM(o.a)+')':'')}
 function scrStops(){const now=Date.now(),{M,open}=pctx(),A=corPend(),G=mtData().gente,act=canPlantAct(),cur=M.filter(m=>bitKind(m)).sort((a,b)=>(bitKind(a)==='hold'?0:1)-(bitKind(b)==='hold'?0:1)||a.n-b.n);
 let h='';
-h+=cur.length?cur.map(m=>{const o=open(m.n),k=bitKind(m),N=[...new Set(A.filter(x=>Number(x.n)===m.n).flatMap(x=>corNames(x,G)))];return `<div class="sxrow ${k==='off'?'bad sm':'hold'}"><b class="sxn">${m.n}</b><div class="sxtx"><b>${bitKL(k)}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''}${N.length?`<div class="sxwho">👷 ${esc(andJoin(N))}</div>`:''}<div class="sxmeta">${o?'desde '+bitHM(o.a)+(bitYMD(o.a)!==bitYMD(now)?' ('+esc(fmtD(bitYMD(o.a)))+')':'')+(o.por?' · '+esc(o.por):''):'inicio sin anotar'}</div></div><div class="sxdur">${o?bitDur(now-o.a):''}${act?`<br><button class="pill sxc" onclick="areaStart(${m.n})">${armed==='ast'+m.n?'¿Activar?':'▶ Activar'}</button>`:''}</div></div>`}).join(''):`<p class="sxok">✓ Todas las máquinas funcionando</p>`;
+h+=cur.length?cur.map(m=>{const o=open(m.n),k=bitKind(m),N=[...new Set(A.filter(x=>Number(x.n)===m.n).flatMap(x=>corNames(x,G)))];return `<div class="sxrow ${k==='off'?'bad sm':'hold'}"><b class="sxn">${m.n}</b><div class="sxtx"><b>${bitKL(k)}</b> · ${esc(m.reason||'sin motivo')}${m.note?' · '+esc(m.note):''} ${aguaBadge(m)}${N.length?`<div class="sxwho">👷 ${esc(andJoin(N))}</div>`:''}<div class="sxmeta">${o?'desde '+bitHM(o.a)+(bitYMD(o.a)!==bitYMD(now)?' ('+esc(fmtD(bitYMD(o.a)))+')':'')+(o.por?' · '+esc(o.por):''):'inicio sin anotar'}</div></div><div class="sxdur">${o?bitDur(now-o.a):''}${act?`<br><button class="pill sxc" onclick="areaStart(${m.n})">${armed==='ast'+m.n?'¿Activar?':'▶ Activar'}</button>`:''}</div></div>`}).join(''):`<p class="sxok">✓ Todas las máquinas funcionando</p>`;
 const s0=shiftStart();
 const done=(areaShown()||!(S&&S.g)?[]:bitAll()).filter(r=>r.b&&r.b>=s0).sort((a,b)=>b.b-a.b);
 if(done.length)h+=`<div class="sxh3">Ya arrancaron en este turno</div>`+done.slice(0,8).map(r=>`<div class="sxmini"><b>${r.n}</b> ${esc(r.r||'Sin motivo')}${r.nt?' · '+esc(r.nt):''} <span>${bitHM(r.a)}→${bitHM(r.b)} · ${bitDur(r.b-r.a)}</span></div>`).join('')+(done.length>8?`<div class="sxmini">y ${done.length-8} más</div>`:'');
@@ -2677,7 +2706,7 @@ const n=M.filter(m=>m.prio).length,col=m=>{if(!m.prio||!n)return 'var(--muted)';
 M.sort((a,b)=>(a.prio||999)-(b.prio||999)||a.n-b.n);
 return M.map(m=>{const k=aKind(m),o=k&&aOpen(m.n);let act='';
 if(can){if(k)act=`<button class="pill" onclick="areaStart(${m.n})">▶ Activar</button>`;else act=areaPick===m.n?'':`<button class="pill" onclick="areaPick=${m.n};rr()">⏸ Detener</button>`}
-let h=`<div class="sxrow ${k==='off'?'bad':k==='hold'?'hold':''}"><b class="sxn">${m.n}</b><div class="sxtx">${m.prio?`<span style="background:${col(m)};color:#fff;font-weight:800;padding:2px 8px;border-radius:8px">Prioridad ${m.prio}</span> `:''}<b>${k?bitKL(k):'✓ Funcionando'}</b>${k?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):''):''}<div class="sxmeta">Línea ${m.line||'?'}${o?' · desde '+bitHM(o.a)+(o.por?' · '+esc(o.por):''):''}</div></div><div class="sxdur">${o?bitDur(now-o.a):''} ${act}</div></div>`;
+let h=`<div class="sxrow ${k==='off'?'bad':k==='hold'?'hold':''}"><b class="sxn">${m.n}</b><div class="sxtx">${m.prio?`<span style="background:${col(m)};color:#fff;font-weight:800;padding:2px 8px;border-radius:8px">Prioridad ${m.prio}</span> `:''}<b>${k?bitKL(k):'✓ Funcionando'}</b>${k?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):'')+' '+aguaBadge(m):''}<div class="sxmeta">Línea ${m.line||'?'}${o?' · desde '+bitHM(o.a)+(o.por?' · '+esc(o.por):''):''}</div></div><div class="sxdur">${o?bitDur(now-o.a):''} ${act}</div></div>`;
 if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p style="margin:0 0 6px"><b>Detener máquina ${m.n}</b></p><select id="ar_r"><option value="">Motivo…</option>${reasonOpts('')}</select><input id="ar_n" placeholder="Nota (opcional)" style="margin-top:6px"><div class="pbar" style="margin-top:8px"><button class="btn" style="margin-top:0" onclick="areaStop(${m.n})">Detener</button><button class="btn soft" style="margin-top:0" onclick="areaPick=null;rr()">Cancelar</button></div></div>`;
 return h}).join('')}
 function aCor(){const M=cloud.mant||{},G=M.gente||{},A=Object.values(M.cor||{}).filter(x=>x&&x.id&&!x.del&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0));
@@ -2722,11 +2751,11 @@ function aEdit(n,f){const c=cloud;if(!c.canStop||!c.canStop()){notice={t:'Tu acc
 const P=JSON.parse(JSON.stringify(c.plant||{})),m=(P.machines||[]).find(x=>x.n===n);if(!m){notice={t:'No se encontró la máquina '+n+'.',bad:true};rr();return null}
 const now=Date.now(),who=c.name||(c.user&&c.user.email)||'',op=aOpen(n),out=[];if(op)out.push(Object.assign({},op,{b:now,porFin:who}));f(m,now,who,out);return {P,out}}
 async function areaStop(n){const r=($('#ar_r')||{}).value||'',nt=String(($('#ar_n')||{}).value||'').trim();if(!r){notice={t:'Elige el motivo.',bad:true};return rr()}
-const x=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note=nt;out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt,a:now,b:0,por:who,g:''})});if(!x)return;
+const x=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note=nt;m.agua=false;out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt,a:now,b:0,por:who,g:''})});if(!x)return;
 const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
-await cloud.pushBit(x.out);areaPick=null;notice={t:'Máquina '+n+' detenida. El tiempo empezó a contar.'};rr()}
+await cloud.pushBit(x.out);areaPick=null;notice={t:'Máquina '+n+' detenida. El tiempo empezó a contar.'};if(aguaNeed({on:true,hold:true,reason:r}))aguaQ=n;rr()}
 async function areaStart(n){if(armed!=='ast'+n){armed='ast'+n;notice={t:'Toca otra vez «▶ Activar» para poner la máquina '+n+' a funcionar.'};return rr()}armed=null;
-const x=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note=''});if(!x)return;
+const x=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note='';m.agua=false});if(!x)return;
 const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
 if(x.out.length)await cloud.pushBit(x.out);notice={t:'Máquina '+n+' activa. Se dejó de contar el tiempo.'};rr()}
 setInterval(()=>{if(ready&&areaShown()&&!printing&&!cloudBusy())rr()},30000);
@@ -2899,7 +2928,7 @@ const T=[['hoy','Hoy'],['maquinas','Máquinas'],['puestos','Puestos'],['personal
 if(window.cloud&&cloud.isAdmin&&cloud.isAdmin()&&!S.example)T.splice(T.length-1,0,['equipo','Equipo']);
 return T}
 /* Solo ver: se desactiva todo lo que cambia datos; quedan pestañas, fechas, imprimir y copiar. */
-const RO_OK=new Set(['grpTry','grpGo','unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','syncGo','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','scrSetTab','gerCopy','corDoneS','corDoneX','scrKpi','scrOpen','scrClose','scrFull','areaCloseF','areaOpenF']);
+const RO_OK=new Set(['grpTry','grpGo','unlockOpenF','doUnlock','unlockType','unlockOpen','lockNow','toggleCfg','planChk','setTab','setDate','calNav','leave','openGroup','syncBoth','syncGo','openPrint','doPrint','setPfmt','setNout','setZmg','setZor','setPkind','printing','window.scrollTo','var','document.getElementById','copyDay','copyGuide','startGuide','cloud.signIn','cloudOut','sendSug','copySug','teamOpen','pxFilter','bitSet','bitCopy','bitCSV','corCSV','corAddW','corRmW','corDone','corAssignM','encSet','areaStart','aguaAsk','aguaSet','scrSetTab','gerCopy','corDoneS','corDoneX','scrKpi','scrOpen','scrClose','scrFull','areaCloseF','areaOpenF']);
 const roName=a=>{const m=String(a||'').trim().match(/^[A-Za-z_$][\w$.]*/);return m?m[0]:''};
 function roAllowed(el){for(const at of ['onclick','onchange','oninput']){const v=el.getAttribute(at);if(v&&!RO_OK.has(roName(v)))return false}return true}
 function roLock(){const app=$('#app');if(!app)return;const ro=isRO();app.classList.toggle('ro',ro);if(!ro)return;

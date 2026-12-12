@@ -122,7 +122,7 @@ function incoming(d) {
   const m = getMeta(); const g = String(d.g);
   if (d.rev === m.base[g]) return;
   const local = lsGet(LS + 'g:' + g);
-  const mine = local && m.base[g] !== undefined && m.dirty[g] && C.canWrite(g);
+  const mine = local && m.dirty[g] && C.canWrite(g);
   if (mine && (local.edit || 0) > (d.edit || 0)) { setTimeout(() => push(g), 0); return }
   let o; try { o = JSON.parse(d.data) } catch (e) { return }
   m.base[g] = d.rev; delete m.dirty[g]; setMeta(m);
@@ -166,7 +166,12 @@ function listenMine() {
 
 function setMode(mode) {
   const m = getMeta();
-  if (m.mode !== mode) { m.base = {}; m.mode = mode; setMeta(m) }
+  if (m.mode !== mode) {
+    /* Si este aparato estaba en «personal» por error, lo que tiene se marca como pendiente:
+       al entrar al equipo se sube si es más nuevo que lo de la nube (se compara la hora del último cambio). */
+    if (m.mode === 'personal' && mode === 'compartido') localGroups().forEach(g => { m.dirty[g] = 1 });
+    m.base = {}; m.mode = mode; setMeta(m)
+  }
   C.mode = mode;
 }
 
@@ -181,6 +186,14 @@ async function decide(u) {
   let cfg;
   try { cfg = await F.getDoc(F.doc(db, 'config', 'inicio')) }
   catch (e) {
+    /* Sin internet o con la conexión cortada al abrir, esto también falla. Antes el aparato pasaba
+       sin avisar al modo «personal» (otra carpeta de la nube) y ya no subía ni recibía nada del equipo.
+       Ahora solo se pasa a personal si Firebase dice que no hay permiso (reglas viejas); si no, se reintenta. */
+    if (!/permission-denied/.test(e && e.code || '')) {
+      C.err = msg(e); ui();
+      setTimeout(() => { if (C.user && C.user.uid === u.uid && !C.mode) decide(u).catch(onErr) }, 5000);
+      return;
+    }
     // Reglas viejas (sin equipo): se sigue como antes, cada uno con su cuenta.
     setMode('personal'); C.role = null; C.canClaim = false;
     listenCol(F.collection(db, 'usuarios', u.uid, 'grupos')); ui(); return;

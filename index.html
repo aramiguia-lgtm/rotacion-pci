@@ -2499,10 +2499,11 @@ if(off.length)h+=`<div class="tag" style="margin-top:4px">Antes: ${off.map(w=>es
 const free=G.filter(p=>!on.some(w=>w.id===p.id));
 if(free.length)h+=`<select style="margin-top:6px" class="${on.length?'':'miss'}" aria-label="Asignar a alguien de mantenimiento" onchange="corAddW('${x.id}',this.value)"><option value="">${on.length?'+ Agregar a otro…':'Sin asignar: elige quién la atiende…'}</option>${free.map(p=>`<option value="${p.id}">${esc(p.name)} · ${mtKL(p.k)}</option>`).join('')}</select>`;
 return h}
-function corHTML(){const L=corNew(),EC=corCurso(),has=new Set(L.map(x=>Number(x.n))),t=corText(),ed=mtCanEdit();
+function corHTML(){const L=corNew().reverse(),EC=corCurso().reverse(),has=new Set(L.map(x=>Number(x.n))),t=corText(),ed=mtCanEdit();
 let h=`<div class="cbox" id="corbox" style="border-color:var(--warnink)"><p class="sub" style="margin-top:0">Toca las máquinas que necesitan mantenimiento. Si está detenida (⛔), sale sola el motivo y cuánto tiempo lleva. Si no se ha detenido pero dio problemas, escribe el problema. En cada una elige el equipo y, cuando mantenimiento te diga, <b>quién la atiende</b>. La lista sigue de un turno al otro${mtShared()?' y es la misma para los 4 grupos':''} hasta que tocas <b>✓ Resuelto</b>. El mensaje de WhatsApp lleva solo las <b>nuevas</b>: al enviarlo o asignar mecánico pasan a <b>En curso</b> (no se dan por resueltas). Puedes pedir otra vez la misma máquina. Sale en la 🖥️ Pantalla y en el reporte diario.</p>`;
 if(mtShared()&&cloud.mantErr)h+=`<div class="warn">${esc(cloud.mantErr)}</div>`;
 h+=encSelHTML();
+h+=`<h3 style="margin:12px 0 0">➕ Nueva solicitud</h3><p class="tag" style="margin:0">Toca la máquina. La nueva sale <b>primera</b> en la lista de abajo.</p>`;
 [1,2,0].forEach(l=>{const M=S.machines.filter(m=>(m.line||0)===l);if(!M.length)return;h+=`<div class="tag" style="margin-top:6px">${l?'Línea '+l:'Otras'}</div><div class="pills">`+M.map(m=>`<button class="pill ${has.has(m.n)?'hold':''}" style="padding:6px 12px" onclick="corPick(${m.n})">${has.has(m.n)?'✓ ':''}${bitKind(m)?'⛔ ':''}${m.n}${EQX[m.n]?' <small>'+EQX[m.n].join(', ')+'</small>':''}</button>`).join('')+`</div>`});
 h+=`<div class="tag" style="margin-top:6px">Carga de material (la misma para todas las máquinas)</div><div class="pills"><button class="pill ${has.has(0)?'hold':''}" style="padding:6px 12px" onclick="corPick(0,'${PERI[0]}')">${has.has(0)?'✓ ':''}🛢️ Carga de material <small>bins, bombas, válvulas</small></button></div>`;
 if(L.length)h+=`<h3 style="margin:12px 0 4px">📤 Para enviar (${L.length})</h3>`;

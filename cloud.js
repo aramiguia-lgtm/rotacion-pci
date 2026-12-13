@@ -418,13 +418,13 @@ function listenMant() {
   if (subMant) return;
   subMant = F.onSnapshot(F.doc(db, 'planta', 'mantenimiento'), d => {
     C.mantErr = ''; C.mantReady = true;
-    const x = d.exists() ? d.data() : {}; C.mant = { gente: x.gente || {}, cor: x.cor || {}, enc: x.enc || {} }; lsSet(LS + 'mant', C.mant);
+    const x = d.exists() ? d.data() : {}; C.mant = { gente: x.gente || {}, cor: x.cor || {}, enc: x.enc || {}, sol: x.sol || {} }; lsSet(LS + 'mant', C.mant);
     window.mantApply && window.mantApply(); ui();
   }, e => { C.mantErr = /permission/.test(e && e.code || '') ? 'Falta activar mantenimiento compartido en Firebase (reglas).' : msg(e); C.mantReady = false; ui() });
 }
 /* kind: 'gente' o 'cor'. list: registros a guardar. drop: ids a borrar del todo (limpieza de los viejos). */
 C.pushMant = async (kind, list, drop) => {
-  if (['gente', 'cor', 'enc'].indexOf(kind) < 0 || !(kind === 'gente' ? C.canEditPlant() : C.canStop())) return 'no';
+  if (['gente', 'cor', 'enc', 'sol'].indexOf(kind) < 0 || !(kind === 'gente' ? C.canEditPlant() : C.canStop())) return 'no';
   const m = C.mant = C.mant || {}; m[kind] = m[kind] || {};
   const part = {}; (list || []).forEach(r => { part[r.id] = r; m[kind][r.id] = r });
   (drop || []).forEach(id => { part[id] = F.deleteField(); delete m[kind][id] });

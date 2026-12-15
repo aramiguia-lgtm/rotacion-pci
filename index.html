@@ -605,11 +605,13 @@ function cvNeeds(){const T=todayStr(),o=[];(S.vac||[]).forEach(v=>{if(v.to<T)ret
 const cvLbl=n=>n.x?(n.c>1?'se necesitan '+n.c+' '+roleW(n.role)+'s extra':'se necesita 1 '+roleW(n.role)+' extra'):'por '+n.name+(roleW(n.role)?' ('+roleW(n.role)+')':'');
 const cvKey=(g,d,pid)=>g+'|'+d+'|'+pid;
 const cvOffers=(g,d,pid)=>cvOn()?Object.values(cloud.conv.of||{}).filter(o=>o&&String(o.g)===String(g)&&o.d===d&&o.pid===pid&&!o.no):[];
-/* Mensaje de WhatsApp con todo lo que falta: vacaciones sin reemplazo y personal extra, en un solo mensaje. */
-function cvText(N){const hd='📣 Overtime · Grupo '+S.g+' (turno de '+(SHIFT==='noche'?'noche':'día')+')\n',NV=N.filter(n=>!n.x),NX=N.filter(n=>n.x),P=[];
-if(NV.length)P.push('🌴 Se necesita personal para cubrir vacaciones:\n'+NV.map(n=>'• '+fmtD(n.d)+': '+cvLbl(n)).join('\n'));
-if(NX.length)P.push('➕ Se necesita personal extra estos días:\n'+NX.map(n=>'• '+fmtD(n.d)+(n.c>1?' ('+n.c+' '+roleW(n.role)+'s)':' (1 '+roleW(n.role)+')')).join('\n'));
-return hd+P.join('\n\n')+'\n\nSi puedes venir alguno de esos días, avísame con el día y tu nombre. ¡Gracias!'}
+/* Mensaje de WhatsApp con todo lo que falta (vacaciones sin reemplazo y personal extra), sin nombres:
+   va a un chat de toda la compañía, así que solo salen el día y cuántos de cada puesto. */
+function cvText(N){const hd='📣 Overtime · Grupo '+S.g+' (turno de '+(SHIFT==='noche'?'noche':'día')+')\n',M={};
+N.forEach(n=>{const r=roleW(n.role)||'operario',k=n.d+'|'+r;M[k]=(M[k]||0)+(n.x?(n.c||1):1)});
+const L=Object.keys(M).sort().map(k=>{const [d,r]=k.split('|'),c=M[k];return {d,t:c+' '+r+(c>1?'s':'')}}),D={};
+L.forEach(x=>{(D[x.d]=D[x.d]||[]).push(x.t)});
+return hd+'➕ Se necesita personal estos días:\n'+Object.keys(D).sort().map(d=>'• '+fmtD(d)+' ('+D[d].join(', ')+')').join('\n')+'\n\nSi puedes venir alguno de esos días, avísame con el día y tu nombre. ¡Gracias!'}
 function cvHTML(){const N=cvNeeds(),mine=cvOn()&&cloud.conv.c&&cloud.conv.c[S.g],T=todayStr();let h='';
 if(N.length||mine&&(mine.items||[]).length||!isRO()){
 h+=`<div class="cbox"><h2 style="margin-top:0">📣 Convocatoria de overtime</h2>`+needHTML()+(isRO()?'':otPeopleHTML());

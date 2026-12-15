@@ -1371,6 +1371,7 @@ function rr(){if(DG&&DG.on){DG.pend=1;return}const y=window.scrollY;render();win
 function render(){
 try{aguaDraw()}catch(e){}
 try{vacRepTick();needTick()}catch(e){}
+try{prioPlanTick()}catch(e){}
 if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;eqOk=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
 teamOpen=false;
 if(areaShown()){document.body.classList.remove('scr');$('#app').innerHTML=areaHTML();notice=null;return}
@@ -1800,6 +1801,28 @@ function prioSet(n,v){const m=S.machines.find(x=>x.n===n);if(!m)return;const L=p
 function prioPaste(){const raw=String($('#prp').value||'');const ns=(raw.match(/\d+/g)||[]).map(Number);const seen=new Set(),L=[],bad=[];ns.forEach(n=>{if(seen.has(n))return;seen.add(n);const m=S.machines.find(x=>x.n===n);if(m)L.push(m);else bad.push(n)});
 if(!L.length){notice={t:'Escribe los números de máquina en orden de prioridad, ej. 21, 14, 13, 15…',bad:true};return rr()}
 prioRenum(L);save();notice={t:'Prioridad guardada: '+L.length+' máquinas.'+(bad.length?' No existen en el grupo: '+bad.join(', ')+'.':'')+(S.machines.length>L.length?' '+(S.machines.length-L.length)+' quedaron sin prioridad.':'')};rr()}
+/* Órdenes programados: cuando el encargado da varias semanas de una vez (p. ej. antes de vacaciones).
+   S.prioPlan=[{d:'AAAA-MM-DD',ns:[números]}]. Va en la planta compartida; el día d (o después) el orden se aplica solo y se quita de la lista. */
+const prioNums=raw=>{const seen=new Set();return (String(raw||'').match(/\d+/g)||[]).map(Number).filter(n=>!seen.has(n)&&seen.add(n))};
+const nextSun=()=>{const T=todayStr(),p=T.split('-').map(Number),w=new Date(p[0],p[1]-1,p[2]).getDay();return addDays(T,7-w)};
+function prioPlanAdd(){const d=String($('#ppd').value||''),ns=prioNums($('#ppo').value);
+if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){notice={t:'Elige el día en que empieza ese orden.',bad:true};return rr()}
+if(d<=todayStr()){notice={t:'Ese día ya llegó: usa «Pegar el orden de la semana» de arriba.',bad:true};return rr()}
+const ok=ns.filter(n=>S.machines.some(m=>m.n===n)),bad=ns.filter(n=>!ok.includes(n));
+if(!ok.length){notice={t:'Escribe los números de máquina en orden de prioridad, ej. 15, 14, 13, 18…',bad:true};return rr()}
+S.prioPlan=(S.prioPlan||[]).filter(x=>x.d!==d);S.prioPlan.push({d,ns:ok});S.prioPlan.sort((a,b)=>a.d<b.d?-1:1);save();
+notice={t:'Orden programado desde el '+fmtD(d)+' ('+ok.length+' máquinas). Ese día la app lo pone sola.'+(bad.length?' No existen en el grupo: '+bad.join(', ')+'.':'')};rr()}
+function prioPlanRm(d){if(armed!=='ppr'+d){armed='ppr'+d;return rr()}armed=null;S.prioPlan=(S.prioPlan||[]).filter(x=>x.d!==d);save();notice={t:'Se quitó el orden programado.'};rr()}
+function prioPlanTick(){if(!S||!S.g||!(S.prioPlan||[]).length||!(S.machines||[]).length||isRO())return;
+if(window.cloud&&cloud.mode==='compartido'&&!S.example&&(!cloud.plantReady||!cloud.canEditPlant()))return;
+const T=todayStr(),due=S.prioPlan.filter(x=>x.d<=T);if(!due.length)return;const x=due[due.length-1];
+const L=x.ns.map(n=>S.machines.find(m=>m.n===n)).filter(Boolean);if(L.length)prioRenum(L);
+S.prioPlan=S.prioPlan.filter(y=>y.d>T);save();notice=notice||{t:'Se puso el orden de prioridad programado desde el '+fmtD(x.d)+'.'}}
+function prioPlanHTML(){const T=todayStr(),Pl=(S.prioPlan||[]).filter(x=>x.d>T);
+let h=`<div class="cbox" style="margin:14px 0"><b>📅 Programar para otra semana</b><p class="sub" style="margin:4px 0 8px">Si te dan el orden de varias semanas de una vez, guárdalos aquí con el día en que empiezan. Ese día la app cambia el orden sola (para los 4 grupos).</p>`;
+h+=Pl.map(x=>`<div class="prow" style="flex-wrap:wrap"><b style="padding:8px 0">Desde ${esc(fmtD(x.d))}</b><span class="sub" style="flex:1 1 200px;align-self:center">${esc(x.ns.join(', '))}</span><button class="x del" onclick="prioPlanRm('${x.d}')">${armed==='ppr'+x.d?'¿Quitar?':'Quitar'}</button></div>`).join('');
+h+=`<label for="ppd">Empieza el día</label><input id="ppd" type="date" min="${addDays(T,1)}" value="${Pl.length?addDays(Pl[Pl.length-1].d,7):nextSun()}"><label for="ppo">Orden de esa semana</label><input id="ppo" inputmode="numeric" placeholder="Ej. 15, 14, 13, 18, 2 …"><button class="btn soft" onclick="prioPlanAdd()">Programar</button></div>`;
+return h}
 function prioClear(){if(armed!=='prc'){armed='prc';return rr()}armed=null;S.machines.forEach(m=>{delete m.prio});save();notice={t:'Se borraron las prioridades.'};rr()}
 /* Color de la prioridad: 1 en rojo, la más baja en verde. */
 function prioColor(m){const L=prioList(),n=L.length;if(!m.prio||!n)return '';const h=n<2?0:Math.round(120*(m.prio-1)/(n-1));return `hsl(${h} 72% 40%)`}
@@ -1807,7 +1830,7 @@ const prioBadge=m=>`<span title="Prioridad ${m.prio}" style="background:${prioCo
 function prioCtl(m){return `<span style="display:inline-flex;gap:4px;align-items:center"><input class="nm" style="width:58px;flex:0 0 58px;text-align:center;padding:8px 4px;${m.prio?'background:'+prioColor(m)+';color:#fff;font-weight:800;border-color:'+prioColor(m):''}" inputmode="numeric" value="${m.prio||''}" placeholder="—" aria-label="Prioridad de la máquina ${m.n}" onchange="prioSet(${m.n},this.value)"><button class="x" aria-label="Subir prioridad de la máquina ${m.n}" onclick="prioMove(${m.n},-1)">↑</button><button class="x" aria-label="Bajar prioridad de la máquina ${m.n}" onclick="prioMove(${m.n},1)">↓</button></span>`}
 function prioHead(){const P=prioList();let h=`<p class="sub">Prioridad 1 arriba = la más importante. Si hay que detener una máquina por falta de personal, va la de más abajo${P.length?' (ahora: <b>máquina '+P[P.length-1].n+'</b>)':''}. Este orden no cambia la rotación ni los puestos.</p>`;
 h+=`<label for="prp">Pegar el orden de la semana</label><input id="prp" inputmode="numeric" placeholder="Ej. 21, 14, 13, 15, 1, 8 …" value="${esc(P.map(m=>m.n).join(', '))}"><div class="pbar" style="margin-top:8px"><button class="btn" style="margin-top:0" onclick="prioPaste()">Guardar orden</button><button class="btn soft" style="margin-top:0" onclick="prioClear()">${armed==='prc'?'Toca otra vez para borrar':'Borrar prioridades'}</button></div>`;
-return h+`<h2 class="lh">Orden de prioridad</h2>`}
+return h+prioPlanHTML()+`<h2 class="lh">Orden de prioridad</h2>`}
 
 let zcxOpen=null;
 function zcxCtl(p){const Z=zeroM(),mine=postZCX(p),taken={};S.posts.forEach(q=>{if(q.id!==p.id)postZC(q).concat(postZCX(q)).forEach(n=>taken[n]=postLabel(q))});
@@ -2315,15 +2338,16 @@ let plantSig='',plantApplying=false,plantT=null;
    o un aparato con datos viejos del grupo no lo vuelva a «Cubre descansos». */
 function plantTk(m){const P=((window.cloud&&cloud.plant)||{}).machines||[],o=P.find(x=>x.n===m.n),tk=Object.assign({},(o&&o.tk)||{}),g=String(S.g);
 if(m.hold&&m.task){tk[g]={t:m.task};if(m.task==='zc')tk[g].zc=(m.zc||[]).slice()}else delete tk[g];return tk}
-const plantData=()=>({machines:(S.machines||[]).map(m=>({n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',prio:m.prio||0,agua:!!m.agua,tk:plantTk(m)})),posts:[]});
+const plantData=()=>({machines:(S.machines||[]).map(m=>({n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',prio:m.prio||0,agua:!!m.agua,tk:plantTk(m)})),posts:[],pplan:(S.prioPlan||[]).map(x=>({d:x.d,ns:x.ns.slice()}))});
 const plantSigOf=d=>JSON.stringify(d);
 const plantRot=()=>JSON.stringify([(S.machines||[]).map(m=>[m.n,!!m.on,!!m.hold,!!m.zero]),(S.posts||[]).map(p=>[p.id,p.ms,p.sfx||'',p.zcx||[]])]);
 function plantMerge(x){const old=new Map((S.machines||[]).map(m=>[m.n,m]));
 S.machines=(x.machines||[]).map(m=>{const o=old.get(m.n)||{};const r=Object.assign({},o,{n:m.n,line:m.line,on:!!m.on,hold:!!m.hold,zero:!!m.zero,reason:m.reason||'',note:m.note||'',agua:!!m.agua});if(m.prio)r.prio=m.prio;else delete r.prio;if(m.tk&&typeof m.tk==='object'){const e=m.tk[String(S.g)];r.task=e&&e.t||'';if(e&&e.t==='zc')r.zc=(e.zc||[]).slice();else delete r.zc}if(!r.hold){r.task='';delete r.zc}return r});
+if(Array.isArray(x.pplan))S.prioPlan=x.pplan.filter(y=>y&&y.d&&y.ns).map(y=>({d:String(y.d),ns:Object.values(y.ns).map(Number)}));
 plantSig=plantSigOf(plantData())}
 function plantOn(){return !!(window.cloud&&cloud.mode==='compartido'&&cloud.plant&&S&&S.g&&!S.example)}
 function plantApply(x){if(!S||!S.g||S.example||!x||!Array.isArray(x.machines))return;
-if(x.rev&&x.rev===cloud.plantRev){plantSig=plantSigOf({machines:x.machines,posts:x.posts});return}
+if(x.rev&&x.rev===cloud.plantRev){plantSig=plantSigOf({machines:x.machines,posts:x.posts,pplan:x.pplan||[]});return}
 if(saveT||cloudBusy()){clearTimeout(plantT);plantT=setTimeout(()=>plantApply(cloud.plant),1500);return}
 const mine=()=>ctx().posts.map(p=>p.id+':'+(p.ms||[]).join('.')).join(',');const before=mine();plantMerge(x);outFix();bitSnapNow();plantApplying=true;try{if(before!==mine())markDirty();saveNow()}finally{plantApplying=false}
 if(ready&&!printing)rr()}

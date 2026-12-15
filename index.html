@@ -652,30 +652,39 @@ async function cvReject(oid){const o=cloud.conv.of[oid];if(!o)return;await cloud
 /* ===== Convocatorias en la página de la planta («Hoy»): los operarios aplican con su nombre.
    Sin nombres de quien está de vacaciones: solo el día y cuántos de cada puesto. La aplicación es una oferta
    (of) con op:1 que el supervisor del grupo ve en Overtime y extras, con «Aceptar». */
-let apOpen=null;
+let apOpen=null,apG='',apM='';
+/* Integrantes de cada grupo (los publica la app de cada supervisor en planta/convocatorias ppl), para elegir de una lista. */
+const apPpl=()=>{const P=(cloud.conv||{}).ppl||{},o={};Object.keys(P).forEach(g=>{const L=(P[g]&&P[g].n)||[];if(L.length)o[g]=L});return o};
+function apForm(g,d,RS){const P=apPpl(),GS=Object.keys(P).sort((a,b)=>a.localeCompare(b,'es',{numeric:true})),L=P[apG]||[],otro=!GS.length||apM==='~';
+const on=`apSend('${esc(g)}','${d}')`;let h=`<div class="cbox apform" style="margin:4px 0 10px">`;
+if(GS.length){h+=`<label for="apg" class="sxc"><b>Tu grupo</b></label><select id="apg" class="sxc" onchange="apG=this.value;apM='';rr()"><option value="">Elige tu grupo…</option>${GS.map(x=>`<option value="${esc(x)}"${x===apG?' selected':''}>Grupo ${esc(x)}</option>`).join('')}<option value="~"${apG==='~'?' selected':''}>Otro / no estoy en la lista</option></select>`;
+if(apG&&apG!=='~')h+=`<label for="apm" class="sxc"><b>Tu nombre</b></label><select id="apm" class="sxc" onchange="apM=this.value;rr()"><option value="">Elige tu nombre…</option>${L.map(n=>`<option value="${esc(n)}"${n===apM?' selected':''}>${esc(n)}</option>`).join('')}<option value="~"${apM==='~'?' selected':''}>No estoy en la lista (escribir)</option></select>`}
+if(otro||apG==='~')h+=`<label for="apn" class="sxc"><b>Tu nombre y apellido</b></label><input id="apn" class="sxc" placeholder="Ej. Juan Pérez" autocomplete="off" onkeydown="if(event.key==='Enter')${on}">`;
+if(RS.length>1)h+=`<label for="apr" class="sxc">Puesto</label><select id="apr" class="sxc">${RS.map(r=>`<option value="${esc(r)}">${esc(r[0].toUpperCase()+r.slice(1))}</option>`).join('')}</select>`;
+return h+`<div class="pbar" style="margin-top:8px"><button class="btn sxc" style="margin-top:0" onclick="${on}">Enviar</button><button class="btn soft sxc" style="margin-top:0" onclick="apOpen=null;apG='';apM='';rr()">Cancelar</button></div></div>`}
 const apOn=()=>!!(window.cloud&&cloud.mode==='compartido'&&cloud.conv);
 const apOffers=(g,d)=>Object.values((cloud.conv||{}).of||{}).filter(o=>o&&String(o.g)===String(g)&&o.d===d&&!o.no);
 /* Días abiertos de un grupo: {d, R:{puesto:{c, items}}} */
 function apDays(c){const T=todayStr(),D={};(c.items||[]).filter(i=>i&&i.d>=T).forEach(i=>{const r=roleW(i.role)||'operario',x=D[i.d]=D[i.d]||{d:i.d,R:{}},y=x.R[r]=x.R[r]||{c:0,items:[]};y.c+=i.x?(i.c||1):1;y.items.push(i)});return Object.values(D).sort((a,b)=>a.d<b.d?-1:1)}
 function apCvHTML(){if(!apOn())return '';const T=todayStr(),L=Object.values(cloud.conv.c||{}).filter(c=>c&&(c.items||[]).some(i=>i&&i.d>=T)).sort((a,b)=>String(a.g).localeCompare(String(b.g),'es',{numeric:true}));
 if(!L.length)return '';
-let h=`<section class="sxsec" style="margin-bottom:.6em;border-color:#8a5cd1"><h2>📣 Convocatorias de overtime</h2><p class="sxsub" style="margin-top:0">Si puedes venir, toca <b>🙋 Aplicar</b> en el día y escribe tu nombre. El supervisor del grupo lo ve y te confirma.</p>`;
+let h=`<section class="sxsec" style="margin-bottom:.6em;border-color:#8a5cd1"><h2>📣 Convocatorias de overtime</h2><p class="sxsub" style="margin-top:0">Si puedes venir, toca <b>🙋 Aplicar</b> en el día y elige tu grupo y tu nombre. El supervisor del grupo lo ve y te confirma.</p>`;
 L.forEach(c=>{h+=`<div style="font-weight:800;margin:.5em 0 .2em">Grupo ${esc(c.g)}${c.sh?' · turno de '+esc(c.sh):''}</div>`;
 apDays(c).forEach(x=>{const k=c.g+'|'+x.d,O=apOffers(c.g,x.d),RS=Object.keys(x.R);
-h+=`<div class="sxrow" style="border-left-color:#8a5cd1"><b class="sxn" style="font-size:1em;min-width:6.5em">${esc(fmtD(x.d))}</b><div class="sxtx">Se necesita${RS.reduce((a,r)=>a+x.R[r].c,0)>1?'n':''} ${RS.map(r=>x.R[r].c+' '+r+(x.R[r].c>1?'s':'')).join(', ')}${O.length?`<div class="sxmeta">🙋 Aplicaron: ${O.map(o=>esc(o.name)).join(', ')}</div>`:''}</div><div class="sxdur">${apOpen===k?'':`<button class="pill on sxc" onclick="apOpen='${k}';rr();setTimeout(()=>{const e=$('#apn');e&&e.focus()},50)">🙋 Aplicar</button>`}</div></div>`;
-if(apOpen===k)h+=`<div class="cbox" style="margin:4px 0 10px"><label for="apn" class="sxc"><b>Tu nombre y apellido</b></label><input id="apn" class="sxc" placeholder="Ej. Juan Pérez" autocomplete="off" onkeydown="if(event.key==='Enter')apSend('${esc(String(c.g))}','${x.d}')">${RS.length>1?`<label for="apr" class="sxc">Puesto</label><select id="apr" class="sxc">${RS.map(r=>`<option value="${esc(r)}">${esc(r[0].toUpperCase()+r.slice(1))}</option>`).join('')}</select>`:''}<div class="pbar" style="margin-top:8px"><button class="btn sxc" style="margin-top:0" onclick="apSend('${esc(String(c.g))}','${x.d}')">Enviar</button><button class="btn soft sxc" style="margin-top:0" onclick="apOpen=null;rr()">Cancelar</button></div></div>`})});
+h+=`<div class="sxrow" style="border-left-color:#8a5cd1"><b class="sxn" style="font-size:1em;min-width:6.5em">${esc(fmtD(x.d))}</b><div class="sxtx">Se necesita${RS.reduce((a,r)=>a+x.R[r].c,0)>1?'n':''} ${RS.map(r=>x.R[r].c+' '+r+(x.R[r].c>1?'s':'')).join(', ')}${O.length?`<div class="sxmeta">🙋 Aplicaron: ${O.map(o=>esc(o.name)).join(', ')}</div>`:''}</div><div class="sxdur">${apOpen===k?'':`<button class="pill on sxc" onclick="apOpen='${k}';apG='';apM='';rr()">🙋 Aplicar</button>`}</div></div>`;
+if(apOpen===k)h+=apForm(String(c.g),x.d,RS)})});
 return h+(cloud.convErr?`<div class="warn">${esc(cloud.convErr)}</div>`:'')+`</section>`}
-async function apSend(g,d){const nm=String(($('#apn')||{}).value||'').trim().replace(/\s+/g,' ');if(nm.length<3){notice={t:'Escribe tu nombre y apellido.',bad:true};return rr()}
+async function apSend(g,d){const fromL=apG&&apG!=='~'&&apM&&apM!=='~',nm=(fromL?apM:String(($('#apn')||{}).value||'')).trim().replace(/\s+/g,' ');if(nm.length<3){notice={t:Object.keys(apPpl()).length&&!$('#apn')?'Elige tu grupo y tu nombre.':'Escribe tu nombre y apellido.',bad:true};return rr()}const myG=apG&&apG!=='~'?apG:'';
 const c=(cloud.conv.c||{})[g];if(!c){notice={t:'Esa convocatoria ya no está.',bad:true};apOpen=null;return rr()}
 const x=apDays(c).find(y=>y.d===d);if(!x){notice={t:'Ese día ya está cubierto.',bad:true};apOpen=null;return rr()}
 const r=($('#apr')||{}).value||Object.keys(x.R)[0],y=x.R[r]||x.R[Object.keys(x.R)[0]],O=apOffers(g,d);
 if(O.some(o=>String(o.name).toLowerCase()===nm.toLowerCase())){notice={t:nm+' ya aplicó para el '+fmtD(d)+'.'};apOpen=null;return rr()}
 const it=y.items.slice().sort((a,b)=>O.filter(o=>o.pid===a.pid).length-O.filter(o=>o.pid===b.pid).length)[0];
-const id=uid(),res=await cloud.pushConv('of',{[id]:{id,g:String(g),d,pid:it.pid,name:nm,from:'planta',op:1,at:Date.now()}});apOpen=null;
+const id=uid(),res=await cloud.pushConv('of',{[id]:{id,g:String(g),d,pid:it.pid,name:nm,from:'planta',op:1,og:myG,at:Date.now()}});apOpen=null;apG='';apM='';
 notice=res==='ok'?{t:'¡Listo, '+nm+'! Aplicaste para el '+fmtD(d)+' (grupo '+g+'). El supervisor te confirma.'}:{t:'No se pudo enviar: '+res,bad:true};rr()}
-const cvFrom=o=>o.op?' · aplicó en la planta':o.from?' · grupo '+esc(o.from):'';
-const cvTag=o=>o.from&&!o.op&&String(o.from)!==String(S.g)?' (G'+o.from+')':'';
-window.convApply=function(){if(!ready||printing||cloudBusy())return;const a=document.activeElement;if(a&&a.tagName==='INPUT'&&(tab==='overtime'||a.id==='apn'))return;if(tab==='overtime'||tab==='hoy'||areaShown())rr()};
+const cvFrom=o=>o.op?' · aplicó en la planta'+(o.og?' (grupo '+esc(o.og)+')':''):o.from?' · grupo '+esc(o.from):'';
+const cvTag=o=>{const f=o.op?o.og:o.from;return f&&String(f)!==String(S.g)?' (G'+f+')':''};
+window.convApply=function(){if(!ready||printing||cloudBusy())return;const a=document.activeElement;if(a&&a.tagName==='INPUT'&&(tab==='overtime'||a.id==='apn'))return;if(a&&a.closest&&a.closest('.apform'))return;if(tab==='overtime'||tab==='hoy'||areaShown())rr()};
 /* ===== Personal extra que no tiene que ver con vacaciones: ej. «1 operario extra cada día de trabajo de lo que queda del mes».
    S.need = [{id, from, to, n (cuántos por día), role, fill: {fecha: [ids]}, act: [ids activados hoy], key}]. */
 let needOpen=false,needDays=new Set();
@@ -2816,6 +2825,11 @@ function turnoCheck(){if(clockOff||!S||!S.g||S.example||!window.cloud||cloud.mod
 let x;try{x=turnoData()}catch(e){return}const sg=S.g+'|'+JSON.stringify(x);if(sg===turnoSig)return;
 clearTimeout(turnoT);turnoT=setTimeout(()=>cloud.pushTurno(S.g,x).then(r=>{const e=r==='ok'||r==='no'?'':String(r||'');if(r==='ok')turnoSig=sg;if(e!==turnoErr){turnoErr=e;if(areaShown())rr()}}),1500)}
 setInterval(()=>{try{turnoCheck()}catch(e){}},60000);
+/* Lista de integrantes del grupo para «🙋 Aplicar» en la planta (solo nombres; sin extras ni supervisor). */
+let pplSig='';function pplCheck(){if(!S||!S.g||S.example||!window.cloud||cloud.mode!=='compartido'||!cloud.canWrite||!cloud.canWrite(S.g)||!cloud.conv)return;
+const n=(S.people||[]).filter(p=>p&&p.name&&!p.extra&&p.role!=='sup').map(p=>String(p.name).trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'es')),sg=S.g+'|'+n.join('|'),cur=((cloud.conv.ppl||{})[S.g]||{}).n||[];
+if(sg===pplSig)return;if(cur.join('|')===n.join('|')){pplSig=sg;return}cloud.pushConv('ppl',{[S.g]:{n,at:Date.now()}}).then(r=>{if(r==='ok')pplSig=sg})}
+setInterval(()=>{try{pplCheck()}catch(e){}},60000);setTimeout(()=>{try{pplCheck()}catch(e){}},8000);
 const aKind=m=>!m.on?'off':m.hold?'hold':'';
 function aOpen(n){return Object.values(cloud.bit||{}).filter(r=>r&&r.n===n&&!r.b&&!r.del&&r.a).sort((a,b)=>b.a-a.a)[0]}
 function aTurnos(){const now=Date.now(),out=[],T=Object.assign({},cloud.turnos||{});if(S&&S.g&&!S.example){const k=Object.keys(T).find(k=>String(T[k]&&T[k].g)===String(S.g));const c=k&&T[k];let x=null;try{x=turnoData()}catch(e){}if(x&&!x.off&&(!c||c.off||c.day!==x.day))T[k||('_'+S.g)]=Object.assign({},x,{g:String(S.g)})}Object.values(T).forEach(t=>{if(!t||t.off||!t.start||!t.day)return;
@@ -3116,7 +3130,7 @@ const roleTxt=c.mode==='compartido'?` · ${(c.tmpActive&&c.tmpActive()?'Acceso c
 const claim=c.canClaim?`<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--line)"><b>👥 Activar el equipo</b><p class="sub" style="margin:4px 0 8px">Te vuelves administrador: agregas a los supervisores y utilities con su correo, les das su rol y su grupo, y los quitas cuando se vayan. Tus grupos pasan a la nube del equipo. Antes tienen que estar pegadas las reglas nuevas en Firebase.</p><label for="adn" style="margin-top:0">Tu nombre</label><input id="adn" placeholder="Ej. Aramis" autocomplete="off"><button class="btn" onclick="claimAdmin()">${armed==='claim'?'Toca otra vez para activar':'Hacerme administrador'}</button></div>`:'';
 return `<div class="cbox"><p style="margin:0"><b>☁ Sincronizado</b> con ${esc(c.user.email)}${roleTxt}</p><p class="sub" style="margin:4px 0 0">${c.pending?'Guardando en la nube…':'Al día'+(c.last?' · '+hhmm(c.last):'')}${inGroup?'':'. Tus grupos de la cuenta salen en la lista de abajo.'}</p>${err}${claim}${inGroup&&S&&S.g&&!S.example&&c.syncs(S.g)&&!c.readOnly()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" style="margin-top:0" onclick="syncPull()">⬇ Traer lo último</button><button class="btn soft" style="margin-top:0" onclick="syncPush()">${armed==='spush'?'Toca otra vez: reemplaza la nube':'⬆ Subir lo de aquí'}</button></div><p class="sub" style="margin:6px 0 0">Traer: pone aquí lo que guardaste en el otro aparato. Subir: manda lo de este aparato a la nube y al otro aparato.</p>`:''}<button class="btn soft" style="margin-top:10px" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir de la cuenta'}</button></div>`}
 function syncGo(){const c=window.cloud;if(c&&c.syncs(S.g)){syncBoth();return}if(!myTabs().some(t=>t[0]==='grupo')){notice={t:'Este aparato no está conectado a la nube. El supervisor lo desbloquea y entra con Google en ⚙️ → Grupo.',bad:true};rr();return}setTab('grupo');notice={t:!c||!c.user?'Para sincronizar en este aparato, entra con Google en el cuadro ☁ de abajo (el mismo correo que usas en el teléfono).':'Este grupo no está asignado a tu cuenta, así que no se sincroniza. Mira el cuadro ☁ de abajo.'};rr();setTimeout(()=>{const b=document.querySelector('.cbox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})},50)}
-const APPV='136'; /* igual al número de V en sw.js */
+const APPV='137'; /* igual al número de V en sw.js */
 async function syncBoth(){if(!S||!S.g)return;if(saveT)saveNow();notice={t:'Sincronizando…'};rr();const r=await cloud.sync(S.g,true);const who=' · '+(cloud.user&&cloud.user.email||'')+' · versión '+APPV+(cloud.mode==='compartido'?'':' · ⚠️ modo personal: no es la nube del equipo');notice=r==='up'?{t:'Sincronizado ('+hhmm(Date.now())+'): lo de este aparato era lo más nuevo y se subió a la nube'+who,bad:cloud.mode!=='compartido'}:r==='down'?{t:'Sincronizado ('+hhmm(Date.now())+'): ya tienes lo último de la nube'+who,bad:cloud.mode!=='compartido'}:{t:r,bad:true};rr()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.cloud&&cloud.user&&S&&S.g&&!S.example&&!saveT)cloud.sync(S.g).catch(()=>{})});
 async function syncPull(){if(!S||!S.g)return;clearTimeout(saveT);saveT=null;cDirty=false;notice={t:'Trayendo de la nube…'};rr();const r=await cloud.pull(S.g);notice=r==='ok'?{t:'Listo: ya tienes lo último de la nube ('+hhmm(Date.now())+').'}:{t:r,bad:true};rr()}

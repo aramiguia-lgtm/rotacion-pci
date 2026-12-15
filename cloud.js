@@ -441,15 +441,15 @@ C.conv = lsGet(LS + 'conv') || {}; C.convErr = '';
 function listenConv() {
   if (subConv) return;
   subConv = F.onSnapshot(F.doc(db, 'planta', 'convocatorias'), d => {
-    C.convErr = ''; const x = d.exists() ? d.data() : {}; C.conv = { c: x.c || {}, of: x.of || {} }; lsSet(LS + 'conv', C.conv);
+    C.convErr = ''; const x = d.exists() ? d.data() : {}; C.conv = { c: x.c || {}, of: x.of || {}, ppl: x.ppl || {} }; lsSet(LS + 'conv', C.conv);
     window.convApply && window.convApply(); ui();
   }, e => { C.convErr = /permission/.test(e && e.code || '') ? 'Falta activar las convocatorias en Firebase (reglas).' : msg(e); ui() });
 }
-/* kind: 'c' (convocatoria de un grupo, clave = grupo) u 'of' (ofertas, clave = id). drop: claves a borrar. */
+/* kind: 'c' (convocatoria de un grupo, clave = grupo), 'of' (ofertas, clave = id) o 'ppl' (integrantes de un grupo, clave = grupo). drop: claves a borrar. */
 C.pushConv = async (kind, recs, drop) => {
   /* Las aplicaciones de los operarios (of con op:1) las puede mandar cualquiera del equipo, p. ej. la pantalla de la planta. */
   const opApply = kind === 'of' && !(drop || []).length && Object.values(recs || {}).every(r => r && r.op === 1);
-  if (['c', 'of'].indexOf(kind) < 0 || !(C.canEditPlant() || (opApply && shared()))) return 'no';
+  if (['c', 'of', 'ppl'].indexOf(kind) < 0 || !(C.canEditPlant() || (opApply && shared()))) return 'no';
   const m = C.conv = C.conv || {}; m[kind] = m[kind] || {};
   const part = {}; Object.keys(recs || {}).forEach(k => { part[k] = recs[k]; m[kind][k] = recs[k] });
   (drop || []).forEach(k => { part[k] = F.deleteField(); delete m[kind][k] });

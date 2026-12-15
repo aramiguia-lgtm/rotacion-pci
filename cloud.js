@@ -447,7 +447,9 @@ function listenConv() {
 }
 /* kind: 'c' (convocatoria de un grupo, clave = grupo) u 'of' (ofertas, clave = id). drop: claves a borrar. */
 C.pushConv = async (kind, recs, drop) => {
-  if (['c', 'of'].indexOf(kind) < 0 || !C.canEditPlant()) return 'no';
+  /* Las aplicaciones de los operarios (of con op:1) las puede mandar cualquiera del equipo, p. ej. la pantalla de la planta. */
+  const opApply = kind === 'of' && !(drop || []).length && Object.values(recs || {}).every(r => r && r.op === 1);
+  if (['c', 'of'].indexOf(kind) < 0 || !(C.canEditPlant() || (opApply && shared()))) return 'no';
   const m = C.conv = C.conv || {}; m[kind] = m[kind] || {};
   const part = {}; Object.keys(recs || {}).forEach(k => { part[k] = recs[k]; m[kind][k] = recs[k] });
   (drop || []).forEach(k => { part[k] = F.deleteField(); delete m[kind][k] });

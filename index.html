@@ -2944,9 +2944,9 @@ function aMachines(can){const M=((cloud.plant||{}).machines||[]).slice(),now=Dat
 const n=M.filter(m=>m.prio).length,col=m=>{if(!m.prio||!n)return 'var(--muted)';return `hsl(${n<2?0:Math.round(120*(m.prio-1)/(n-1))} 72% 40%)`};
 M.sort((a,b)=>(a.prio||999)-(b.prio||999)||a.n-b.n);
 return M.map(m=>{const k=aKind(m),o=k&&aOpen(m.n);let act='';
-if(can){if(k)act=`<button class="pill" onclick="areaStart(${m.n})">▶ Activar</button>`;else act=areaPick===m.n?'':`<button class="pill" onclick="areaPick=${m.n};rr()">⏸ Detener</button>`}
+if(can){if(k)act=`<button class="pill" onclick="areaStart(${m.n})">${armed==='ast'+m.n?'¿Seguro? Toca otra vez':'▶ Pasa a funcionar'}</button>`+(m.reason!=='Calentando'?` <button class="pill" onclick="areaStart(${m.n},1)">${armed==='ash'+m.n?'¿Seguro? Toca otra vez':'🔥 Pasa a calentar'}</button>`:'');else act=areaPick===m.n?'':`<button class="pill" onclick="areaPick=${m.n};rr()">⏸ Parar o detener</button>`}
 let h=`<div class="sxrow ${k==='off'?'bad':k==='hold'?'hold':''}"><b class="sxn">${m.n}</b><div class="sxtx">${m.prio?`<span style="background:${col(m)};color:#fff;font-weight:800;padding:2px 8px;border-radius:8px">Prioridad ${m.prio}</span> `:''}<b>${k?bitKL(k):'✓ Funcionando'}</b>${k?' · '+esc(m.reason||'sin motivo')+(m.note?' · '+esc(m.note):'')+' '+aguaBadge(m)+tvBadge(m):''}<div class="sxmeta">Línea ${m.line||'?'}${o?' · desde '+bitHM(o.a)+(o.por?' · '+esc(o.por):''):''}</div></div><div class="sxdur">${o?bitDur(now-o.a):''} ${act}</div></div>`;
-if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p style="margin:0 0 6px"><b>Detener máquina ${m.n}</b></p><select id="ar_r"><option value="">Motivo…</option>${reasonOpts('')}</select><input id="ar_n" placeholder="Nota (opcional)" style="margin-top:6px"><div class="pbar" style="margin-top:8px"><button class="btn" style="margin-top:0" onclick="areaStop(${m.n})">Detener</button><button class="btn soft" style="margin-top:0" onclick="areaPick=null;rr()">Cancelar</button></div></div>`;
+if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p style="margin:0 0 6px"><b>Parar o detener la máquina ${m.n}</b></p><select id="ar_r"><option value="">Motivo…</option>${reasonOpts('')}</select><input id="ar_n" placeholder="Nota (opcional)" style="margin-top:6px"><div class="pbar" style="margin-top:8px"><button class="btn" style="margin-top:0" onclick="areaStop(${m.n},'off')">⛔ Parar</button><button class="btn" style="margin-top:0" onclick="areaStop(${m.n},'hold')">⏸ Detener</button><button class="btn soft" style="margin-top:0" onclick="areaPick=null;rr()">Cancelar</button></div></div>`;
 return h}).join('')}
 function aCor(){const M=cloud.mant||{},G=M.gente||{},A=Object.values(M.cor||{}).filter(x=>x&&x.id&&!x.del&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0));
 return corSecHTML(A,G,((cloud.plant||{}).machines||[]),aOpen,mtCanAct(),now0=>now0-12*36e5)}
@@ -2991,14 +2991,14 @@ return `<div class="sxfoot"><span>${c.user?esc(c.name||c.user.email)+' · ':''}s
 function aEdit(n,f){const c=cloud;if(!c.canStop||!c.canStop()){notice={t:'Tu acceso es solo para ver.',bad:true};rr();return null}
 const P=JSON.parse(JSON.stringify(c.plant||{})),m=(P.machines||[]).find(x=>x.n===n);if(!m){notice={t:'No se encontró la máquina '+n+'.',bad:true};rr();return null}
 const now=Date.now(),who=c.name||(c.user&&c.user.email)||'',op=aOpen(n),out=[];if(op)out.push(Object.assign({},op,{b:now,porFin:who}));f(m,now,who,out);return {P,out}}
-async function areaStop(n){const r=($('#ar_r')||{}).value||'',nt=String(($('#ar_n')||{}).value||'').trim();if(!r){notice={t:'Elige el motivo.',bad:true};return rr()}
-const x=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note=nt;m.agua=false;out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt,a:now,b:0,por:who,g:''})});if(!x)return;
+async function areaStop(n,k){k=k==='off'?'off':'hold';const r=($('#ar_r')||{}).value||'',nt=String(($('#ar_n')||{}).value||'').trim();if(!r){notice={t:'Elige el motivo.',bad:true};return rr()}
+const x=aEdit(n,(m,now,who,out)=>{m.on=k!=='off';m.hold=k==='hold';m.reason=r;m.note=nt;m.agua=false;out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k,r,nt,a:now,b:0,por:who,g:''})});if(!x)return;
 const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
-await cloud.pushBit(x.out);areaPick=null;notice={t:'Máquina '+n+' detenida. El tiempo empezó a contar.'};if(aguaNeed({on:true,hold:true,reason:r}))aguaQ=n;rr()}
-async function areaStart(n){if(armed!=='ast'+n){armed='ast'+n;notice={t:'Toca otra vez «▶ Activar» para poner la máquina '+n+' a funcionar.'};return rr()}armed=null;
-const x=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note='';m.agua=false});if(!x)return;
+await cloud.pushBit(x.out);areaPick=null;notice={t:'Máquina '+n+(k==='off'?' parada':' detenida')+'. El tiempo empezó a contar.'};if(aguaNeed({on:k!=='off',hold:k==='hold',reason:r}))aguaQ=n;rr()}
+async function areaStart(n,heat){const a=(heat?'ash':'ast')+n;if(armed!==a){armed=a;notice={t:heat?'Toca otra vez «🔥 Pasa a calentar» para que la máquina '+n+' quede calentando.':'Toca otra vez «▶ Pasa a funcionar» para poner la máquina '+n+' a funcionar.'};return rr()}armed=null;
+const x=heat?aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason='Calentando';m.note='';out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r:'Calentando',nt:'',a:now,b:0,por:who,g:''})}):aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note='';m.agua=false});if(!x)return;
 const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
-if(x.out.length)await cloud.pushBit(x.out);notice={t:'Máquina '+n+' activa. Se dejó de contar el tiempo.'};rr()}
+if(x.out.length)await cloud.pushBit(x.out);notice={t:heat?'La máquina '+n+' quedó calentando (detenida, motivo «Calentando»). Cuando produzca, toca «▶ Pasa a funcionar».':'Máquina '+n+' activa. Se dejó de contar el tiempo.'};rr()}
 setInterval(()=>{if(ready&&areaShown()&&!printing&&!cloudBusy()&&!(apOpen&&document.activeElement&&document.activeElement.id==='apn'))rr()},30000);
 
 /* ---------- Avisos a supervisores (cloud.js): se quedan hasta que todos los marcan como vistos ---------- */

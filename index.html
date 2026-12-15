@@ -2961,7 +2961,7 @@ h+=avisosHTML();
 h+=apCvHTML();
 h+=`<div class="sxgrid"><section class="sxsec"><h2>🔄 Distribución del turno</h2>${aRot()}</section>`;
 h+=`<section class="sxsec"><h2>⛔ Máquinas y prioridades</h2>${can?'<p class="sub" style="margin-top:0">Al detener o activar una máquina, el tiempo empieza o deja de contar en la bitácora.</p>':''}${aMachines(can)}</section>`;
-h+=`<section class="sxsec"><h2>🛠️ Correctivos en curso</h2>${aCor()}</section></div>`;
+h+=`</div>`; /* Correctivos en curso: se ven al tocar el cuadro «correctivos» de arriba. */
 return h+areaFoot(c)}
 
 /* Bitácora de la planta (solo ver): paradas y detenciones de los últimos 7 días, de los 4 grupos. */

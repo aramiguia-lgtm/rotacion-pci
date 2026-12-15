@@ -1914,7 +1914,7 @@ function asisAuto(){
 const ext=S.people.filter(p=>p.extra&&!absentOn(p,date)),abs=S.people.filter(p=>!p.extra&&absentOn(p,date));
 const used=new Set(),L=[];
 const pres=S.people.filter(p=>!absentOn(p,date));
-abs.forEach(p=>{const s=p.sub&&pres.find(x=>x.id===p.sub);if(s){used.add(s.id);L.push(s.name+(isUtil(s)?' (Utility)':'')+' reemplaza a '+p.name+(isUtil(p)?' (Utility)':'')+', que '+whyTxt(p)+'.')}});
+abs.forEach(p=>{const s=p.sub&&pres.find(x=>x.id===p.sub);if(s){used.add(s.id);L.push(s.name+' reemplaza a '+p.name+', que '+whyTxt(p)+'.')}});
 abs.forEach(p=>{if(!(p.sub&&pres.some(x=>x.id===p.sub)))L.push(p.name+' '+whyTxt(p)+' (sin reemplazo).')});
 S.people.forEach(p=>{const l=lateOn(p.id,date);if(l&&!absentOn(p,date))L.push(lateTxt(p,l))});
 S.people.forEach(p=>{const l=leftOn(p.id,date);if(l&&!absentOn(p,date))L.push(leftTxt(p,l))});

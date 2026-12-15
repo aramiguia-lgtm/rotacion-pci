@@ -49,7 +49,10 @@ service cloud.firestore {
     match /planta/{doc} {
       allow read: if isMember();
       allow write: if isAdmin() || (isMember() && rol() == 'supervisor')
-        || (isMec() && doc in ['main', 'bitacora', 'mantenimiento']);
+        || (isMec() && doc in ['main', 'bitacora', 'mantenimiento'])
+        // Convocatorias: cualquiera del equipo (p. ej. la pantalla de la planta) puede agregar su aplicación (solo «of»).
+        || (isMember() && doc == 'convocatorias' && resource != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['of']));
     }
 
     // Distribución del día de cada grupo para el área común: la ven todos, la escribe el supervisor del grupo.

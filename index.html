@@ -829,6 +829,19 @@ const L=arr.length,out=new Array(L).fill(null);
 seq.forEach((x,t)=>{out[(first+t)%L]=x});
 return out;
 }
+/* Quien falta y tiene reemplazo (vacaciones o «¿Quién lo reemplaza?»): el reemplazo toma su mismo puesto. */
+function subIn(b){const a=b.arr.slice();a.forEach((x,j)=>{const p=x&&S.people.find(q=>q.id===x);if(!p||here(p)||!p.sub)return;
+const s=S.people.find(q=>q.id===p.sub&&here(q));if(!s)return;const k=a.indexOf(s.id);if(k>=0){a[k]=x}a[j]=s.id});return {posts:b.posts,arr:a,was:b.was}}
+/* La rotación de un día se armó antes de saber que alguien falta (vacaciones registradas después, reemplazo activado ese día
+   en otro aparato…): si en sus puestos sale alguien que no está, se rehace sola. Las vacaciones son todo el día: desde el primer
+   bloque donde sale; otra ausencia, desde el bloque actual. */
+function pplFix(k){const d=S.days[k];if(!d||!d.blocks.some(Boolean)||isRO())return false;
+const keep=date;date=k;try{if(!canGen())return false;
+const T=todayStr(),now=k===T?todayFrom(d):0;if(now<0)return false;let f=-1;
+d.blocks.forEach((b,i)=>{if(!b||f>=0)return;b.arr.slice(0,b.posts.length).forEach(x=>{if(f>=0||!x)return;const p=S.people.find(q=>q.id===x);if(!p||here(p))return;
+if(onVac(x,k)||i>=now)f=i})});
+if(f<0)return false;const sig=f+':'+S.people.filter(here).map(p=>p.id).sort().join(',');if(d.pplSig===sig)return false;
+gen(f,false,true);d.pplSig=sig;save();return true}finally{date=keep}}
 function gen(from,reorder,keepCur){
 const d=day(),c=ctx(from),old=d.blocks.slice();
 while(d.blocks.length<d.n)d.blocks.push(null);
@@ -837,7 +850,7 @@ let arr;
 const base=b=>b.base?{posts:b.posts,arr:b.base,was:b.was}:b;
 /* Siempre sigue el orden del bloque anterior: cada uno sube un puesto. */
 /* keepCur (cambios automáticos: máquinas, asistencia): el bloque actual se conserva tal cual y solo se ajusta lo que cambió. */
-if(keepCur&&d.blocks[from])arr=adapt(base(d.blocks[from]),c);
+if(keepCur&&d.blocks[from])arr=adapt(subIn(base(d.blocks[from])),c);
 else if(from>0&&d.blocks[from-1])arr=rotP(d,from,adapt(base(d.blocks[from-1]),c),c.posts.map(p=>p.id));
 else if(d.blocks[from])arr=adapt(base(d.blocks[from]),c);
 else{arr=seed(prevRing(),c);reorder=true}
@@ -1410,6 +1423,7 @@ function render(){
 try{aguaDraw()}catch(e){}
 try{vacRepTick();needTick()}catch(e){}
 try{prioPlanTick()}catch(e){}
+try{if(S&&S.g&&S.days){const T=todayStr();if(pplFix(T))notice=notice||{t:'La rotación de hoy se actualizó: quien falta sale de la rotación y su reemplazo toma su puesto.'};if(date>T)pplFix(date)}}catch(e){}
 if(teamOpen&&window.cloud&&cloud.isAdmin()){$('#app').innerHTML=`<button class="link" onclick="teamOpen=false;eqOk=false;render();window.scrollTo(0,0)">‹ Volver</button><h1>Equipo</h1>`+(notice?`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`:'')+equipoHTML();notice=null;return}
 teamOpen=false;
 if(areaShown()){document.body.classList.remove('scr');$('#app').innerHTML=areaHTML();notice=null;return}

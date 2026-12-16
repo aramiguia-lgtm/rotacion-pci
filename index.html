@@ -813,7 +813,7 @@ if(!fx.size)return rotate(arr);const k=[];arr.forEach((x,j)=>{if(!fx.has(j))k.pu
 const pinOf=(d,i,post)=>pinsAt(d,i).find(e=>e.post===post);
 /* La rotación sigue desde el último día que trabajaste: los días libres no la hacen avanzar. */
 function prevRing(){
-let keys=Object.keys(S.days).filter(k=>k<date&&S.days[k].nextRing&&calSt(k)==='w').sort();
+let keys=Object.keys(S.days).filter(k=>k<date&&S.days[k].nextRing&&isWork(k)).sort();
 if(!keys.length)keys=Object.keys(S.days).filter(k=>k<date&&S.days[k].nextRing).sort();
 return keys.length?S.days[keys[keys.length-1]].nextRing:null;
 }
@@ -1271,7 +1271,8 @@ if(c.mode==='semana'){const p=ds.split('-').map(Number);return (c.wd||[]).indexO
 const on=Math.max(1,+c.on||1),off=Math.max(0,+c.off||0),L=on+off,k=((dnum(ds)-dnum(c.start||todayStr()))%L+L)%L;return k<on?'w':'o'}
 function calSt(ds){const c=C();if(c.pid&&onVac(c.pid,ds))return 'v';return c.ov[ds]||calBase(ds)}
 /* Próximo turno: hoy si trabajas y el turno no ha terminado; si no, el siguiente día de trabajo. */
-const isWork=ds=>calSt(ds)==='w';
+/* El grupo trabaja según su patrón de «Mes», aunque el dueño del calendario esté de vacaciones (eso solo se marca «Vac.» en Mes). */
+const isWork=ds=>{const c=C();return (c.ov[ds]||calBase(ds))==='w'};
 function shiftOver(ds){const d=S.days[ds],st=toMin(d?d.start:'06:00'),len=(d?d.hours*d.n:12)*60;const n=new Date(),m=n.getHours()*60+n.getMinutes();return st+len<=1440&&m>=st+len}
 function nextShift(){let ds=todayStr();if(isWork(ds)&&!shiftOver(ds))return ds;for(let i=1;i<=60;i++){ds=addDays(todayStr(),i);if(isWork(ds))return ds}return todayStr()}
 function nextWorkAfter(ds){for(let i=1;i<=60;i++){const x=addDays(ds,i);if(isWork(x))return x}return addDays(ds,1)}

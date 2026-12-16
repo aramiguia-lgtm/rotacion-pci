@@ -381,7 +381,7 @@ let autoGen=false;
 function save(){if(!S||!S.g||S.example)return;try{cvAutoSync()}catch(e){}if(!plantApplying)bitTick();cDirty=true;clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
 function saveNow(){clearTimeout(saveT);saveT=null;if(!S||!S.g||S.example)return;S.saved=Date.now();const dirty=cDirty;if(dirty)S.edit=S.saved;const ok=lsSet(GKEY+'g:'+S.g,S);lsSet(GKEY+'last',S.g);if(ok&&dirty){cDirty=false;window.cloud&&cloud.changed(S.g)}if(ok){plantCheck();turnoCheck()}if(!ok&&!saveFail){saveFail=true;notice={t:'No se pudo guardar en este dispositivo. Revisa que el navegador permita guardar datos de sitios.',bad:true};rr()}}
 window.addEventListener('pagehide',()=>{if(saveT)saveNow()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow();if(!document.hidden&&typeof dateRoll==='function'&&typeof ready!=='undefined'&&ready&&S&&S.g&&dateRoll())rr()});
 const mainOf=()=>{const o=Object.assign({},S);delete o.days;return clone(o)};
 function wr(path,data){
 const j=JSON.stringify(data);if(lastW[path]===j)return;lastW[path]=j;pend++;
@@ -1419,7 +1419,12 @@ document.addEventListener('mousemove',e=>{if(DG&&DG.on){dgMove(e.clientY);return
 document.addEventListener('mouseup',()=>{clearTimeout(dgT);dgT=null;dgP=null;if(DG)dgEnd()});
 document.addEventListener('click',e=>{if(Date.now()-dgNoClick<400&&e.target.closest&&e.target.closest('.prow[data-dk]')){e.preventDefault();e.stopPropagation()}},true);
 function rr(){if(DG&&DG.on){DG.pend=1;return}const y=window.scrollY;render();window.scrollTo(0,y)}
+/* Si la app quedó abierta de un día para otro, «Hoy» seguía mostrando la rotación (y las vacaciones) de ese otro día.
+   Al cambiar el día, quien estaba viendo hoy pasa solo al nuevo día. */
+let lastT=todayStr();
+function dateRoll(){const T=todayStr();if(T===lastT)return false;const was=date===lastT||date<T;if(was){date=T;fromSel=null}lastT=T;return was}
 function render(){
+try{dateRoll()}catch(e){}
 try{aguaDraw()}catch(e){}
 try{vacRepTick();needTick()}catch(e){}
 try{prioPlanTick()}catch(e){}
@@ -1439,6 +1444,7 @@ else if(tab==='hoy'&&date>todayStr()&&stale(d)&&canGen()){autoGen=true;try{gen(0
 else if(stale(d))d.dirty=true;
 let h=`<div class="gtop"><div><h1>Grupo ${esc(S.g)}</h1><span class="shiftchip ${S.shift==='noche'?'n':''}">${S.shift==='noche'?'Noche · 18:00 a 6:00':'Día · 6:00 a 18:00'}</span><div style="margin-top:10px;font-size:20px;font-weight:800">📅 ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(todayStr()+'T12:00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})))} <span class="tag">hoy</span></div>${grpBarHTML()}</div><div class="hbtns">${devLock()&&!S.example?(devLocked()?'<button class="pill" onclick="unlockOpenF()">🔒 Desbloquear</button>':'<button class="pill" onclick="lockNow()">🔓 Bloquear</button>'):''}${window.cloud&&cloud.on&&!S.example?'<button class="pill" onclick="syncGo()">🔄 Sincronizar</button>':''}${window.cloud&&cloud.isSup&&cloud.isSup()&&!S.example&&!devLocked()?'<button class="pill" onclick="avOpenF()">📢 Aviso</button>':''}${inFrame?'<a class="pill" href="'+esc(location.href)+'" target="_blank" rel="noopener">↗ Pantalla completa</a>':''}${window.cloud&&cloud.mode==='compartido'?'<button class="pill" onclick="areaOpenF()">🏭 Planta</button>':''}${S.example?'<button class="pill new" onclick="leave(true)">Salir del ejemplo</button>':''}</div></div>`;
 if(S.example)h+=`<div class="ex">Estás viendo un ejemplo con nombres inventados. No se guarda. Para tu grupo, toca «Salir del ejemplo».</div>`;
+if(tab==='hoy'&&date!==todayStr())h+=`<div class="warn" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>📅 Estás viendo la rotación del <b>${esc(fmtD(date))}</b>, no la de hoy.</span><button class="pill on" onclick="setDate('')">Ir a hoy</button></div>`;
 const TABS=myTabs();if(!TABS.some(t=>t[0]===tab))tab='hoy';
 h+=unlockBox()+(devLocked()?'':avisosHTML());
 if(window.cloud&&cloud.tmpActive&&cloud.tmpActive()&&!S.example)h+=`<div class="toast">🔑 Hoy tienes acceso completo de supervisor (hasta el ${esc(fmtD(cloud.me.tmpH))}). Después vuelves a solo ver.</div>`;
@@ -1816,10 +1822,12 @@ const nl=normLab(lab);let j=labs.indexOf(nl);
 if(j<0){const nums=nl.split(',').filter(Boolean);j=labs.findIndex(x=>x&&x!=='utility'&&nums.length&&nums.every(v=>x.split(',').indexOf(v)>=0))}
 if(j<0){noPost.push(lab.replace(/^m[aá]q\.?\s*/i,''));return}
 if(set[j]!==undefined)return;
-const p=findPerson(who);
+let p=findPerson(who);
 /* «Sin cubrir» en el texto no deja el puesto vacío: se llena con quien hoy quedó sin puesto. */
 if(p===null)return;
 if(!p){miss.push(who);return}
+/* Quien hoy no está (vacaciones, falta) no entra: va su reemplazo si tiene; si no, el puesto se llena con quien sigue. */
+if(!here(p)){const s=p.sub&&S.people.find(x=>x.id===p.sub&&here(x));if(!s)return;p=s}
 if(used.has(p.id))return;
 set[j]=p.id;used.add(p.id);
 });
@@ -3258,7 +3266,7 @@ const last=URLG!=null?URLG:lsGet(GKEY+'last');let o=last!=null?lsGet(GKEY+'g:'+l
 if(o){let msg=null;if(!o.machines){o=convertSimple(o);msg='El grupo '+o.g+' se pasó a la versión completa. Revisa Máquinas, Personal y Desayuno y almuerzo.'}S=o;prepS();date=nextShift();notice=msg?{t:msg}:null;if(msg)saveNow()}
 else{S=defaults();SHIFT='dia'}
 ready=true;render();
-setInterval(()=>{if(!ready||!S.g||printing||tab!=='hoy'||date!==todayStr()||document.hidden)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;rr()},60000);
+setInterval(()=>{if(ready&&S&&S.g&&!printing&&!document.hidden&&dateRoll()){rr();return}if(!ready||!S.g||printing||tab!=='hoy'||date!==todayStr()||document.hidden)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;rr()},60000);
 })();
 
 </script>

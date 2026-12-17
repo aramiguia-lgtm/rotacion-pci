@@ -66,7 +66,7 @@ select.miss{border-color:var(--bad)}
 .prow.dragging *{pointer-events:none}
 .prow select{width:auto;flex:none}
 .prow .num{font-size:22px;min-width:34px;font-variant-numeric:tabular-nums}
-a.pill{text-decoration:none;display:inline-block}.pill{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+a.pill{text-decoration:none;display:inline-block}.agrp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.agrp .pill{text-align:center;padding:10px 4px;font-weight:800}.pill{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 .pill.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .pill.stop{border-color:var(--bad);color:var(--bad)}
 .tag{font-size:15px;color:var(--muted)}
@@ -2960,8 +2960,9 @@ else if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p s
 return h}).join('')}
 function aCor(){const M=cloud.mant||{},G=M.gente||{},A=Object.values(M.cor||{}).filter(x=>x&&x.id&&!x.del&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0));
 return corSecHTML(A,G,((cloud.plant||{}).machines||[]),aOpen,mtCanAct(),now0=>now0-12*36e5)}
+function areaGrpHTML(){return `<div class="agrp">${[1,2,3,4].map(n=>`<a class="pill" href="${inFrame?'https://www.aramishiftleader.com/grupo-'+n:'?grupo='+n}" target="${inFrame?'_top':'_self'}">👥 Grupo ${n}</a>`).join('')}</div>`}
 function areaHTML(){const c=window.cloud||{},t=new Date();
-let h=`<div class="sxtop"><div><div class="sxg">🏭 Planta PCI</div><div class="sxdate">Hoy en la planta · cada supervisor cambia su rotación en la página de su grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
+let h=`<div class="sxtop"><div><div class="sxg">🏭 Planta PCI</div><div class="sxdate">Hoy en la planta · cada supervisor cambia su rotación en la página de su grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`+areaGrpHTML();
 if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;
 if(!c.user&&!c.ready){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
 if(c.mode==='compartido')h+=tvBarHTML();

@@ -103,7 +103,20 @@ function msg(e) {
 
 async function push(g) {
   if (!C.canWrite(g)) return;
-  const o = lsGet(LS + 'g:' + g); if (!o) return;
+  let o = lsGet(LS + 'g:' + g); if (!o) return;
+  /* Antes de subir se lee la nube: si otro aparato guardó algo que aquí no se vio, se une (personal extra,
+     reemplazos) en vez de pisarlo. Sin conexión se sube como antes. */
+  try {
+    const d = await F.getDocFromServer(gref(g));
+    if (d.exists()) {
+      const x = d.data();
+      if (x.rev && x.rev !== getMeta().base[g] && window.cloudMerge) {
+        let r = null; try { r = JSON.parse(x.data) } catch (e) { }
+        const mg = r && window.cloudMerge(g, o, r);
+        if (mg) { o = mg; lsSet(LS + 'g:' + g, o); try { window.cloudMerged && window.cloudMerged(g, o) } catch (e) { } o = lsGet(LS + 'g:' + g) || o }
+      }
+    }
+  } catch (e) { }
   const rev = Date.now() + '-' + dev;
   const m = getMeta(); m.base[g] = rev; setMeta(m);
   C.pending++; ui();
@@ -125,8 +138,12 @@ function incoming(d) {
   const mine = local && m.dirty[g] && C.canWrite(g);
   if (mine && (local.edit || 0) > (d.edit || 0)) { setTimeout(() => push(g), 0); return }
   let o; try { o = JSON.parse(d.data) } catch (e) { return }
-  m.base[g] = d.rev; delete m.dirty[g]; setMeta(m);
+  /* Lo de aquí sin subir es más viejo: gana la nube, pero se une el personal extra y los reemplazos de aquí. */
+  let more = false;
+  if (mine && window.cloudMerge) { try { const mg = window.cloudMerge(g, o, local); if (mg && JSON.stringify(mg) !== JSON.stringify(o)) { o = mg; more = true } } catch (e) { } }
+  m.base[g] = d.rev; if (more) m.dirty[g] = 1; else delete m.dirty[g]; setMeta(m);
   window.cloudApply && window.cloudApply(g, o);
+  if (more) { clearTimeout(timers[g]); timers[g] = setTimeout(() => push(g), 2500) }
 }
 function gone(g) {
   g = String(g); const m = getMeta();

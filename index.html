@@ -574,7 +574,7 @@ return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span c
 /* Las vacaciones terminan ayer: hoy regresó, o hoy falta por otro motivo (enferma, etc.). */
 function toggleVKind(id){const v=S.vac.find(x=>x.id===id);if(!v)return;const o=['vac','enferma','enfermo'],c=vKind(v)==='vac'?'vac':(v.kind==='enfermo'?'enfermo':'enferma');v.kind=o[(o.indexOf(c)+1)%3];save();notice={t:pname(v.pid)+': '+(v.kind==='vac'?'vacaciones':vSick(v))+'.'};rr()}
 function endVac(id,absent){const v=S.vac.find(x=>x.id===id);if(!v)return;const T=todayStr(),y=addDays(T,-1);
-if(y<v.from)S.vac=S.vac.filter(x=>x.id!==id);else v.to=y;
+if(y<v.from){S.vac=S.vac.filter(x=>x.id!==id);tomb(id)}else v.to=y;
 const p=S.people.find(x=>x.id===v.pid);
 Object.keys(S.days).forEach(k=>{if(k>=T&&S.days[k].blocks.some(Boolean))S.days[k].dirty=true});
 if(p&&absent){const keep=p.sub;p.present=false;delete p.why;if(keep)p.sub=keep;markDirty();save();tab='personal';notice={t:'Las vacaciones de '+p.name+' terminaron ayer. Hoy está ausente: elige abajo por qué no vino (por ejemplo «Se reportó enferma») y quién la reemplaza.'};render();window.scrollTo(0,0);return}
@@ -596,7 +596,7 @@ const n={id:uid(),name,role,present:false,extra:true};if(role==='utl'&&p&&p.ulin
 function setVacRep(id,val,d){const v=S.vac.find(x=>x.id===id);if(!v)return;const k=id+(d?'|'+d:'');
 if(val==='new'){const inp=$('#vrn_'+k),nm=inp&&inp.value.trim();if(!nm||vrNew!==k){vrNew=k;notice={t:'Escribe el nombre del reemplazo y toca «Guardar reemplazo».'};return rr()}val=newRep(nm,v.pid)}
 vrNew=null;
-if(d){v.reps=v.reps||{};if(val==='=')delete v.reps[d];else v.reps[d]=val;if(!Object.keys(v.reps).length)delete v.reps}
+if(d){v.reps=v.reps||{};if(val==='=')delete v.reps[d];else v.reps[d]=val;v.rts=v.rts||{};v.rts[d]=Date.now();if(!Object.keys(v.reps).length)delete v.reps}
 else{if(val)v.rep=val;else delete v.rep}
 delete v.repKey;vacRepTick();markDirty();save();
 const who=d?(val==='='?(v.rep?pname(v.rep)+' (el de arriba)':'nadie'):val?pname(val):'nadie'):val?pname(val):'';
@@ -656,7 +656,7 @@ async function cvAccept(oid){const o=cloud.conv.of[oid];if(!o)return;if(String(o
 const open=cvNeeds().filter(n=>!n.x&&n.d===o.d),sel=$('#cvp_'+oid),want=sel&&sel.value||o.pid,tg=open.find(n=>n.pid===want)||open.find(n=>n.pid===o.pid)||open[0];
 if(!tg){notice={t:'Ese día ya está cubierto.',bad:true};await cloud.pushConv('of',{},[oid]);return rr()}
 const v=(S.vac||[]).find(x=>x.pid===tg.pid&&x.from<=o.d&&o.d<=x.to);if(!v){notice={t:'Esas vacaciones ya no están.',bad:true};return rr()}
-const rid=newRep(o.name+cvTag(o),v.pid);v.reps=v.reps||{};v.reps[o.d]=rid;delete v.repKey;vacRepTick();markDirty();save();
+const rid=newRep(o.name+cvTag(o),v.pid);v.reps=v.reps||{};v.reps[o.d]=rid;v.rts=v.rts||{};v.rts[o.d]=Date.now();delete v.repKey;vacRepTick();markDirty();save();
 /* Si ese día faltan más (dos de vacaciones el mismo día), el día sigue abierto: las otras aplicaciones de ese día pasan a quien todavía falta. */
 const left=cvNeeds().filter(n=>!n.x&&n.d===o.d),others=Object.values(cloud.conv.of||{}).filter(x=>x&&x.id!==oid&&String(x.g)===String(S.g)&&x.d===o.d&&!String(x.pid).startsWith('X'));
 const mv={},drop=[oid];others.forEach(x=>{if(left.some(n=>n.pid===x.pid))return;if(left.length)mv[x.id]=Object.assign({},x,{pid:left[0].pid});else drop.push(x.id)});
@@ -732,20 +732,20 @@ function otPeopleHTML(){const M=otByPerson(),ids=Object.keys(M).sort((a,b)=>pnam
 return `<div style="border-left:4px solid #c98a12;padding-left:10px;margin:10px 0"><h3 style="margin:0 0 4px">👤 Por persona (${ids.length})</h3><p class="sub" style="margin:0 0 4px;font-size:14px">Los días que cada uno ya tiene confirmados. Mándale los suyos por WhatsApp como confirmación.</p>`+ids.map(id=>`<div class="prow" style="display:block;margin:6px 0"><b>${esc(pname(id))}</b> <span class="tag">${M[id].length} día${M[id].length>1?'s':''}</span><div style="margin:2px 0 0 8px">${M[id].map(x=>fmtD(x.d)+' <span class="tag">'+esc(x.w)+'</span>').join('<br>')}</div><a class="btn soft" style="margin:6px 0 0;text-align:center;display:block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(otMsg(id,M[id]))}">Confirmarle por WhatsApp</a></div>`).join('')+`</div>`}
 function needAddReq(){const from=$('#ndf').value,to=$('#ndt').value,n=Math.max(1,Math.min(10,parseInt($('#ndn').value,10)||1)),role=$('#ndr').value;
 if(!from||!to||to<from){notice={t:'Revisa las fechas.',bad:true};return rr()}
-const nd={id:uid(),from,to,n,role,fill:{}};S.need=S.need||[];S.need.push(nd);needOpen=false;save();cvSync();
+const nd={id:uid(),from,to,n,role,fill:{},ts:Date.now()};S.need=S.need||[];S.need.push(nd);needOpen=false;save();cvSync();
 notice={t:'Pedido guardado: '+n+' '+roleW(role)+(n>1?'s':'')+' extra en '+vacWorkDays(nd).length+' días de trabajo. Publícalo abajo o mándalo por WhatsApp.'};rr()}
 function needAdd(nd,d,nameOrId){const id=S.people.some(p=>p.id===nameOrId)?nameOrId:(()=>{const ex=S.people.find(x=>x.name.trim().toLowerCase()===String(nameOrId).toLowerCase());if(ex)return ex.id;const p={id:uid(),name:nameOrId,role:nd.role==='utl'?'utl':'op',present:false,extra:true};S.people.push(p);return p.id})();
-nd.fill=nd.fill||{};const f=nd.fill[d]=nd.fill[d]||[];if(!f.includes(id))f.push(id);if(d===todayStr())delete nd.key;needTick();markDirty();save();return id}
+nd.fill=nd.fill||{};const f=nd.fill[d]=nd.fill[d]||[];if(!f.includes(id))f.push(id);fStamp(nd,d);if(d===todayStr())delete nd.key;needTick();markDirty();save();return id}
 function needPick(nid,d,v){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd||!v)return;const k=nid+'|'+d;
 if(v==='new'){const nm=($('#ndnm')&&$('#ndnm').value||'').trim();if(vrNew!==k||!nm){vrNew=k;notice={t:'Escribe el nombre y toca «Guardar».'};return rr()}v=nm}
 vrNew=null;const id=needAdd(nd,d,v);cvSync();notice={t:pname(id)+' viene el '+fmtD(d)+'. Ese día se activa solo.'};rr()}
 /* Tocar el cuadro del día: si escribiste un nombre, lo agrega (se pone verde); si no, pregunta y quita el día (ej. la planta cierra). */
 function needBox(nid,d){const k=nid+'_'+d,el=$('#nda_'+k);if(el&&el.value.trim())return needType(nid,d);const nd=(S.need||[]).find(x=>x.id===nid);if(!nd||((nd.fill||{})[d]||[]).length>=(nd.n||1))return;
 if(armed!=='nsk'+k){armed='nsk'+k;notice={t:'Escribe el nombre y toca el cuadro para marcarlo cubierto, o toca otra vez el cuadro para quitar el '+fmtD(d)+' de la convocatoria.'};return rr()}armed=null;needSkip(nid,d,1)}
-function needSkip(nid,d,on){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd)return;nd.skip=nd.skip||{};if(on)nd.skip[d]=1;else delete nd.skip[d];save();cvSync();notice={t:on?fmtD(d)+' quitado: ya no sale en la convocatoria ni en el WhatsApp.':fmtD(d)+' vuelve a la convocatoria.'};rr()}
+function needSkip(nid,d,on){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd)return;nd.skip=nd.skip||{};if(on)nd.skip[d]=1;else delete nd.skip[d];fStamp(nd,d);save();cvSync();notice={t:on?fmtD(d)+' quitado: ya no sale en la convocatoria ni en el WhatsApp.':fmtD(d)+' vuelve a la convocatoria.'};rr()}
 function needType(nid,d){const nd=(S.need||[]).find(x=>x.id===nid),el=$('#nda_'+nid+'_'+d),nm=el&&el.value.trim();if(!nd||!nm)return;const id=needAdd(nd,d,nm);cvSync();notice={t:pname(id)+' viene el '+fmtD(d)+'. Ese día se activa solo.'};rr();const nx=$('#nda_'+nid+'_'+d);if(nx)nx.focus()}
-function needDel(nid,d,id){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd||!nd.fill||!nd.fill[d])return;nd.fill[d]=nd.fill[d].filter(x=>x!==id);if(!nd.fill[d].length)delete nd.fill[d];if(d===todayStr())delete nd.key;needTick();markDirty();save();cvSync();rr()}
-function needRm(nid){if(armed!=='need'+nid){armed='need'+nid;return rr()}armed=null;const nd=(S.need||[]).find(x=>x.id===nid);if(nd){nd.to=addDays(todayStr(),-1);nd.fill={};delete nd.key;needTick()}S.need=(S.need||[]).filter(x=>x.id!==nid||(x.act||[]).length);markDirty();save();cvSync();notice={t:'Pedido de personal extra quitado.'};rr()}
+function needDel(nid,d,id){const nd=(S.need||[]).find(x=>x.id===nid);if(!nd||!nd.fill||!nd.fill[d])return;nd.fill[d]=nd.fill[d].filter(x=>x!==id);if(!nd.fill[d].length)delete nd.fill[d];fStamp(nd,d);if(d===todayStr())delete nd.key;needTick();markDirty();save();cvSync();rr()}
+function needRm(nid){if(armed!=='need'+nid){armed='need'+nid;return rr()}armed=null;const nd=(S.need||[]).find(x=>x.id===nid);if(nd){nd.to=addDays(todayStr(),-1);nd.fill={};delete nd.key;needTick()}S.need=(S.need||[]).filter(x=>x.id!==nid||(x.act||[]).length);if(!S.need.some(x=>x.id===nid))tomb(nid);markDirty();save();cvSync();notice={t:'Pedido de personal extra quitado.'};rr()}
 /* Cada día: los extras de ese día quedan «Hoy sí»; los del día anterior vuelven a «Hoy no» (salvo que hoy cubran otra cosa). */
 function needTick(){if(!S||!S.g||!S.need||isRO())return;const T=todayStr();let ch=false;
 const busy=id=>(S.vac||[]).some(v=>v.from<=T&&T<=v.to&&repFor(v,T)===id)||(S.need||[]).some(n=>n.from<=T&&T<=n.to&&((n.fill||{})[T]||[]).includes(id));
@@ -2211,8 +2211,8 @@ function rm(kind,id){
 if(armed!==kind+id){armed=kind+id;return rr()}
 armed=null;
 if(kind==='vac'){const v=S.vac.find(x=>x.id===id);if(v&&v.repAct)vacRepOff(v,v.repAct)}
-S[kind]=S[kind].filter(x=>x.id!==id);
-if(kind==='people')S.vac=S.vac.filter(v=>v.pid!==id);
+S[kind]=S[kind].filter(x=>x.id!==id);tomb(id);
+if(kind==='people')S.vac=S.vac.filter(v=>{if(v.pid!==id)return true;tomb(v.id);return false});
 if(kind==='posts')postsChanged();else markDirty();save();rr();
 }
 
@@ -3245,7 +3245,7 @@ const roleTxt=c.mode==='compartido'?` · ${(c.tmpActive&&c.tmpActive()?'Acceso c
 const claim=c.canClaim?`<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--line)"><b>👥 Activar el equipo</b><p class="sub" style="margin:4px 0 8px">Te vuelves administrador: agregas a los supervisores y utilities con su correo, les das su rol y su grupo, y los quitas cuando se vayan. Tus grupos pasan a la nube del equipo. Antes tienen que estar pegadas las reglas nuevas en Firebase.</p><label for="adn" style="margin-top:0">Tu nombre</label><input id="adn" placeholder="Ej. Aramis" autocomplete="off"><button class="btn" onclick="claimAdmin()">${armed==='claim'?'Toca otra vez para activar':'Hacerme administrador'}</button></div>`:'';
 return `<div class="cbox"><p style="margin:0"><b>☁ Sincronizado</b> con ${esc(c.user.email)}${roleTxt}</p><p class="sub" style="margin:4px 0 0">${c.pending?'Guardando en la nube…':'Al día'+(c.last?' · '+hhmm(c.last):'')}${inGroup?'':'. Tus grupos de la cuenta salen en la lista de abajo.'}</p>${err}${claim}${inGroup&&S&&S.g&&!S.example&&c.syncs(S.g)&&!c.readOnly()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" style="margin-top:0" onclick="syncPull()">⬇ Traer lo último</button><button class="btn soft" style="margin-top:0" onclick="syncPush()">${armed==='spush'?'Toca otra vez: reemplaza la nube':'⬆ Subir lo de aquí'}</button></div><p class="sub" style="margin:6px 0 0">Traer: pone aquí lo que guardaste en el otro aparato. Subir: manda lo de este aparato a la nube y al otro aparato.</p>`:''}<button class="btn soft" style="margin-top:10px" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir de la cuenta'}</button></div>`}
 function syncGo(){const c=window.cloud;if(c&&c.syncs(S.g)){syncBoth();return}if(!myTabs().some(t=>t[0]==='grupo')){notice={t:'Este aparato no está conectado a la nube. El supervisor lo desbloquea y entra con Google en ⚙️ → Grupo.',bad:true};rr();return}setTab('grupo');notice={t:!c||!c.user?'Para sincronizar en este aparato, entra con Google en el cuadro ☁ de abajo (el mismo correo que usas en el teléfono).':'Este grupo no está asignado a tu cuenta, así que no se sincroniza. Mira el cuadro ☁ de abajo.'};rr();setTimeout(()=>{const b=document.querySelector('.cbox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})},50)}
-const APPV='145'; /* igual al número de V en sw.js */
+const APPV='158'; /* igual al número de V en sw.js */
 async function syncBoth(){if(!S||!S.g)return;if(saveT)saveNow();notice={t:'Sincronizando…'};rr();const r=await cloud.sync(S.g,true);const who=' · '+(cloud.user&&cloud.user.email||'')+' · versión '+APPV+(cloud.mode==='compartido'?'':' · ⚠️ modo personal: no es la nube del equipo');notice=r==='up'?{t:'Sincronizado ('+hhmm(Date.now())+'): lo de este aparato era lo más nuevo y se subió a la nube'+who,bad:cloud.mode!=='compartido'}:r==='down'?{t:'Sincronizado ('+hhmm(Date.now())+'): ya tienes lo último de la nube'+who,bad:cloud.mode!=='compartido'}:{t:r,bad:true};rr()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.cloud&&cloud.user&&S&&S.g&&!S.example&&!saveT)cloud.sync(S.g).catch(()=>{})});
 async function syncPull(){if(!S||!S.g)return;clearTimeout(saveT);saveT=null;cDirty=false;notice={t:'Trayendo de la nube…'};rr();const r=await cloud.pull(S.g);notice=r==='ok'?{t:'Listo: ya tienes lo último de la nube ('+hhmm(Date.now())+').'}:{t:r,bad:true};rr()}
@@ -3254,6 +3254,40 @@ function cloudOut(){if(armed!=='cout'){armed='cout';return rr()}armed=null;cloud
 function cloudBusy(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 let cloudKey='';
 function cloudUI(){if(!ready||printing)return;const c=window.cloud||{};const k=[c.mode,c.role,(c.groups||[]).join(','),c.user&&c.user.uid,(c.avisos||[]).map(a=>a.id+':'+Object.keys(a.vistos||{}).length).join(','),c.avErr||''].join('|');const roleChanged=k!==cloudKey;cloudKey=k;if((roleChanged||teamOpen||areaShown()||!S||!S.g||tab==='grupo'||tab==='equipo'||tab==='plan')&&!cloudBusy()){const keep={};document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>{if(e.value)keep[e.id]=e.value});rr();for(const id in keep){const e=document.getElementById(id);if(e&&!e.value)e.value=keep[id]}}}
+/* ===== Unir dos versiones del grupo (este aparato y la nube) sin perder el personal extra ni los reemplazos.
+   Antes ganaba entera la versión más nueva: un aparato con datos viejos (la pantalla, otro teléfono) que se abría
+   al día siguiente marcaba un cambio automático y borraba en la nube los días y personas del personal extra.
+   Ahora: la versión que gana pone todo lo demás, pero el personal extra (S.need) y los reemplazos por día de las
+   vacaciones se unen registro por registro. Cada día lleva su hora de cambio (fts / rts) y lo borrado deja marca (S.del). */
+function tomb(id){if(!S)return;S.del=S.del||{};S.del[id]=Date.now()}
+function fStamp(nd,d){nd.fts=nd.fts||{};nd.fts[d]=Date.now()}
+const jc=x=>JSON.parse(JSON.stringify(x));
+function grpMerge(a,b){if(!a||!b||typeof a!=='object'||typeof b!=='object')return a;const o=jc(a),old=Date.now()-90*864e5,D={};
+[b.del||{},a.del||{}].forEach(m=>Object.keys(m).forEach(k=>{if(m[k]>old)D[k]=Math.max(D[k]||0,m[k])}));if(Object.keys(D).length)o.del=D;else delete o.del;
+const day=(xa,xb,ta,tb,va,vb,set,del)=>{new Set([...Object.keys(xa||{}),...Object.keys(xb||{}),...Object.keys(ta||{}),...Object.keys(tb||{})]).forEach(d=>{const x=(ta||{})[d]||0,y=(tb||{})[d]||0;
+if(y>x){if(vb(d)!=null)set(d,vb(d));else del(d);ta[d]=y}else if(!x&&!y&&va(d)==null&&vb(d)!=null)set(d,vb(d))})};
+/* Personal extra */
+const NA=o.need=Array.isArray(o.need)?o.need:[];(Array.isArray(b.need)?b.need:[]).forEach(nb=>{if(!nb||D[nb.id])return;const na=NA.find(x=>x.id===nb.id);if(!na){NA.push(jc(nb));return}
+if((nb.ts||0)>(na.ts||0)){['from','to','n','role'].forEach(k=>na[k]=nb[k]);na.ts=nb.ts}
+na.fill=na.fill||{};na.fts=na.fts||{};na.skip=na.skip||{};const fb=nb.fill||{},sb=nb.skip||{};
+day(na.fill,fb,na.fts,nb.fts,d=>na.fill[d],d=>fb[d],(d,v)=>{na.fill[d]=v.slice()},d=>{delete na.fill[d]});
+/* sin hora (datos de antes): se juntan las personas de los dos lados */
+Object.keys(fb).forEach(d=>{if(!(na.fts[d]||0)&&!((nb.fts||{})[d]||0)){const u=na.fill[d]||[];fb[d].forEach(id=>{if(!u.includes(id))u.push(id)});na.fill[d]=u}});
+day(na.skip,sb,na.fts,nb.fts,d=>na.skip[d],d=>sb[d],d=>{na.skip[d]=1},d=>{delete na.skip[d]});
+Object.keys(sb).forEach(d=>{if(!(na.fts[d]||0)&&!((nb.fts||{})[d]||0))na.skip[d]=1});
+['fill','fts','skip'].forEach(k=>{if(!Object.keys(na[k]).length)delete na[k]})});o.need=NA.filter(n=>!D[n.id]);
+/* Vacaciones y sus reemplazos por día */
+const VA=o.vac=Array.isArray(o.vac)?o.vac:[];(Array.isArray(b.vac)?b.vac:[]).forEach(vb=>{if(!vb||D[vb.id])return;const va=VA.find(x=>x.id===vb.id);if(!va){VA.push(jc(vb));return}
+va.reps=va.reps||{};va.rts=va.rts||{};const rb=vb.reps||{};
+day(va.reps,rb,va.rts,vb.rts,d=>va.reps[d],d=>rb[d],(d,v)=>{va.reps[d]=v},d=>{delete va.reps[d]});
+['reps','rts'].forEach(k=>{if(!Object.keys(va[k]).length)delete va[k]})});o.vac=VA.filter(v=>!D[v.id]);
+/* Personas que usan esos registros y que aquí no estaban (p. ej. el extra que se agregó en otro aparato) */
+o.people=Array.isArray(o.people)?o.people:[];const ids=new Set();o.need.forEach(n=>Object.values(n.fill||{}).forEach(L=>(L||[]).forEach(i=>ids.add(i))));o.vac.forEach(v=>{ids.add(v.pid);if(v.rep)ids.add(v.rep);Object.values(v.reps||{}).forEach(i=>ids.add(i))});
+ids.forEach(id=>{if(D[id]||o.people.some(p=>p.id===id))return;const p=(b.people||[]).find(p=>p&&p.id===id);if(p)o.people.push(jc(p))});
+return o}
+window.cloudMerge=(g,a,b)=>grpMerge(a,b);
+/* La nube tenía cambios de otro aparato: se unen a lo que está abierto aquí (sin perder lo que se está editando). */
+window.cloudMerged=function(g,m){g=String(g);if(S&&String(S.g)===g&&!S.example){const t=tab;S=grpMerge(S,m);S.g=g;prepS();lsSet(GKEY+'g:'+g,S);tab=t;if(!printing&&!cloudBusy())rr();return}lsSet(GKEY+'g:'+g,m)};
 let cloudWait=null;
 function cloudApply(g,o,force){g=String(g);if(!o||typeof o!=='object')return;o.g=g;
 if(S&&String(S.g)===g&&!S.example){if(!force&&(saveT||cloudBusy())){clearTimeout(cloudWait);cloudWait=setTimeout(()=>cloudApply(g,o),2000);return}

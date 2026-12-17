@@ -104,16 +104,23 @@ function msg(e) {
 async function push(g) {
   if (!C.canWrite(g)) return;
   let o = lsGet(LS + 'g:' + g); if (!o) return;
-  /* Antes de subir se lee la nube: si otro aparato guardó algo que aquí no se vio, se une (personal extra,
-     reemplazos) en vez de pisarlo. Sin conexión se sube como antes. */
+  /* Antes de subir se lee la nube. Si otro aparato guardó algo que aquí no se vio (este aparato quedó viejo),
+     este aparato se pone al día: gana la nube, y solo se le une lo de aquí del personal extra y los reemplazos.
+     Si con eso no queda nada nuevo que subir, no sube. Sin conexión se sube como antes. */
   try {
     const d = await F.getDocFromServer(gref(g));
     if (d.exists()) {
       const x = d.data();
       if (x.rev && x.rev !== getMeta().base[g] && window.cloudMerge) {
         let r = null; try { r = JSON.parse(x.data) } catch (e) { }
-        const mg = r && window.cloudMerge(g, o, r);
-        if (mg) { o = mg; lsSet(LS + 'g:' + g, o); try { window.cloudMerged && window.cloudMerged(g, o) } catch (e) { } o = lsGet(LS + 'g:' + g) || o }
+        const mg = r && window.cloudMerge(g, r, o);
+        if (mg) {
+          const m0 = getMeta(); m0.base[g] = x.rev; setMeta(m0);
+          lsSet(LS + 'g:' + g, mg); try { window.cloudMerged && window.cloudMerged(g, mg) } catch (e) { }
+          o = lsGet(LS + 'g:' + g) || mg;
+          const same = (a, b) => { try { const A = Object.assign({}, a), B = Object.assign({}, b); ['g', 'edit', 'saved'].forEach(k => { delete A[k]; delete B[k] }); return JSON.stringify(A) === JSON.stringify(B) } catch (e) { return false } };
+          if (same(o, r)) { const m1 = getMeta(); delete m1.dirty[g]; setMeta(m1); C.last = Date.now(); ui(); return }
+        }
       }
     }
   } catch (e) { }

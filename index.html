@@ -2960,7 +2960,7 @@ else if(can&&areaPick===m.n)h+=`<div class="cbox" style="margin:4px 0 10px"><p s
 return h}).join('')}
 function aCor(){const M=cloud.mant||{},G=M.gente||{},A=Object.values(M.cor||{}).filter(x=>x&&x.id&&!x.del&&x.n!=null).sort((a,b)=>(a.a||0)-(b.a||0));
 return corSecHTML(A,G,((cloud.plant||{}).machines||[]),aOpen,mtCanAct(),now0=>now0-12*36e5)}
-function areaGrpHTML(){return `<div class="agrp">${[1,2,3,4].map(n=>`<a class="pill" href="${inFrame?'https://www.aramishiftleader.com/grupo-'+n:'?grupo='+n}" target="${inFrame?'_top':'_self'}">👥 Grupo ${n}</a>`).join('')}</div>`}
+function areaGrpHTML(){return `<div class="agrp">${[1,2,3,4].map(n=>`<a class="pill" href="?grupo=${n}" target="_self">👥 Grupo ${n}</a>`).join('')}</div>`}
 function areaHTML(){const c=window.cloud||{},t=new Date();
 let h=`<div class="sxtop"><div><div class="sxg">🏭 Planta PCI</div><div class="sxdate">Hoy en la planta · cada supervisor cambia su rotación en la página de su grupo</div></div><div class="sxclock">${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`+areaGrpHTML();
 if(notice)h+=`<div class="${notice.bad?'warn':'toast'}">${esc(notice.t)}</div>`;

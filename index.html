@@ -644,7 +644,7 @@ C2.forEach(c=>{h+=`<h3 style="margin:10px 0 4px">Grupo ${esc(c.g)}${c.sh?' · tu
 h+=`<div style="margin:4px 0"><b>${fmtD(i.d)}</b> · ${i.x?'➕ ':'🌴 '}${esc(i.x?cvLbl(i):'1 '+(roleW(i.role)||'operario')+' (cubrir vacaciones)')}${O.length?' · <span class="tag">Ofrecidos: '+O.map(o=>esc(o.name)).join(', ')+'</span>':''}`+(cvCan()?(cvOffer===k?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><input id="cvn" placeholder="Nombre de quien puede ir" style="flex:1;min-width:160px"><button class="btn" style="margin-top:0" onclick="cvSend('${esc(String(c.g))}','${i.d}','${i.pid}')">Enviar</button><button class="x" onclick="cvOffer=null;rr()">Cancelar</button></div>`:` <button class="x" onclick="cvOffer='${k}';rr()">Ofrecer</button>`):'')+`</div>`})});
 h+=`</div>`}}
 return h}
-async function cvPublish(){if(!cvCan())return;const N=cvNeeds();const r=await cloud.pushConv('c',{[S.g]:{g:String(S.g),sh:SHIFT==='noche'?'noche':'día',sup:cloud.name||'',at:Date.now(),items:cvPub(N)}});notice=r==='ok'?{t:'Convocatoria publicada: los otros grupos ya ven '+N.length+' día'+(N.length>1?'s':'')+'.'}:{t:'No se pudo publicar: '+r,bad:true};rr()}
+async function cvPublish(){if(!cvCan())return;const N=cvNeeds();const r=await cloud.pushConv('c',{[S.g]:{g:String(S.g),sh:SHIFT==='noche'?'noche':'día',sup:cloud.whoName()||'',at:Date.now(),items:cvPub(N)}});notice=r==='ok'?{t:'Convocatoria publicada: los otros grupos ya ven '+N.length+' día'+(N.length>1?'s':'')+'.'}:{t:'No se pudo publicar: '+r,bad:true};rr()}
 /* Al mandar la convocatoria por WhatsApp también se publica (otros grupos y la página de la planta). */
 function cvAuto(){if(cvCan()&&cvNeeds().length)setTimeout(()=>cvPublish(),0)}
 async function cvClose(){if(!cvCan())return;await cloud.pushConv('c',{},[String(S.g)]);notice={t:'Convocatoria quitada.'};rr()}
@@ -1424,7 +1424,7 @@ function rr(){if(DG&&DG.on){DG.pend=1;return}const y=window.scrollY;render();win
    Al cambiar el día, quien estaba viendo hoy pasa solo al nuevo día. */
 let lastT=todayStr();
 function dateRoll(){const T=todayStr();if(T===lastT)return false;const was=date===lastT||date<T;if(was){date=T;fromSel=null}lastT=T;return was}
-function render(){
+function render(){asSet();
 try{dateRoll()}catch(e){}
 try{aguaDraw()}catch(e){}
 try{vacRepTick();needTick()}catch(e){}
@@ -2240,7 +2240,7 @@ return h;
 function pickShift(v){newShift=v;const g=$('#ng')?$('#ng').value:'';render();const i=$('#ng');if(i)i.value=g}
 function prepS(){(S.people||[]).forEach(p=>{if(p.role==='util')p.role='utl'});evLock();SHIFT=S.shift==='noche'?'noche':'dia';if(!S.cal)S.cal=calDef();fixS();ensureBreaks();if(!Array.isArray(S.machines))S.machines=[];if(!Array.isArray(S.posts))S.posts=[]}
 function enterGroup(o,msg,t){S=o;prepS();if(plantOn())plantMerge(cloud.plant);printing=false;repShow=null;armed=null;fromSel=null;lvOpen=false;ltOpen=false;tab=t||'hoy';calM=todayStr().slice(0,7);date=nextShift();notice=msg?{t:msg}:null;if(!S.example){saveNow()}render();window.scrollTo(0,0)}
-function openGroup(g){gOpen=null;let o=lsGet(GKEY+'g:'+g);if(!o){notice={t:'No se encontró ese grupo.',bad:true};return render()}let msg=null;if(!o.machines){o=convertSimple(o);msg='El grupo '+o.g+' se pasó a la versión completa. Revisa Máquinas, Personal y Desayuno y almuerzo.'}enterGroup(o,msg)}
+function openGroup(g){gOpen=null;gVia='';let o=lsGet(GKEY+'g:'+g);if(!o){notice={t:'No se encontró ese grupo.',bad:true};return render()}let msg=null;if(!o.machines){o=convertSimple(o);msg='El grupo '+o.g+' se pasó a la versión completa. Revisa Máquinas, Personal y Desayuno y almuerzo.'}enterGroup(o,msg)}
 function createGroup(){
 const g=String($('#ng').value||'').trim().replace(/^grupo\s*/i,'');
 if(!g){notice={t:'Escribe el número de tu grupo.',bad:true};render();const i=$('#ng');if(i)i.focus();return}
@@ -2259,7 +2259,7 @@ o.people.push({id:uid(),name:'Raúl Castro',role:'util',uline:1,present:true},{i
 const I=o.people.filter(p=>p.role==='op'&&!p.extra).map(p=>p.id);o.brk.g=[I.slice(0,3),I.slice(3,6),I.slice(6,9)];
 enterGroup(o,null,'hoy');
 }
-function leave(nw){gOpen=null;gBad=false;if(saveT)saveNow();S=defaults();SHIFT='dia';printing=false;tab='hoy';startGuide=false;notice=null;render();window.scrollTo(0,0);if(nw){const i=$('#ng');if(i)i.focus()}}
+function leave(nw){gOpen=null;gVia='';gBad=false;if(saveT)saveNow();S=defaults();SHIFT='dia';printing=false;tab='hoy';startGuide=false;notice=null;render();window.scrollTo(0,0);if(nw){const i=$('#ng');if(i)i.focus()}}
 /* Grupos guardados con la versión sencilla anterior: se pasan al formato completo. */
 function convertSimple(o){
 const posts=[],seen=new Set();
@@ -2437,7 +2437,7 @@ let bitSnap=null,bitF={p:'7',m:'',r:'',k:''},bitEdit=null,bitArm=null;
 const bitKind=m=>!m.on?'off':m.hold?'hold':'';
 const bitShared=()=>!!(window.cloud&&cloud.mode==='compartido'&&S&&S.g&&!S.example);
 function bitSnapNow(){bitSnap={_g:S&&S.g};((S&&S.machines)||[]).forEach(m=>bitSnap[m.n]={k:bitKind(m),r:m.reason||'',nt:m.note||''})}
-function bitWho(){const c=window.cloud;return c&&c.user?(c.name||c.user.displayName||c.user.email||''):''}
+function bitWho(){const c=window.cloud;return c&&c.user?(c.whoName()||c.user.displayName||c.whoEmail()||''):''}
 function bitAll(){const M={};(Array.isArray(S.stopLog)?S.stopLog:[]).forEach(r=>{if(r&&r.id)M[r.id]=r});
 if(bitShared())Object.values(cloud.bit||{}).forEach(r=>{if(r&&r.id)M[r.id]=r});
 return Object.values(M).filter(r=>!r.del&&r.a).sort((x,y)=>y.a-x.a)}
@@ -3042,7 +3042,7 @@ function plChecks(){if(window.cloud&&cloud.watchChecks&&cloud.watchChecks(S.g,da
 function plWhen(t){return t.every>0?'Cada '+(t.every<1?Math.round(t.every*60)+' min':t.every+' h')+' desde las '+(t.from||plShift()[0]):'A las '+(t.times||[]).join(', ')}
 const plWho=t=>t.who?pname(t.who):'Cualquier utility senior';
 function plStatus(it,c){if(c)return 'ok';if(!isWork(date))return '';if(date!==todayStr())return date<todayStr()?'late':'';const st=new Date(date+'T'+plShift()[0]+':00').getTime()+it.a*60000,now=Date.now();if(now>st+15*60000)return 'late';if(now>=st-5*60000)return 'now';return ''}
-async function planChk(k){if(!S||!S.g)return;const C0=plChecks(),had=!!C0[k];const who=window.cloud&&cloud.user?(cloud.name||cloud.user.email):'';const val=had?null:{t:Date.now(),por:who};
+async function planChk(k){if(!S||!S.g)return;const C0=plChecks(),had=!!C0[k];const who=window.cloud&&cloud.user?(cloud.whoName()||cloud.whoEmail()):'';const val=had?null:{t:Date.now(),por:who};
 if(window.cloud&&cloud.checksOn){rr();const r=await cloud.setCheck(S.g,date,k,val);if(r!=='ok'){notice={t:r,bad:true}}rr();return}
 const d=day();d.chk=d.chk||{};if(val)d.chk[k]=val;else delete d.chk[k];save();rr()}
 function planHTML(){
@@ -3133,7 +3133,10 @@ function eqTry(){const i=$('#eqpin');const v=(i&&i.value||'').trim();if(i)i.valu
 /* Contraseña de cada grupo: la pone el supervisor en la pestaña Grupo (S.gpin={salt,hash}, viaja con el grupo a la nube).
    Se pide cada vez que se abre el grupo (al arrancar la app, desde la lista o con los botones Grupo 1, 2, 3, 4 de arriba).
    No se pide a quien tiene ese grupo asignado en su cuenta (su propio teléfono). La contraseña de Equipo abre cualquier grupo. */
-let gOpen=null,gBad=false;
+let gOpen=null,gBad=false,gVia='';
+/* En la pantalla de planta, el grupo abierto con su contraseña trabaja a nombre de su supervisor (cloud.as). Con la contraseña del administrador sigue a nombre de la cuenta de la pantalla. */
+function asSet(){const c=window.cloud;if(!c)return;c.asG=(typeof pinOn==='function'&&pinOn()&&S&&S.g&&!S.example&&gOpen===String(S.g)&&gVia==='pin')?String(S.g):null}
+function asLine(){const c=window.cloud,p=c&&c.as&&c.as();return p?`<p class="sub" style="margin:6px 0 0">✍️ Los cambios del grupo ${esc(S.g)} quedan a nombre de <b>${esc(p.nombre||p.email)}</b> (${esc(p.email)}).</p>`:''}
 /* Las contraseñas (Equipo y grupos) se piden solo en la pantalla de la planta, no en teléfonos ni computadoras.
    Automático: se pide en pantalla grande de pie (la misma que se agranda sola, html.big). Cada aparato puede elegir Siempre o Nunca. */
 const PINK='rotgrupos:pinmode';
@@ -3146,11 +3149,11 @@ const grpMine=g=>{const c=window.cloud;return !!(c&&c.mode==='compartido'&&['sup
    until vacío = hasta que lo apague; con fecha, vuelve a pedir contraseña el día siguiente solo. La pestaña Equipo sigue protegida. */
 const grpFree=o=>{const f=o&&o.gfree;return !!(f&&(!f.until||todayStr()<=f.until))};
 const grpLocked=()=>!!(pinOn()&&S&&S.g&&!S.example&&!grpFree(S)&&gOpen!==String(S.g)&&!grpMine(S.g));
-function grpBarHTML(){if(S.example)return '';const H={};savedGroups().forEach(g=>H[String(g.g)]=g);const G=['1','2','3','4'].concat(Object.keys(H).filter(k=>!['1','2','3','4'].includes(k))).map(k=>H[k]||{g:k,none:true});return `<div class="zcp" style="margin-top:10px" role="group" aria-label="Cambiar de grupo">${G.map(g=>`<button class="pill ${String(g.g)===String(S.g)?'on':''}" aria-pressed="${String(g.g)===String(S.g)}" onclick="grpGo('${esc(String(g.g)).replace(/'/g,'&#39;')}')">${pinOn()&&!g.none&&!grpMine(g.g)&&!grpFree(String(g.g)===String(S.g)?S:g)?'🔒 ':''}Grupo ${esc(g.g)}</button>`).join('')}</div>`}
+function grpBarHTML(){if(S.example)return '';const H={};savedGroups().forEach(g=>H[String(g.g)]=g);const G=['1','2','3','4'].concat(Object.keys(H).filter(k=>!['1','2','3','4'].includes(k))).map(k=>H[k]||{g:k,none:true});return `<div class="zcp" style="margin-top:10px" role="group" aria-label="Cambiar de grupo">${G.map(g=>`<button class="pill ${String(g.g)===String(S.g)?'on':''}" aria-pressed="${String(g.g)===String(S.g)}" onclick="grpGo('${esc(String(g.g)).replace(/'/g,'&#39;')}')">${pinOn()&&!g.none&&!grpMine(g.g)&&!grpFree(String(g.g)===String(S.g)?S:g)?'🔒 ':''}Grupo ${esc(g.g)}</button>`).join('')}</div>`+asLine()}
 function grpGo(g){if(String(g)===String(S&&S.g))return;gBad=false;if(saveT)saveNow();if(lsGet(GKEY+'g:'+g))return openGroup(g);
 const ro=(window.cloud&&cloud.readOnly&&cloud.readOnly())||devLocked();leave();notice={t:'El grupo '+g+' todavía no está en este aparato. '+(ro?'Entra con una cuenta que tenga ese grupo.':'Si eres de ese grupo, créalo aquí abajo; si ya lo usa su supervisor en la nube, entra con una cuenta que tenga ese grupo.')};render();const i=$('#ng');if(i){i.value=g}}
 function grpGateHTML(){return `<h1>Grupo ${esc(S.g)}</h1>${grpBarHTML()}<div class="cbox" style="margin-top:14px"><p style="margin:0"><b>🔒 Este grupo tiene contraseña</b></p><p class="sub">${S.gpin&&S.gpin.hash?'Escribe la contraseña del grupo '+esc(S.g)+' para entrar.':'Este grupo todavía no tiene su propia contraseña: escribe la del administrador.'}</p><input id="gpin" type="password" autocomplete="off" maxlength="20" aria-label="Contraseña del grupo" placeholder="Contraseña" onkeydown="if(event.key==='Enter')grpTry()">${gBad?'<div class="warn">Contraseña incorrecta.</div>':''}<button class="btn" onclick="grpTry()">Entrar</button></div><button class="link" onclick="leave()">Cambiar de grupo</button>`}
-async function grpTry(){const i=$('#gpin');const v=(i&&i.value||'').trim();if(i)i.value='';const P=S&&S.gpin;if(v&&(v===EQ_PIN||(P&&P.hash&&await pinHash(v,P.salt)===P.hash))){gOpen=String(S.g);gBad=false;tab='hoy'}else gBad=true;render();window.scrollTo(0,0)}
+async function grpTry(){const i=$('#gpin');const v=(i&&i.value||'').trim();if(i)i.value='';const P=S&&S.gpin;const okP=!!(v&&P&&P.hash&&await pinHash(v,P.salt)===P.hash);if(okP||(v&&v===EQ_PIN)){gOpen=String(S.g);gVia=okP?'pin':'eq';gBad=false;tab='hoy'}else gBad=true;render();window.scrollTo(0,0)}
 function grpPinCfgHTML(){if(S.example||isRO())return '';const on=!!(S.gpin&&S.gpin.hash);
 return `<h2 class="lh">Contraseña del grupo</h2>${grpFreeHTML()}${pinModeHTML()}<p class="sub">${on?'Activa: se pide cada vez que alguien abre el grupo '+esc(S.g)+' (en la pantalla de la planta o al cambiar de grupo). A los que tienen este grupo en su cuenta no se les pide.':'Mientras no pongas una, el grupo pide la contraseña del administrador al abrirlo. Pon la tuya para entrar con ella desde la pantalla de la planta o al cambiar de grupo. A los que tienen este grupo en su cuenta no se les pide.'}</p><label for="gp1">${on?'Nueva contraseña':'Contraseña'}</label><input id="gp1" type="password" autocomplete="new-password" maxlength="20"><label for="gp2">Repite la contraseña</label><input id="gp2" type="password" autocomplete="new-password" maxlength="20"><div class="pbar" style="margin-top:10px"><button class="btn" style="margin-top:0" onclick="grpSetPin()">${on?'Cambiar contraseña':'Poner contraseña'}</button>${on?`<button class="btn soft" style="margin-top:0" onclick="grpClearPin()">${armed==='gpclr'?'Toca otra vez para quitarla':'Quitar contraseña'}</button>`:''}</div>`}
 async function grpSetPin(){const a=(($('#gp1')||{}).value||'').trim(),b=(($('#gp2')||{}).value||'').trim();
@@ -3245,8 +3248,8 @@ const roleTxt=c.mode==='compartido'?` · ${(c.tmpActive&&c.tmpActive()?'Acceso c
 const claim=c.canClaim?`<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--line)"><b>👥 Activar el equipo</b><p class="sub" style="margin:4px 0 8px">Te vuelves administrador: agregas a los supervisores y utilities con su correo, les das su rol y su grupo, y los quitas cuando se vayan. Tus grupos pasan a la nube del equipo. Antes tienen que estar pegadas las reglas nuevas en Firebase.</p><label for="adn" style="margin-top:0">Tu nombre</label><input id="adn" placeholder="Ej. Aramis" autocomplete="off"><button class="btn" onclick="claimAdmin()">${armed==='claim'?'Toca otra vez para activar':'Hacerme administrador'}</button></div>`:'';
 return `<div class="cbox"><p style="margin:0"><b>☁ Sincronizado</b> con ${esc(c.user.email)}${roleTxt}</p><p class="sub" style="margin:4px 0 0">${c.pending?'Guardando en la nube…':'Al día'+(c.last?' · '+hhmm(c.last):'')}${inGroup?'':'. Tus grupos de la cuenta salen en la lista de abajo.'}</p>${err}${claim}${inGroup&&S&&S.g&&!S.example&&c.syncs(S.g)&&!c.readOnly()?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" style="margin-top:0" onclick="syncPull()">⬇ Traer lo último</button><button class="btn soft" style="margin-top:0" onclick="syncPush()">${armed==='spush'?'Toca otra vez: reemplaza la nube':'⬆ Subir lo de aquí'}</button></div><p class="sub" style="margin:6px 0 0">Traer: pone aquí lo que guardaste en el otro aparato. Subir: manda lo de este aparato a la nube y al otro aparato.</p>`:''}<button class="btn soft" style="margin-top:10px" onclick="cloudOut()">${armed==='cout'?'Toca otra vez para salir':'Salir de la cuenta'}</button></div>`}
 function syncGo(){const c=window.cloud;if(c&&c.syncs(S.g)){syncBoth();return}if(!myTabs().some(t=>t[0]==='grupo')){notice={t:'Este aparato no está conectado a la nube. El supervisor lo desbloquea y entra con Google en ⚙️ → Grupo.',bad:true};rr();return}setTab('grupo');notice={t:!c||!c.user?'Para sincronizar en este aparato, entra con Google en el cuadro ☁ de abajo (el mismo correo que usas en el teléfono).':'Este grupo no está asignado a tu cuenta, así que no se sincroniza. Mira el cuadro ☁ de abajo.'};rr();setTimeout(()=>{const b=document.querySelector('.cbox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})},50)}
-const APPV='158'; /* igual al número de V en sw.js */
-async function syncBoth(){if(!S||!S.g)return;if(saveT)saveNow();notice={t:'Sincronizando…'};rr();const r=await cloud.sync(S.g,true);const who=' · '+(cloud.user&&cloud.user.email||'')+' · versión '+APPV+(cloud.mode==='compartido'?'':' · ⚠️ modo personal: no es la nube del equipo');notice=r==='up'?{t:'Sincronizado ('+hhmm(Date.now())+'): lo de este aparato era lo más nuevo y se subió a la nube'+who,bad:cloud.mode!=='compartido'}:r==='down'?{t:'Sincronizado ('+hhmm(Date.now())+'): ya tienes lo último de la nube'+who,bad:cloud.mode!=='compartido'}:{t:r,bad:true};rr()}
+const APPV='159'; /* igual al número de V en sw.js */
+async function syncBoth(){if(!S||!S.g)return;if(saveT)saveNow();notice={t:'Sincronizando…'};rr();const r=await cloud.sync(S.g,true);const ap=cloud.as&&cloud.as(),who=' · '+(ap?'a nombre de '+(ap.nombre||ap.email)+' ('+ap.email+'), con la cuenta de la pantalla '+(cloud.user&&cloud.user.email||''):(cloud.user&&cloud.user.email||''))+' · versión '+APPV+(cloud.mode==='compartido'?'':' · ⚠️ modo personal: no es la nube del equipo');notice=r==='up'?{t:'Sincronizado ('+hhmm(Date.now())+'): lo de este aparato era lo más nuevo y se subió a la nube'+who,bad:cloud.mode!=='compartido'}:r==='down'?{t:'Sincronizado ('+hhmm(Date.now())+'): ya tienes lo último de la nube'+who,bad:cloud.mode!=='compartido'}:{t:r,bad:true};rr()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.cloud&&cloud.user&&S&&S.g&&!S.example&&!saveT)cloud.sync(S.g).catch(()=>{})});
 async function syncPull(){if(!S||!S.g)return;clearTimeout(saveT);saveT=null;cDirty=false;notice={t:'Trayendo de la nube…'};rr();const r=await cloud.pull(S.g);notice=r==='ok'?{t:'Listo: ya tienes lo último de la nube ('+hhmm(Date.now())+').'}:{t:r,bad:true};rr()}
 async function syncPush(){if(!S||!S.g)return;if(armed!=='spush'){armed='spush';return rr()}armed=null;cDirty=true;saveNow();notice={t:'Subiendo a la nube…'};rr();const r=await cloud.pushNow(S.g);notice=r==='ok'?{t:'Listo: lo de este aparato ya está en la nube. El otro aparato lo recibe solo; si no, toca «Traer lo último» allá.'}:{t:r,bad:true};rr()}

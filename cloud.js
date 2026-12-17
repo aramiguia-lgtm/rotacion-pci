@@ -42,6 +42,19 @@ const stopGroups = () => { subs.forEach(u => { try { u() } catch (e) { } }); sub
 const stopAll = () => { stopGroups(); if (subTur) { try { subTur() } catch (e) { } subTur = null; C.turnos = {} } [subAv, subEq].forEach(u => { try { u && u() } catch (e) { } }); subAv = subEq = null; C.avisos = []; if (subPlant) { try { subPlant() } catch (e) { } subPlant = null; C.plantReady = false } if (subPx) { try { subPx() } catch (e) { } subPx = null; C.pxReady = false } if (subBit) { try { subBit() } catch (e) { } subBit = null; C.bitReady = false } if (subMant) { try { subMant() } catch (e) { } subMant = null; C.mantReady = false } if (subConv) { try { subConv() } catch (e) { } subConv = null } if (chkSub) { try { chkSub() } catch (e) { } chkSub = null; chkKey = '' }[subMe, subTeam, subAll].forEach(u => { try { u && u() } catch (e) { } }); subMe = subTeam = subAll = null };
 
 const shared = () => C.mode === 'compartido';
+/* Pantalla de planta: cuando un supervisor abre su grupo con la contraseña, los cambios quedan a su nombre
+   (correo y nombre del supervisor de ese grupo) aunque la pantalla siga con la cuenta de Google de siempre.
+   index.html pone C.asG = grupo abierto con contraseña (o null). El supervisor sale de config/equipo.sups. */
+C.asG = null;
+C.as = () => {
+  if (!C.asG || !shared()) return null;
+  const g = normG(C.asG), me = normEmail(C.user && C.user.email);
+  const L = (C.sups || []).filter(p => (p.grupos || []).map(normG).indexOf(g) >= 0);
+  const p = L.find(x => x.rol === 'supervisor') || L[0];
+  return p && p.email !== me ? p : null;
+};
+C.whoEmail = () => { const p = C.as(); return p ? p.email : normEmail(C.user && C.user.email) };
+C.whoName = () => { const p = C.as(); return p ? (p.nombre || p.email) : (C.name || '') };
 const gref = g => shared() ? F.doc(db, 'grupos', docId(g)) : F.doc(db, 'usuarios', C.user.uid, 'grupos', docId(g));
 const hasGroup = g => C.role === 'admin' || C.groups.indexOf(normG(g)) >= 0;
 C.canWrite = g => {
@@ -123,7 +136,7 @@ async function push(g) {
   try {
     const data = JSON.stringify(o);
     if (data.length > 950000) throw { code: 'muy-grande (' + Math.round(data.length / 1024) + ' KB, el máximo de la nube es 1 MB)' };
-    await F.setDoc(gref(g), { g: String(g), data, edit: o.edit || 0, rev, dev, por: C.user.email || '', at: F.serverTimestamp() });
+    await F.setDoc(gref(g), { g: String(g), data, edit: o.edit || 0, rev, dev, por: C.whoEmail(), nombre: C.whoName(), cuenta: C.user.email || '', at: F.serverTimestamp() });
     const m2 = getMeta(); if (m2.base[g] === rev) delete m2.dirty[g]; setMeta(m2);
     C.last = Date.now(); C.err = '';
   } catch (e) { C.err = 'No se pudo guardar en la nube (' + (e && e.code || 'error') + '). Se reintentará al cambiar algo.'; }
@@ -242,7 +255,7 @@ async function decide(u) {
       listenCol(F.collection(db, 'grupos'));
       subTeam = F.onSnapshot(F.collection(db, 'miembros'), s => {
         C.members = []; s.forEach(m => C.members.push(Object.assign({ email: m.id }, m.data())));
-        const sups = C.members.filter(m => m.rol === 'admin' || m.rol === 'supervisor').map(m => ({ email: m.email, nombre: m.nombre || m.email })).sort((a, b) => a.email.localeCompare(b.email));
+        const sups = C.members.filter(m => m.rol === 'admin' || m.rol === 'supervisor').map(m => ({ email: m.email, nombre: m.nombre || m.email, rol: m.rol, grupos: (m.grupos || []).map(normG) })).sort((a, b) => a.email.localeCompare(b.email));
         if (JSON.stringify(sups) !== JSON.stringify(C.sups)) F.setDoc(F.doc(db, 'config', 'equipo'), { sups }).catch(() => { });
         C.members.sort((a, b) => (a.rol === 'admin' ? -1 : 0) - (b.rol === 'admin' ? -1 : 0) || String(a.nombre || a.email).localeCompare(String(b.nombre || b.email), 'es'));
         ui();
@@ -355,7 +368,7 @@ function listenPlant() {
 C.pushPlant = async data => {
   if (!C.canStop() || !C.plantReady) return 'no';
   const rev = Date.now() + '-' + dev; C.plantRev = rev;
-  const x = Object.assign({}, data, { rev, por: C.user.email || '', nombre: C.name || '', ms: Date.now(), at: F.serverTimestamp() });
+  const x = Object.assign({}, data, { rev, por: C.whoEmail(), nombre: C.whoName(), ms: Date.now(), at: F.serverTimestamp() });
   try { await F.setDoc(F.doc(db, 'planta', 'main'), x); C.plant = Object.assign({}, x, { at: null }); lsSet(LS + 'planta', C.plant); ui(); return 'ok' }
   catch (e) { C.plantErr = msg(e); ui(); return C.plantErr }
 };
@@ -387,7 +400,7 @@ function fsSafe(v, inArr) {
 }
 C.pushTurno = async (g, data) => {
   if (!shared() || !C.canWrite(g)) return 'no';
-  try { await F.setDoc(F.doc(db, 'turnos', docId(g)), fsSafe(Object.assign({}, data, { g: String(g), por: C.user.email || '', ms: Date.now() }))); return 'ok' }
+  try { await F.setDoc(F.doc(db, 'turnos', docId(g)), fsSafe(Object.assign({}, data, { g: String(g), por: C.whoEmail(), nombre: C.whoName(), ms: Date.now() }))); return 'ok' }
   catch (e) { return msg(e) }
 };
 
@@ -403,7 +416,7 @@ function listenPx() {
 }
 C.pushPx = async (rows, lotes) => {
   if (!C.canEditPlant() || !C.pxReady) return 'no';
-  const x = { rows, lotes: lotes || (C.px && C.px.lotes) || [], por: C.user.email || '', nombre: C.name || '', ms: Date.now() };
+  const x = { rows, lotes: lotes || (C.px && C.px.lotes) || [], por: C.whoEmail(), nombre: C.whoName(), ms: Date.now() };
   try { await F.setDoc(F.doc(db, 'planta', 'plastrac'), x); C.px = x; lsSet(LS + 'plastrac', x); ui(); return 'ok' }
   catch (e) { C.pxErr = msg(e); ui(); return C.pxErr }
 };
@@ -488,18 +501,18 @@ function listenAvisos() {
     C.avisos = A.sort((a, b) => (b.ms || 0) - (a.ms || 0)); window.avisosIn && window.avisosIn(); ui();
   }, e => { C.avErr = /permission/.test(e && e.code || '') ? 'Falta activar los avisos en Firebase (reglas).' : ''; ui() });
 }
-C.myKey = () => C.user ? ekey(C.user.email) : '';
+C.myKey = () => C.user ? ekey(C.whoEmail()) : '';
 C.avPending = a => (a.para || []).filter(p => !(a.vistos || {})[ekey(p.email)]);
 C.sendAviso = async txt => {
   if (!C.isSup()) return 'Solo supervisores y administrador.';
-  const me = normEmail(C.user.email);
-  let para = (C.sups || []).slice(); if (!para.some(p => p.email === me)) para.push({ email: me, nombre: C.name || me });
+  const me = normEmail(C.user.email), who = C.whoEmail(), wn = C.whoName() || who;
+  let para = (C.sups || []).map(p => ({ email: p.email, nombre: p.nombre })); if (!para.some(p => p.email === who)) para.push({ email: who, nombre: wn });
   const id = Date.now() + '-' + dev;
-  try { await F.setDoc(F.doc(db, 'avisos', id), { txt, por: me, nombre: C.name || me, ms: Date.now(), para, vistos: { [ekey(me)]: { n: C.name || me, t: Date.now() } } }); return 'ok' } catch (e) { return msg(e) }
+  try { await F.setDoc(F.doc(db, 'avisos', id), { txt, por: me, de: who, nombre: wn, ms: Date.now(), para, vistos: { [ekey(who)]: { n: wn, t: Date.now() } } }); return 'ok' } catch (e) { return msg(e) }
 };
 C.seeAviso = async id => {
   const a = (C.avisos || []).find(x => x.id === id); if (!a) return;
-  const k = C.myKey(); a.vistos = a.vistos || {}; a.vistos[k] = { n: C.name || C.user.email, t: Date.now() };
+  const k = C.myKey(); a.vistos = a.vistos || {}; a.vistos[k] = { n: C.whoName() || C.whoEmail(), t: Date.now() };
   try {
     if (!C.avPending(a).length) await F.deleteDoc(F.doc(db, 'avisos', id));
     else await F.setDoc(F.doc(db, 'avisos', id), { vistos: { [k]: a.vistos[k] } }, { merge: true });

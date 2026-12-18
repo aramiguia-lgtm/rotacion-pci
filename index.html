@@ -345,7 +345,7 @@ const pad=n=>String(n).padStart(2,'0');
 /* Horario del grupo: el turno de noche (18:00 a 6:00) que empezó ayer sigue siendo "hoy" hasta las 6:00. */
 let SHIFT='dia';
 const todayStr=()=>{const t=new Date();if(SHIFT==='noche'&&t.getHours()<6)t.setDate(t.getDate()-1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
-const REASONS=['Logística','Ventas','RRHH','Mantenimiento correctivo','Mantenimiento preventivo','Cambio de molde','Operaciones','Calentando'];
+const REASONS=['Logística','Ventas','RRHH','Mantenimiento correctivo','Mantenimiento preventivo','Cambio de molde','Cambio de figura','Operaciones','Calentando'];
 const reasonOpts=cur=>(cur&&REASONS.indexOf(cur)<0?[cur]:[]).concat(REASONS).map(r=>`<option value="${esc(r)}" ${r===cur?'selected':''}>${esc(r)}</option>`).join('');
 
 const L1=[1,2,3,4,5,6,7,8,10,11],L2=[12,13,14,15,16,17,18,19,21,22];

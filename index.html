@@ -1935,7 +1935,7 @@ function aguaBadge(m){if(!aguaNeed(m))return '';const ok=!!m.agua,t=ok?'💧 Agu
 return aguaCan()?`<button class="agua sxc ${ok?'ok':'no'}" title="Toca para cambiar" onclick="aguaAsk(${m.n})">${t}</button>`:`<span class="agua ${ok?'ok':'no'}">${t}</span>`}
 function aguaAsk(n){if(!aguaCan())return;aguaQ=n;rr()}
 async function aguaSet(n,v){aguaQ=null;
-if(aguaPlant()){if(!canPlantAct()){notice={t:'Tu acceso es solo para ver.',bad:true};return rr()}const x=aEdit(n,m=>{m.agua=!!v});if(!x)return;rr();const r=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});notice=r==='ok'?{t:'Máquina '+n+': '+(v?'agua cerrada.':'agua SIN cerrar. Ciérrala y toca el indicador rojo.'),bad:!v}:{t:'No se pudo guardar: '+r,bad:true};return rr()}
+if(aguaPlant()){if(!canPlantAct()){notice={t:'Tu acceso es solo para ver.',bad:true};return rr()}const x=aEdit(n,m=>{m.agua=!!v});if(!x)return;rr();const r=await aPush(x);notice=r==='ok'?{t:'Máquina '+n+': '+(v?'agua cerrada.':'agua SIN cerrar. Ciérrala y toca el indicador rojo.'),bad:!v}:{t:'No se pudo guardar: '+r,bad:true};return rr()}
 const m=(S.machines||[]).find(x=>x.n===n);if(!m||isRO())return rr();m.agua=!!v;save();notice={t:'Máquina '+n+': '+(v?'agua cerrada.':'agua SIN cerrar. Ciérrala y toca el indicador rojo.'),bad:!v};rr()}
 function aguaDraw(){let e=document.getElementById('aguaq');if(aguaQ==null||printing){if(e)e.remove();return}
 if(!e){e=document.createElement('div');e.id='aguaq';e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');document.body.appendChild(e)}
@@ -2409,11 +2409,15 @@ S.machines=(x.machines||[]).map(m=>{const o=old.get(m.n)||{};const r=Object.assi
 if(Array.isArray(x.pplan))S.prioPlan=x.pplan.filter(y=>y&&y.d&&y.ns).map(y=>({d:String(y.d),ns:Object.values(y.ns).map(Number)}));
 plantSig=plantSigOf(plantData())}
 function plantOn(){return !!(window.cloud&&cloud.mode==='compartido'&&cloud.plant&&S&&S.g&&!S.example)}
-function plantApply(x){if(!S||!S.g||S.example||!x||!Array.isArray(x.machines))return;
-if(x.rev&&x.rev===cloud.plantRev){plantSig=plantSigOf({machines:x.machines,posts:x.posts,pplan:x.pplan||[]});return}
-if(saveT||cloudBusy()){clearTimeout(plantT);plantT=setTimeout(()=>plantApply(cloud.plant),1500);return}
+function plantApply(x,force){if(!S||!S.g||S.example||!x||!Array.isArray(x.machines))return;
+if(!force&&x.rev&&x.rev===cloud.plantRev){plantSig=plantSigOf({machines:x.machines,posts:x.posts,pplan:x.pplan||[]});return}
+if(saveT||cloudBusy()){clearTimeout(plantT);plantT=setTimeout(()=>plantApply(cloud.plant,force),1500);return}
 const mine=()=>ctx().posts.map(p=>p.id+':'+(p.ms||[]).join('.')).join(',');const before=mine();plantMerge(x);outFix();bitSnapNow();plantApplying=true;try{if(before!==mine())markDirty();saveNow()}finally{plantApplying=false}
 if(ready&&!printing)rr()}
+/* Parar, detener, activar o el agua desde la Planta (o al resolver un correctivo) cambian la planta compartida directamente.
+   Antes, el aparato que lo hacía ignoraba su propio cambio al volver de la nube (mismo rev), así que la página del grupo en ese
+   aparato seguía mostrando la máquina como estaba, y al guardar algo la volvía a subir vieja. Ahora se aplica también aquí. */
+async function aPush(x){const r=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[],pplan:x.P.pplan||[]});if(r==='ok')try{plantApply(cloud.plant,true)}catch(e){}return r}
 function plantSeed(){if(!S||!S.g||S.example||!(S.machines||[]).length||!cloud.canEditPlant())return;cloud.pushPlant(plantData()).then(r=>{if(r==='ok')plantSig=plantSigOf(plantData())})}
 function plantCheck(){if(plantApplying||!S||!S.g||S.example||!window.cloud||!cloud.canEditPlant||!cloud.canEditPlant()||!cloud.plantReady)return;
 const sg=plantSigOf(plantData());if(sg===plantSig)return;plantSig=sg;clearTimeout(plantT);plantT=setTimeout(()=>cloud.pushPlant(plantData()),1000)}
@@ -2621,11 +2625,11 @@ function corDone(id,heat){armed=null;if(!mtCanAct())return;const x=corFind(id);i
    (se cierra su parada en la bitácora). Si todavía tiene otro correctivo abierto, se queda como está. */
 function corMachStopped(x){const {M}=pctx(),m=M.find(y=>y.n===Number(x.n));return !!(m&&bitKind(m))&&!corPend().some(y=>y.id!==x.id&&Number(y.n)===Number(x.n))}
 function corMachOn(x){if(!corMachStopped(x))return false;const n=Number(x.n);
-if(canPlantAct()){const z=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note='';m.agua=false});if(!z)return false;cloud.pushPlant({machines:z.P.machines,posts:z.P.posts||[]}).then(r=>{if(r!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a funcionar: '+r,bad:true};rr();return}if(z.out.length)cloud.pushBit(z.out)});return true}
+if(canPlantAct()){const z=aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note='';m.agua=false});if(!z)return false;aPush(z).then(r=>{if(r!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a funcionar: '+r,bad:true};rr();return}if(z.out.length)cloud.pushBit(z.out)});return true}
 if(S&&S.g&&!isRO()&&S.machines.some(m=>m.n===n)){setMState(n,'on');return true}return false}
 /* Resuelto pero la máquina primero calienta: queda detenida con motivo «Calentando» (empieza a contar en la bitácora). */
 function corMachHeat(x){if(!corMachStopped(x))return false;const n=Number(x.n),r='Calentando';
-if(canPlantAct()){const z=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note='';out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt:'',a:now,b:0,por:who,g:''})});if(!z)return false;cloud.pushPlant({machines:z.P.machines,posts:z.P.posts||[]}).then(res=>{if(res!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a calentar: '+res,bad:true};rr();return}cloud.pushBit(z.out)});return true}
+if(canPlantAct()){const z=aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason=r;m.note='';out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r,nt:'',a:now,b:0,por:who,g:''})});if(!z)return false;aPush(z).then(res=>{if(res!=='ok'){notice={t:'No se pudo poner la máquina '+n+' a calentar: '+res,bad:true};rr();return}cloud.pushBit(z.out)});return true}
 if(S&&S.g&&!isRO()&&S.machines.some(m=>m.n===n)){setMState(n,'hold');setReason(n,r);return true}return false}
 function corDel(id){const x=corFind(id);if(!x)return;mtPut('cor',[Object.assign({},x,{del:true})]);rr()}
 function corClear(){if(armed!=='cor'){armed='cor';return rr()}armed=null;const now=Date.now(),who=bitWho();mtPut('cor',corPend().map(x=>corClose(x,now,who)));notice={t:'Todas las solicitudes quedaron como resueltas.'};rr()}
@@ -3006,11 +3010,11 @@ const P=JSON.parse(JSON.stringify(c.plant||{})),m=(P.machines||[]).find(x=>x.n==
 const now=Date.now(),who=c.name||(c.user&&c.user.email)||'',op=aOpen(n),out=[];if(op)out.push(Object.assign({},op,{b:now,porFin:who}));f(m,now,who,out);return {P,out}}
 async function areaStop(n,k){k=k==='off'?'off':'hold';const r=($('#ar_r')||{}).value||'',nt=String(($('#ar_n')||{}).value||'').trim();if(!r){notice={t:'Elige el motivo.',bad:true};return rr()}
 const x=aEdit(n,(m,now,who,out)=>{m.on=k!=='off';m.hold=k==='hold';m.reason=r;m.note=nt;m.agua=false;out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k,r,nt,a:now,b:0,por:who,g:''})});if(!x)return;
-const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
+const res=await aPush(x);if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
 await cloud.pushBit(x.out);areaPick=null;notice={t:'Máquina '+n+(k==='off'?' parada':' detenida')+'. El tiempo empezó a contar.'};if(aguaNeed({on:k!=='off',hold:k==='hold',reason:r}))aguaQ=n;rr()}
 async function areaStart(n,heat,go){const a=(heat?'ash':'ast')+n;if(!go&&armed!==a){armed=a;notice={t:heat?'Toca otra vez «🔥 Pasa a calentar» para que la máquina '+n+' quede calentando.':'Toca otra vez «▶ Pasa a funcionar» para poner la máquina '+n+' a funcionar.'};return rr()}armed=null;
 const x=heat?aEdit(n,(m,now,who,out)=>{m.on=true;m.hold=true;m.reason='Calentando';m.note='';out.push({id:'b'+now.toString(36)+uid(),n,line:m.line||0,k:'hold',r:'Calentando',nt:'',a:now,b:0,por:who,g:''})}):aEdit(n,m=>{m.on=true;m.hold=false;m.reason='';m.note='';m.agua=false});if(!x)return;
-const res=await cloud.pushPlant({machines:x.P.machines,posts:x.P.posts||[]});if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
+const res=await aPush(x);if(res!=='ok'){notice={t:'No se pudo guardar: '+res,bad:true};return rr()}
 if(x.out.length)await cloud.pushBit(x.out);areaPick=null;notice={t:heat?'La máquina '+n+' quedó calentando (detenida, motivo «Calentando»). Cuando produzca, toca «▶ Pasa a funcionar».':'Máquina '+n+' activa. Se dejó de contar el tiempo.'};rr()}
 setInterval(()=>{if(ready&&areaShown()&&!printing&&!cloudBusy()&&!(apOpen&&document.activeElement&&document.activeElement.id==='apn'))rr()},30000);
 

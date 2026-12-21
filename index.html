@@ -469,6 +469,19 @@ const vWord=v=>vKind(v)==='enf'?'enfermedad':'vacaciones';
    v.repKey = día ya aplicado (así no se pisa lo que el supervisor cambie a mano ese día). */
 const repFor=(v,d)=>v.reps&&v.reps[d]!=null?v.reps[d]:(v.rep||'');
 const vacHasRep=v=>!!(v.rep||v.reps&&Object.values(v.reps).some(Boolean));
+/* Historial (respaldo) de reemplazos: cada cambio queda anotado con nombres, no se borra al sincronizar
+   (los aparatos lo unen registro por registro) y desde ahí se puede volver a poner un reemplazo que se perdió. */
+function repLog(v,d,rid,a){if(!S||!v)return;S.rlog=Array.isArray(S.rlog)?S.rlog:[];
+S.rlog.push({id:uid(),t:Date.now(),a,vid:v.id,pid:v.pid,who:pname(v.pid),from:v.from,to:v.to,d:d||'',rid:rid||'',rep:rid?pname(rid):''});rlogTrim(S)}
+function rlogTrim(o){const old=Date.now()-180*864e5;o.rlog=(o.rlog||[]).filter(e=>e&&e.t>old).sort((a,b)=>a.t-b.t).slice(-400)}
+const rlTime=t=>{const x=new Date(t),ds=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());return fmtD(ds)+' '+hm12(pad(x.getHours())+':'+pad(x.getMinutes()))};
+function rlogTxt(e){const dia=e.d?fmtD(e.d):(e.from===e.to?fmtD(e.from):fmtD(e.from)+' – '+fmtD(e.to));
+return e.a==='set'?'puso a <b>'+esc(e.rep)+'</b>':e.a==='conv'?'aceptó a <b>'+esc(e.rep)+'</b> (convocatoria)':e.a==='igual'?'el día vuelve al reemplazo de arriba':e.a==='quitar'?'quitó el reemplazo'+(e.rep?' (era <b>'+esc(e.rep)+'</b>)':''):e.a==='borrar'?'borró las vacaciones'+(e.rep?' (lo reemplazaba <b>'+esc(e.rep)+'</b>)':''):esc(e.a)}
+function rlogHTML(){const L=(S.rlog||[]).slice().reverse();if(!L.length)return '';
+return `<details style="margin-top:14px"><summary class="lh" style="cursor:pointer;font-weight:700">🗂️ Historial de reemplazos (${L.length})</summary><p class="sub" style="font-size:14px;margin:4px 0">Respaldo de cada reemplazo que se puso, cambió o quitó. Si uno se borró, toca «Volver a poner».</p>`+L.slice(0,80).map(e=>{const v=S.vac.find(x=>x.id===e.vid),dia=e.d?fmtD(e.d):(e.from===e.to?fmtD(e.from):fmtD(e.from)+' – '+fmtD(e.to));
+const can=!isRO()&&(e.a==='set'||e.a==='conv')&&v&&S.people.some(p=>p.id===e.rid)&&(e.d?repFor(v,e.d):v.rep)!==e.rid&&(e.d||v.to)>=todayStr();
+return `<div class="prow"><div class="nm"><b>${esc(e.who)}</b> · ${esc(dia)}<br><span class="tag">${rlTime(e.t)} · ${rlogTxt(e)}</span></div>${can?`<button class="x" onclick="rlogRestore('${e.id}')">Volver a poner</button>`:''}</div>`}).join('')+`</details>`}
+function rlogRestore(id){const e=(S.rlog||[]).find(x=>x.id===id);if(!e)return;setVacRep(e.vid,e.rid,e.d||'')}
 const repTxt=v=>{const T=todayStr(),a=v.from<=T&&T<=v.to?repFor(v,T):v.rep;return a?' · lo reemplaza '+pname(a):''};
 const grpWork=ds=>{const c=C();return (c.ov[ds]||calBase(ds))==='w'};
 const vacBack=v=>{for(let i=1;i<=60;i++){const d=addDays(v.to,i);if(grpWork(d))return d}return addDays(v.to,1)};
@@ -565,6 +578,7 @@ const up=list.filter(v=>v.to>=T),past=list.filter(v=>v.to<T);
 {const n=cvNeeds().length;if(!isRO()&&(n||(S.need||[]).length))h+=`<div class="alert soft">🙋 La convocatoria de overtime (cubrir vacaciones y personal extra) está en <button class="x" onclick="setTab('overtime')">Overtime y extras</button>${n?' · '+n+' día'+(n>1?'s':'')+' por cubrir':''}${(()=>{const a=cvOn()?cvPend().length:0;return a?' · <b>🙋 '+a+' aplicacion'+(a>1?'es':'')+'</b>':''})()}</div>`}
 h+=`<h2 class="lh">Próximas y actuales</h2>`+(up.length?up.map(vacRow).join(''):`<p class="sub">No hay vacaciones próximas.${isRO()?'':' Toca + para registrar.'}</p>`);
 if(past.length)h+=`<h2 class="lh">Pasadas</h2>`+past.slice(-10).reverse().map(vacRow).join('');
+h+=rlogHTML();
 return h;
 }
 function vacRow(v){
@@ -576,7 +590,7 @@ return `<div class="prow"><div class="nm"><b>${esc(pname(v.pid))}</b><br><span c
 /* Las vacaciones terminan ayer: hoy regresó, o hoy falta por otro motivo (enferma, etc.). */
 function toggleVKind(id){const v=S.vac.find(x=>x.id===id);if(!v)return;const o=['vac','enferma','enfermo'],c=vKind(v)==='vac'?'vac':(v.kind==='enfermo'?'enfermo':'enferma');v.kind=o[(o.indexOf(c)+1)%3];save();notice={t:pname(v.pid)+': '+(v.kind==='vac'?'vacaciones':vSick(v))+'.'};rr()}
 function endVac(id,absent){const v=S.vac.find(x=>x.id===id);if(!v)return;const T=todayStr(),y=addDays(T,-1);
-if(y<v.from){S.vac=S.vac.filter(x=>x.id!==id);tomb(id)}else v.to=y;
+if(y<v.from){if(vacHasRep(v))repLog(v,'',v.rep||Object.values(v.reps||{}).find(Boolean)||'','borrar');S.vac=S.vac.filter(x=>x.id!==id);tomb(id)}else v.to=y;
 const p=S.people.find(x=>x.id===v.pid);
 Object.keys(S.days).forEach(k=>{if(k>=T&&S.days[k].blocks.some(Boolean))S.days[k].dirty=true});
 if(p&&absent){const keep=p.sub;p.present=false;delete p.why;if(keep)p.sub=keep;markDirty();save();tab='personal';notice={t:'Las vacaciones de '+p.name+' terminaron ayer. Hoy está ausente: elige abajo por qué no vino (por ejemplo «Se reportó enferma») y quién la reemplaza.'};render();window.scrollTo(0,0);return}
@@ -598,8 +612,9 @@ const n={id:uid(),name,role,present:false,extra:true};if(role==='utl'&&p&&p.ulin
 function setVacRep(id,val,d){const v=S.vac.find(x=>x.id===id);if(!v)return;const k=id+(d?'|'+d:'');
 if(val==='new'){const inp=$('#vrn_'+k),nm=inp&&inp.value.trim();if(!nm||vrNew!==k){vrNew=k;notice={t:'Escribe el nombre del reemplazo y toca «Guardar reemplazo».'};return rr()}val=newRep(nm,v.pid)}
 vrNew=null;
-if(d){v.reps=v.reps||{};if(val==='=')delete v.reps[d];else v.reps[d]=val;v.rts=v.rts||{};v.rts[d]=Date.now();if(!Object.keys(v.reps).length)delete v.reps}
-else{if(val)v.rep=val;else delete v.rep}
+if(d){const was=v.reps&&v.reps[d]!=null?v.reps[d]:null;v.reps=v.reps||{};if(val==='=')delete v.reps[d];else v.reps[d]=val;v.rts=v.rts||{};v.rts[d]=Date.now();if(!Object.keys(v.reps).length)delete v.reps;
+repLog(v,d,val==='='?'':val||(was||''),val==='='?'igual':val?'set':'quitar')}
+else{const was=v.rep||'';if(val)v.rep=val;else delete v.rep;v.rpt=Date.now();repLog(v,'',val||was,val?'set':'quitar')}
 delete v.repKey;vacRepTick();markDirty();save();
 const who=d?(val==='='?(v.rep?pname(v.rep)+' (el de arriba)':'nadie'):val?pname(val):'nadie'):val?pname(val):'';
 notice={t:d?fmtD(d)+': lo reemplaza '+who+'.':val?who+' reemplaza a '+pname(v.pid)+' del '+fmtD(v.from)+' al '+fmtD(v.to)+'. Esos días se activa solo.':'Reemplazo quitado.'};rr()}
@@ -658,7 +673,7 @@ async function cvAccept(oid){const o=cloud.conv.of[oid];if(!o)return;if(String(o
 const open=cvNeeds().filter(n=>!n.x&&n.d===o.d),sel=$('#cvp_'+oid),want=sel&&sel.value||o.pid,tg=open.find(n=>n.pid===want)||open.find(n=>n.pid===o.pid)||open[0];
 if(!tg){notice={t:'Ese día ya está cubierto.',bad:true};await cloud.pushConv('of',{},[oid]);return rr()}
 const v=(S.vac||[]).find(x=>x.pid===tg.pid&&x.from<=o.d&&o.d<=x.to);if(!v){notice={t:'Esas vacaciones ya no están.',bad:true};return rr()}
-const rid=newRep(o.name+cvTag(o),v.pid);v.reps=v.reps||{};v.reps[o.d]=rid;v.rts=v.rts||{};v.rts[o.d]=Date.now();delete v.repKey;vacRepTick();markDirty();save();
+const rid=newRep(o.name+cvTag(o),v.pid);v.reps=v.reps||{};v.reps[o.d]=rid;v.rts=v.rts||{};v.rts[o.d]=Date.now();repLog(v,o.d,rid,'conv');delete v.repKey;vacRepTick();markDirty();save();
 /* Si ese día faltan más (dos de vacaciones el mismo día), el día sigue abierto: las otras aplicaciones de ese día pasan a quien todavía falta. */
 const left=cvNeeds().filter(n=>!n.x&&n.d===o.d),others=Object.values(cloud.conv.of||{}).filter(x=>x&&x.id!==oid&&String(x.g)===String(S.g)&&x.d===o.d&&!String(x.pid).startsWith('X'));
 const mv={},drop=[oid];others.forEach(x=>{if(left.some(n=>n.pid===x.pid))return;if(left.length)mv[x.id]=Object.assign({},x,{pid:left[0].pid});else drop.push(x.id)});
@@ -762,7 +777,7 @@ if(!from||!to){notice={t:'Elige la fecha de inicio y la del último día.',bad:t
 if(to<from){notice={t:'El último día debe ser igual o posterior al primero.',bad:true};return rr()}
 if(S.vac.some(v=>v.pid===pid&&v.from<=to&&from<=v.to)){notice={t:pname(pid)+' ya tiene vacaciones registradas en esas fechas.',bad:true};return rr()}
 let rep=$('#vr')?$('#vr').value:'';if(rep==='new'){const nm=$('#vrn').value.trim();if(!nm){notice={t:'Escribe el nombre del reemplazo o elige «Sin reemplazo».',bad:true};return rr()}rep=newRep(nm,pid)}
-const nv={id:uid(),pid,from,to,note,kind};if(rep)nv.rep=rep;S.vac.push(nv);vacRepTick();
+const nv={id:uid(),pid,from,to,note,kind};if(rep){nv.rep=rep;nv.rpt=Date.now()}S.vac.push(nv);if(rep)repLog(nv,'',rep,'set');vacRepTick();
 Object.keys(S.days).forEach(k=>{if(k>=from&&k<=to&&S.days[k].blocks.some(Boolean))S.days[k].dirty=true});
 vacOpen=false;save();notice={t:(kind!=='vac'?'Ausencia por enfermedad registrada: ':'Vacaciones registradas: ')+pname(pid)+', del '+fmtD(from)+' al '+fmtD(to)+' ('+vacWorkDays(nv).length+' días de trabajo, regresa el '+fmtD(vacBack(nv))+').'+(rep?' Lo reemplaza '+pname(rep)+': esos días se activa solo.':'')};rr();
 }
@@ -2227,7 +2242,7 @@ markDirty();save();notice={t:names.length+' persona(s) agregada(s).'};rr();
 function rm(kind,id){
 if(armed!==kind+id){armed=kind+id;return rr()}
 armed=null;
-if(kind==='vac'){const v=S.vac.find(x=>x.id===id);if(v&&v.repAct)vacRepOff(v,v.repAct)}
+if(kind==='vac'){const v=S.vac.find(x=>x.id===id);if(v&&v.repAct)vacRepOff(v,v.repAct);if(v&&vacHasRep(v))repLog(v,'',v.rep||Object.values(v.reps||{}).find(Boolean)||'','borrar')}
 S[kind]=S[kind].filter(x=>x.id!==id);tomb(id);
 if(kind==='people')S.vac=S.vac.filter(v=>{if(v.pid!==id)return true;tomb(v.id);return false});
 if(kind==='posts')postsChanged();else markDirty();save();rr();
@@ -3304,11 +3319,15 @@ Object.keys(sb).forEach(d=>{if(!(na.fts[d]||0)&&!((nb.fts||{})[d]||0))na.skip[d]
 ['fill','fts','skip'].forEach(k=>{if(!Object.keys(na[k]).length)delete na[k]})});o.need=NA.filter(n=>!D[n.id]);
 /* Vacaciones y sus reemplazos por día */
 const VA=o.vac=Array.isArray(o.vac)?o.vac:[];(Array.isArray(b.vac)?b.vac:[]).forEach(vb=>{if(!vb||D[vb.id])return;const va=VA.find(x=>x.id===vb.id);if(!va){VA.push(jc(vb));return}
+/* «Lo reemplaza» (arriba): gana el cambio más nuevo; una copia vieja sin reemplazo no lo borra. */
+{const x=va.rpt||0,y=vb.rpt||0;if(y>x){if(vb.rep)va.rep=vb.rep;else delete va.rep;va.rpt=y}else if(!x&&!y&&!va.rep&&vb.rep)va.rep=vb.rep}
 va.reps=va.reps||{};va.rts=va.rts||{};const rb=vb.reps||{};
 day(va.reps,rb,va.rts,vb.rts,d=>va.reps[d],d=>rb[d],(d,v)=>{va.reps[d]=v},d=>{delete va.reps[d]});
 ['reps','rts'].forEach(k=>{if(!Object.keys(va[k]).length)delete va[k]})});o.vac=VA.filter(v=>!D[v.id]);
 /* Personas que usan esos registros y que aquí no estaban (p. ej. el extra que se agregó en otro aparato) */
-o.people=Array.isArray(o.people)?o.people:[];const ids=new Set();o.need.forEach(n=>Object.values(n.fill||{}).forEach(L=>(L||[]).forEach(i=>ids.add(i))));o.vac.forEach(v=>{ids.add(v.pid);if(v.rep)ids.add(v.rep);Object.values(v.reps||{}).forEach(i=>ids.add(i))});
+/* Historial de reemplazos: se juntan los dos lados, nunca se pierde un registro. */
+{const M={};[a.rlog,b.rlog].forEach(L=>(Array.isArray(L)?L:[]).forEach(e=>{if(e&&e.id)M[e.id]=e}));const L=Object.values(M);if(L.length){o.rlog=jc(L);rlogTrim(o)}else delete o.rlog}
+o.people=Array.isArray(o.people)?o.people:[];const ids=new Set();o.need.forEach(n=>Object.values(n.fill||{}).forEach(L=>(L||[]).forEach(i=>ids.add(i))));o.vac.forEach(v=>{ids.add(v.pid);if(v.rep)ids.add(v.rep);Object.values(v.reps||{}).forEach(i=>ids.add(i))});(o.rlog||[]).forEach(e=>{if(e.rid)ids.add(e.rid)});
 ids.forEach(id=>{if(D[id]||o.people.some(p=>p.id===id))return;const p=(b.people||[]).find(p=>p&&p.id===id);if(p)o.people.push(jc(p))});
 return o}
 window.cloudMerge=(g,a,b)=>grpMerge(a,b);

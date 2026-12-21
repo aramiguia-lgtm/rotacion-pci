@@ -2977,8 +2977,9 @@ if(c.mode==='sinacceso'){h+=`<div class="cbox"><p style="margin:0"><b>🔒 Sin a
 if(c.mode!=='compartido'){h+=`<p class="sub">Cargando…</p>`;return h+areaFoot(c)}
 const can=!!(c.canStop&&c.canStop()),M=(c.plant||{}).machines||[],nS=M.filter(m=>aKind(m)==='hold').length,nP=M.filter(m=>aKind(m)==='off').length,nC=Object.values((c.mant||{}).cor||{}).filter(x=>x&&!x.del&&!x.fin&&x.n!=null).length;
 {const A=corAll(),Pn=A.filter(x=>!x.fin),nQ=corNoSol(A,M).length,G=mtData().gente,nU=Pn.filter(x=>!corNames(x,G).length).length+nQ;
-const K=[['det',nS,nS?'hold':'ok','detenidas'],['par',nP,nP?'bad':'ok','paradas'],['cor',Pn.length+nQ,Pn.length+nQ?'hold':'ok','correctivos'],['sin',nU,nU?'bad':'ok','sin mecánico'],['fun',M.length-nS-nP,'grn','funcionando']];
-h+=`<div class="sxkpi kp5">${K.map(([k,n,c,l])=>`<button class="${c}${scrKp===k?' sel':''}" aria-expanded="${scrKp===k}" onclick="scrKpi('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`+(scrKp?scrKpHTML(scrKp):'')}
+/* Sin cuadro «detenidas»: es de los supervisores, mantenimiento no lo usa. */
+const K=[['par',nP,nP?'bad':'ok','paradas'],['cor',Pn.length+nQ,Pn.length+nQ?'hold':'ok','correctivos'],['sin',nU,nU?'bad':'ok','sin mecánico'],['fun',M.length-nS-nP,'grn','funcionando']];
+h+=`<div class="sxkpi">${K.map(([k,n,c,l])=>`<button class="${c}${scrKp===k?' sel':''}" aria-expanded="${scrKp===k}" onclick="scrKpi('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`+(scrKp&&scrKp!=='det'?scrKpHTML(scrKp):'')}
 h+=encBanner(c.mant||{});
 if(c.plantErr||c.bitErr)h+=`<div class="warn">${esc(c.plantErr||c.bitErr)}</div>`;
 if(!URLAREA&&!(c.isMec&&c.isMec())&&S&&S.g)h+=`<div class="sxtabs"><button class="pill sxback" onclick="areaCloseF()">‹ Gestión del grupo ${esc(S.g)}</button></div>`;

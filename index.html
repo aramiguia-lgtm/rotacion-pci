@@ -1001,6 +1001,7 @@ const A=[];
 b.posts.forEach((pid,j)=>{const p=S.posts.find(x=>x.id===pid);if(!p||p.util)return;const id=b.arr[j],ms=p.ms.filter(machOn),n0=ms[0]||p.ms[0];
 if(postHeld(p)){A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:'h',pp:'Detenida',sm:esc(heldReason(p))+(id?' · '+esc(pname(id))+' está '+where(id):'')});return}
 if(!id){A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:'x',pp:'Sin cubrir',sm:''});return}
+if(cov[id]&&cov[id].free==='mf'){const LW=lineWork(d,i,b),l=lineN(n0),st=LW.filter(y=>y.pid!==id&&!brk.has(y.pid)&&!(cov[y.pid]&&cov[y.pid].free==='mf')&&y.ms.some(n=>lineN(n)===l));A.push({n:n0,line:l,mq:ms.join(', ')+(p.sfx||''),cls:st.length?'':'x',pp:st.length?st.map(y=>esc(pname(y.pid))).join(', '):'SIN CUBRIR',sm:esc(pname(id))+' está '+where(id)});return}
 if(brk.has(id)){const r=rows.find(x=>x.id===id);A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:r&&r.u?'':'x',pp:r&&r.u?esc(pname(r.u)):'SIN CUBRIR',sm:'cubre a '+esc(pname(id))+' ('+slot.kind.toLowerCase()+')'});return}
 A.push({n:n0,line:lineN(n0),mq:ms.join(', ')+(p.sfx||''),cls:'',pp:esc(pname(id))+pmark(id),sm:''});
 });
@@ -1097,6 +1098,10 @@ else if(v.indexOf('sw:')===0){const q=v.slice(3),a=tOf(id),b=tOf(q);set(id,b);se
 else if(v.indexOf('to:')===0){const t=Number(v.slice(3));set(id,t);msg=kind+': '+pname(id)+' pasa al turno '+(t+1)+'.'}
 save();notice={t:msg+' Solo para hoy.'};rr();
 }
+/* Quienes trabajan en una línea en el bloque i: los de máquinas fijas y los operarios en puestos encendidos.
+   En desayuno y almuerzo se puede mandar a uno a cubrir si en su línea se queda al menos otro (ej. tres en la línea 1: dos salen, uno se queda). */
+function lineWork(d,i,b){const W=mfList(d,i).map(x=>({pid:x.pid,ms:x.ms,mf:1}));
+b.arr.slice(0,b.posts.length).forEach((id,j)=>{const p=S.posts.find(x=>x.id===b.posts[j]);if(!id||!p||p.util||postHeld(p))return;const ms=p.ms.filter(machOn);if(!ms.length||!S.people.some(q=>q.id===id&&here(q)&&!isSup(q)))return;W.push({pid:id,ms})});return W}
 function covSel(d,s,r){
 const i=blockOf(d,s.start),b=i>=0?d.blocks[i]:null;if(!b)return '';
 const n=b.posts.length,busy=new Set();
@@ -1104,12 +1109,12 @@ const UP=new Set();b.arr.slice(0,n).forEach((id,j)=>{const p=S.posts.find(x=>x.i
 const key=r.orig||r.id,cur=((d.cov&&d.cov[s.kind+s.turn])||{})[key]||'';
 const MFc=mfIds(d,i),C=S.people.filter(p=>here(p)&&!MFc.has(p.id)&&s.ids.indexOf(p.id)<0&&p.id!==r.id&&(isUtil(p)?!busy.has(p.id):!busy.has(p.id)));
 const UT=utIds(d,i),ops=C.filter(p=>(!isUtil(p)||asOp(p))&&!isSup(p)&&!isMH(p)&&!UT.has(p.id)&&!UP.has(p.id)),uts=C.filter(p=>(isUtil(p)&&!asOp(p))||UT.has(p.id)||UP.has(p.id)),sps=C.filter(isSup);
-const MFL=mfList(d,i),ov=(d.cov&&d.cov[s.kind+s.turn])||{},mfOut=new Set(s.ids.concat(Object.keys(ov).filter(k=>k!==key).map(k=>ov[k])).filter(x=>MFc.has(x)));
+const MFL=lineWork(d,i,b),LWs=new Set(MFL.map(x=>x.pid)),ov=(d.cov&&d.cov[s.kind+s.turn])||{},mfOut=new Set(s.ids.concat(Object.keys(ov).filter(k=>k!==key).map(k=>ov[k])).filter(x=>LWs.has(x)));
 const lnOf=x=>new Set(x.ms.map(lineN)),rL=new Set((r.ms||[]).map(lineN));
 const mfs=MFL.filter(x=>x.pid!==r.id&&!mfOut.has(x.pid)&&S.people.some(p=>p.id===x.pid&&here(p))&&([...lnOf(x)].some(l=>rL.has(l))||[...lnOf(x)].every(l=>MFL.some(y=>y.pid!==x.pid&&!mfOut.has(y.pid)&&lnOf(y).has(l)))));
-const mfLab=x=>esc(pname(x.pid))+' · fijo máq. '+esc(x.ms.join(', '))+([...lnOf(x)].some(l=>rL.has(l))?' (misma línea)':' (deja a su compañero)');
+const mfLab=x=>esc(pname(x.pid))+(x.mf?' · fijo máq. ':' · máq. ')+esc(x.ms.join(', '))+([...lnOf(x)].some(l=>rL.has(l))?' (misma línea)':' (deja su máquina a un compañero de la línea)');
 const lab=p=>{const j=b.arr.slice(0,n).indexOf(p.id);const q=j>=0?S.posts.find(x=>x.id===b.posts[j]):null;return esc(p.name)+(isUtil(p)?' (U)':UT.has(p.id)||UP.has(p.id)?' (cubriendo como Utility)':q?' · máq. '+esc(postLabel(q))+(postRT(q)?' (retrabajo)':postUT(q)?' (utility)':' (detenida)'):' · libre')};
-return `<select class="mv" aria-label="Quién cubre a ${esc(pname(key))}" onchange="setCov('${s.kind}',${s.turn},'${key}',this.value)"><option value="">${cur?'Volver a automático':'Quién cubre: automático'}</option>`+(ops.length?`<optgroup label="Operarios">`+ops.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(uts.length?`<optgroup label="Utility">`+uts.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(mfs.length?`<optgroup label="Cubren máquinas fijas">`+mfs.map(x=>`<option value="${x.pid}" ${cur===x.pid?'selected':''}>${mfLab(x)}</option>`).join('')+`</optgroup>`:'')+(sps.length?`<optgroup label="Supervisor">`+sps.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)} (supervisor)</option>`).join('')+`</optgroup>`:'')+`</select>`;
+return `<select class="mv" aria-label="Quién cubre a ${esc(pname(key))}" onchange="setCov('${s.kind}',${s.turn},'${key}',this.value)"><option value="">${cur?'Volver a automático':'Quién cubre: automático'}</option>`+(ops.length?`<optgroup label="Operarios">`+ops.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(uts.length?`<optgroup label="Utility">`+uts.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${lab(p)}</option>`).join('')+`</optgroup>`:'')+(mfs.length?`<optgroup label="Trabajando en la línea (sale y se queda un compañero)">`+mfs.map(x=>`<option value="${x.pid}" ${cur===x.pid?'selected':''}>${mfLab(x)}</option>`).join('')+`</optgroup>`:'')+(sps.length?`<optgroup label="Supervisor">`+sps.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)} (supervisor)</option>`).join('')+`</optgroup>`:'')+`</select>`;
 }
 function setCov(kind,turn,key,v){const d=day();d.cov=d.cov||{};const k=kind+turn,o=d.cov[k]=d.cov[k]||{};if(v){Object.keys(o).forEach(x=>{if(o[x]===v)delete o[x]});o[key]=v}else delete o[key];save();notice={t:v?kind+' turno '+turn+': '+pname(v)+' cubre a '+pname(key)+'. Solo para hoy.':'Quién cubre a '+pname(key)+' vuelve a automático.'};rr()}
 function moveSel(s,key){
@@ -1162,10 +1167,10 @@ const RTp=S.people.filter(p=>R.has(p.id)&&here(p)&&onPost.indexOf(p.id)<0&&effId
 const ov=(d.cov&&d.cov[slot.kind+slot.turn])||{},kindOf=v=>H.some(x=>x.id===v)?'det':F.some(x=>x.id===v)?'libre':(HR.some(x=>x.id===v)||RTp.some(x=>x.id===v))?'rt':null;
 /* Máquinas fijas: puede salir a cubrir uno de los que cubren máquinas fijas si en su línea se queda al menos un compañero fijo
    (ej. tres en la línea 1: dos salen a cubrir y uno se queda con toda la línea). Si cubre en su misma línea, no deja la línea. */
-const mfOut=new Set(effIds.filter(id=>MF.has(id))),lnOf=x=>new Set(x.ms.map(lineN));
-const mfOK=(v,r)=>{const x=MFL.find(y=>y.pid===v);if(!x)return null;const L=lnOf(x),rL=new Set((r.ms||[]).map(lineN));if([...L].some(l=>rL.has(l)))return 'mfc';return [...L].every(l=>MFL.some(y=>y.pid!==v&&!mfOut.has(y.pid)&&lnOf(y).has(l)))?'mf':null};
+const LW=lineWork(d,i,b),LWs=new Set(LW.map(x=>x.pid)),mfOut=new Set(effIds.filter(id=>LWs.has(id))),lnOf=x=>new Set(x.ms.map(lineN));
+const mfOK=(v,r)=>{const x=LW.find(y=>y.pid===v);if(!x)return null;const L=lnOf(x),rL=new Set((r.ms||[]).map(lineN));if([...L].some(l=>rL.has(l)))return 'mfc';return [...L].every(l=>LW.some(y=>y.pid!==v&&!mfOut.has(y.pid)&&lnOf(y).has(l)))?'mf':null};
 need.forEach(r=>{const v=ov[r.orig||r.id];if(!v||used.has(v)||effIds.indexOf(v)>=0||mfOut.has(v))return;const q=S.people.find(x=>x.id===v);if(!q||!here(q))return;
-if(MF.has(v)){const k=mfOK(v,r);if(!k)return;if(k==='mf')mfOut.add(v);used.add(v);r.u=v;r.man=true;r.free=k;return}/* Si ahora está trabajando en una máquina encendida, no puede cubrir: se ignora la elección a mano. */if(UTP.has(v)?false:(isUtil(q)||isSup(q)||UT.has(v))?onPost.indexOf(v)>=0:!kindOf(v))return;used.add(v);r.u=v;r.man=true;r.free=kindOf(v);if(isSup(q))r.sup=1});
+if(LWs.has(v)&&!isUtil(q)){const k=mfOK(v,r);if(!k)return;if(k==='mf')mfOut.add(v);used.add(v);r.u=v;r.man=true;r.free=k;return}/* Si ahora está trabajando en una máquina encendida, no puede cubrir: se ignora la elección a mano. */if(UTP.has(v)?false:(isUtil(q)||isSup(q)||UT.has(v))?onPost.indexOf(v)>=0:!kindOf(v))return;used.add(v);r.u=v;r.man=true;r.free=kindOf(v);if(isSup(q))r.sup=1});
 const need2=need.filter(r=>!r.u);
 const cand=H.map(p=>[p,'det']).concat(F.map(p=>[p,'libre']),HR.map(p=>[p,'rt']),RTp.map(p=>[p,'rt'])).filter(c=>!used.has(c[0].id)).slice(0,need2.length);
 const homeOf=id=>{const j=onPost.indexOf(id);if(j<0)return null;const p=S.posts.find(x=>x.id===b.posts[j]);return p?p.ms[0]:null};
@@ -1192,7 +1197,7 @@ if(r.st==='det')return `<span class="chip ch">${r.rt?'En retrabajo':r.utk?'Cubri
 if(!r.u)return `<span class="chip cn">Sin Utility</span>`;
 const u=S.people.find(x=>x.id===r.u);
 if(r.sup)return `<span class="chip cs">${esc(u.name)} (supervisor)</span>`;
-if(r.free)return `<span class="chip cf">${esc(u.name)} (${r.free==='det'?'máq. detenida':r.free==='rt'?'retrabajo':r.free==='mf'?'deja su máq. fija':r.free==='mfc'?'máq. fija, misma línea':'libre'})</span>`;
+if(r.free)return `<span class="chip cf">${esc(u.name)} (${r.free==='det'?'máq. detenida':r.free==='rt'?'retrabajo':r.free==='mf'?'deja su máquina':r.free==='mfc'?'misma línea':'libre'})</span>`;
 return `<span class="chip ${r.off?'cx':r.ut?'cf':'c'+uLine(u)}">${esc(u.name)}${r.ut?' (cubriendo como Utility)':''}${r.off?' (fuera de su línea)':''}</span>`;
 }
 function slotHTML(d,s,on){
@@ -1243,7 +1248,7 @@ return U.length||SP.length||MH.length?`<div class="legend">`+U.map(u=>{const f=S
 function swapLines(){const M=S.people.filter(p=>isUtil(p)&&(uLine(p)===1||uLine(p)===2));if(!M.length)return;M.forEach(p=>{p.uline=uLine(p)===1?2:1});save();notice={t:'Cambio de líneas: '+M.map(p=>p.name+' → línea '+p.uline).join(', ')+'.'};rr()}
 function brkCfgHTML(){
 const B=S.brk,ops=S.people.filter(p=>p.role==='op');
-let h=`<h2 class="lh">Desayuno y almuerzo</h2><p class="sub">Cada turno lleva las personas que pongas (3, 4 o las que hagan falta). Primero cubren, solos, los operarios de máquinas detenidas, los libres y los de retrabajo, cada uno en la máquina más cercana (en su propio descanso salen y no cubren; al regresar cubren al siguiente turno). Después, el utility de su línea; si no está libre, quien atiende ambas líneas. Si aun así falta alguien (por ejemplo, salen 4 y los utility no dan abasto), el supervisor cubre una máquina. En Hoy, en «Quién cubre», también puedes elegir a alguien que esté cubriendo máquinas fijas (ej. de tres en la línea 1, dos salen a cubrir y uno se queda con toda la línea); siempre se queda al menos uno en esa línea. Si alguien falta, en Hoy eliges quién sale en su lugar ese día; el orden de aquí no cambia.</p>`;
+let h=`<h2 class="lh">Desayuno y almuerzo</h2><p class="sub">Cada turno lleva las personas que pongas (3, 4 o las que hagan falta). Primero cubren, solos, los operarios de máquinas detenidas, los libres y los de retrabajo, cada uno en la máquina más cercana (en su propio descanso salen y no cubren; al regresar cubren al siguiente turno). Después, el utility de su línea; si no está libre, quien atiende ambas líneas. Si aun así falta alguien (por ejemplo, salen 4 y los utility no dan abasto), el supervisor cubre una máquina. En Hoy, en «Quién cubre», también puedes elegir a alguien que esté trabajando en una máquina o en máquinas fijas (ej. de tres en la línea 1, dos salen a cubrir y uno se queda con toda la línea); siempre se queda al menos uno en esa línea. Si alguien falta, en Hoy eliges quién sale en su lugar ese día; el orden de aquí no cambia.</p>`;
 h+=`<div class="row2"><div><label for="bs">Desayuno empieza</label><input type="time" id="bs" value="${esc(B.bS)}" onchange="setBrk('bS',this.value)"></div><div><label for="bm">Minutos</label><input type="number" id="bm" min="5" max="60" value="${B.bM}" onchange="setBrk('bM',this.value)"></div></div>`;
 h+=`<div class="row2"><div><label for="ls">Almuerzo empieza</label><input type="time" id="ls" value="${esc(B.lS)}" onchange="setBrk('lS',this.value)"></div><div><label for="lm">Minutos</label><input type="number" id="lm" min="5" max="90" value="${B.lM}" onchange="setBrk('lM',this.value)"></div></div>`;
 const opt=(sel)=>ops.filter(p=>here(p)||p.id===sel).map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)}${here(p)?'':' (no está)'}</option>`).join('');
@@ -1512,7 +1517,7 @@ st.textContent=onZebra()?'@media print{@page{size:'+zdim()[0]+'in '+zdim()[1]+'i
 function brData(d,s){
 const rows=cover(d,s);if(!rows)return null;
 return rows.map(r=>{let cv,cl='cv',tp='';
-if(r.st==='ok'){if(r.u){cv=pname(r.u);tp=r.sup?'supervisor':r.free==='det'?'máq. det.':r.free==='rt'?'retrabajo':r.free==='libre'?'libre':r.free==='mf'||r.free==='mfc'?'máq. fija':'Utility'}else{cv='SIN CUBRIR';cl='bad'}}
+if(r.st==='ok'){if(r.u){cv=pname(r.u);tp=r.sup?'supervisor':r.free==='det'?'máq. det.':r.free==='rt'?'retrabajo':r.free==='libre'?'libre':r.free==='mf'?'deja su máq.':r.free==='mfc'?'misma línea':'Utility'}else{cv='SIN CUBRIR';cl='bad'}}
 else{cl='nc';cv=r.st==='det'?(r.rt?'No hace falta · retrabajo':r.utk?'No hace falta · utility':'No hace falta · máq. det.'):r.st==='rtp'?'No hace falta · retrabajo':r.st==='libre'?'No hace falta · libre':'No está hoy'}
 const mq=r.ms&&r.ms.length?mql(r):'—',ml=r.st==='det'?'det.':r.line?'L'+r.line:'';
 return {sale:pname(r.id),por:r.orig?pname(r.orig):'',mq,ml,cv,cl,tp}});

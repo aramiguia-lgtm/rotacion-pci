@@ -863,17 +863,16 @@ d.blocks.forEach((b,i)=>{if(!b||f>=0)return;b.arr.slice(0,b.posts.length).forEac
 if(onVac(x,k)||i>=now)f=i})});
 if(f<0)return false;const sig=f+':'+S.people.filter(here).map(p=>p.id).sort().join(',');if(d.pplSig===sig)return false;
 gen(f,false,true);d.pplSig=sig;save();return true}finally{date=keep}}
-/* «✋ Acomodar a mano»: desde el bloque d.hand la rotación ya no avanza; cada bloque sigue igual que el anterior
-   y al elegir a alguien en un puesto solo se intercambia con quien estaba (no se rehace el resto del bloque). */
-function noRot(d,i){return !!(d&&d.hand!=null&&i>=d.hand)}
+/* «✋ Acomodar este bloque a mano» (d.hand = bloque): en ese bloque, elegir a alguien en un puesto solo lo intercambia
+   con quien estaba (no se rehace el bloque por el orden de Personal); los bloques siguientes rotan desde como quedó. */
+function noRot(d,i){return !!(d&&d.hand!=null&&i===d.hand)}
 function handOn(i){const d=day(),b=d.blocks[i];if(!b)return;d.hand=i;b.base=b.arr.slice();
-if(i+1<d.n&&canGen())gen(i+1);else save();
-notice={t:'Listo: desde el bloque '+(i+1)+' la rotación ya no cambia sola hoy. Acomoda a cada quien en su puesto con los menús: solo se intercambia con quien estaba ahí.'};rr()}
-function handOff(){const d=day();delete d.hand;const cur=curBlock(d),f=cur>=0?cur+1:0;if(f<d.n&&canGen())gen(f);else save();
-notice={t:'La rotación vuelve a avanzar desde el próximo bloque.'};rr()}
+if(i+1<d.n&&canGen())gen(i+1);else{d.nextRing=rotate(b.base).filter(Boolean);save()}
+notice={t:'Acomoda a cada quien en su puesto con los menús: solo se intercambia con quien estaba ahí. Los bloques siguientes rotan desde como lo dejes.'};rr()}
+function handOff(){const d=day();delete d.hand;save();notice={t:'Listo. Los menús vuelven a funcionar normal.'};rr()}
 function handHTML(d,i){if(isRO())return '';
-if(d.hand!=null&&i>=d.hand)return `<div class="ex noprint" style="margin:8px 0">✋ <b>Rotación a mano</b> desde el bloque ${d.hand+1}: hoy no rota más. Al elegir a alguien en un puesto solo se cambia con quien estaba.<br><button class="x" style="margin-top:6px" onclick="handOff()">Volver a rotar normal</button></div>`;
-return `<button class="rt noprint" onclick="handOn(${i})">✋ Acomodar a mano desde aquí (que no rote más hoy)</button>`}
+if(d.hand===i)return `<div class="ex noprint" style="margin:8px 0">✋ <b>Acomodando este bloque a mano</b>: al elegir a alguien en un puesto solo se cambia con quien estaba. Los bloques siguientes rotan desde como lo dejes.<br><button class="x" style="margin-top:6px" onclick="handOff()">Terminé</button></div>`;
+return `<button class="rt noprint" onclick="handOn(${i})">✋ Acomodar este bloque a mano (y que rote desde aquí)</button>`}
 function gen(from,reorder,keepCur){
 const d=day(),c=ctx(from),old=d.blocks.slice();
 while(d.blocks.length<d.n)d.blocks.push(null);
@@ -883,7 +882,7 @@ const base=b=>b.base?{posts:b.posts,arr:b.base,was:b.was}:b;
 /* Siempre sigue el orden del bloque anterior: cada uno sube un puesto. */
 /* keepCur (cambios automáticos: máquinas, asistencia): el bloque actual se conserva tal cual y solo se ajusta lo que cambió. */
 if(keepCur&&d.blocks[from])arr=adapt(subIn(base(d.blocks[from])),c);
-else if(from>0&&d.blocks[from-1]){arr=adapt(base(d.blocks[from-1]),c);if(!noRot(d,from))arr=rotP(d,from,arr,c.posts.map(p=>p.id))}
+else if(from>0&&d.blocks[from-1])arr=rotP(d,from,adapt(base(d.blocks[from-1]),c),c.posts.map(p=>p.id));
 else if(d.blocks[from])arr=adapt(base(d.blocks[from]),c);
 else{arr=seed(prevRing(),c);reorder=true}
 const was=keepCur&&arr.was&&Object.keys(arr.was).length?arr.was:null;
@@ -896,7 +895,7 @@ for(let i=from;i<d.n;i++){const o=old[i];
 if(keepCur&&o&&o.base&&same(o.posts,ids)&&same(o.base,arr))d.blocks[i]=o;
 else d.blocks[i]={posts:ids.slice(),arr:applyRT(d,i,arr,ids.length),base:arr.slice()};
 if(i===from){if(was)d.blocks[i].was=was;else delete d.blocks[i].was}
-if(i+1<d.n){if(!noRot(d,i+1))arr=rotP(d,i+1,arr,ids);
+if(i+1<d.n){arr=rotP(d,i+1,arr,ids);
 /* Máquinas fijas que empiezan o terminan en el bloque siguiente: sus puestos salen o vuelven a la rotación. */
 const c2=ctx(i+1),ids2=c2.posts.map(p=>p.id);if(!same(ids,ids2)){arr=adapt({posts:ids,arr,was:wasM},c2);wasM=arr.was;ids=ids2}
 arr=pinFix(d,i+1,arr,ids)}else arr=rotate(arr)}
@@ -1712,7 +1711,7 @@ if(apoyo.length)h+=`<p class="free">Apoyo: ${apoyo.map(p=>esc(p.name)+mk(p)).joi
 return h;
 }
 function blockHTML(d,b,i,now){
-return `<div class="blk ${now?'now':''}" id="blk${i}" style="scroll-margin-top:12px"><h3>${blockLabel(d,i)}<span>bloque ${i+1}${now?' · ahora':''}</span></h3>`+(i===0?pasteHTML():'')+blockRows(b,i)+(now||(d.hand!=null&&i===d.hand)?handHTML(d,i):'')+(now||(curBlock(d)<0&&i===0)?outHTML():'')+mfRowsHTML(d,i)+blockFree(b,rtIds(d,i,b),utIds(d,i),mfIds(d,i))+(i>0&&d.blocks[i-1]?`<button class="rt noprint" onclick="followPrev(${i})">↺ Seguir la rotación del bloque ${i}</button>`:'')+blockBreaks(d,i)+`</div>`;
+return `<div class="blk ${now?'now':''}" id="blk${i}" style="scroll-margin-top:12px"><h3>${blockLabel(d,i)}<span>bloque ${i+1}${now?' · ahora':''}</span></h3>`+(i===0?pasteHTML():'')+blockRows(b,i)+(now||i===d.hand?handHTML(d,i):'')+(now||(curBlock(d)<0&&i===0)?outHTML():'')+mfRowsHTML(d,i)+blockFree(b,rtIds(d,i,b),utIds(d,i),mfIds(d,i))+(i>0&&d.blocks[i-1]?`<button class="rt noprint" onclick="followPrev(${i})">↺ Seguir la rotación del bloque ${i}</button>`:'')+blockBreaks(d,i)+`</div>`;
 }
 /* Puestos parados que el supervisor sacó de la rotación: se pueden volver a meter. */
 function outHTML(){const O=S.posts.filter(p=>p.out&&postHeld(p));if(!O.length)return '';
@@ -1791,8 +1790,8 @@ if(d.pins){d.pins=d.pins.filter(e=>!(e.post===post&&e.pid!==pid)&&!(e.pid===pid&
 if(noRot(d,i)){const sw=a=>{a=a.slice();const prev=a[j]||null;if(pid){const q=a.indexOf(pid);if(q>=0&&q!==j)a[q]=prev;else if(q<0&&prev)a.push(prev);a[j]=pid}else{a[j]=null;if(prev)a.push(prev)}
 return a.slice(0,n).concat(a.slice(n).filter(Boolean))};
 b.base=sw(b.arr);b.arr=b.base.slice();
-if(i+1<d.n&&canGen())gen(i+1);else{d.nextRing=b.base.filter(Boolean);save()}
-notice={t:(pid?pname(pid)+' queda en '+postLabel(S.posts.find(x=>x.id===post)):'Puesto sin cubrir')+'. Los bloques siguientes quedan igual.'};
+if(i+1<d.n&&canGen())gen(i+1);else{d.nextRing=rotate(b.base).filter(Boolean);save()}
+notice={t:(pid?pname(pid)+' queda en '+postLabel(S.posts.find(x=>x.id===post)):'Puesto sin cubrir')+'. Los bloques siguientes rotan desde aquí.'};
 return rr();
 }
 if(pid&&!skip.has(pid)&&opRing().indexOf(pid)>=0){

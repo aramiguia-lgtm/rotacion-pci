@@ -2130,7 +2130,7 @@ function toggleExtra(id){const p=S.people.find(x=>x.id===id);p.extra=!p.extra;if
 
 let repShow=null;
 function repD(){const d=day();if(!d.rep)d.rep={};return d.rep}
-const numD=k=>{const[y,m,dd]=k.split('-');return dd+'/'+m+'/'+y};
+const numD=k=>{const[y,m,dd]=k.split('-');return m+'/'+dd+'/'+y};
 const whyTxt=p=>{const v=vacOf(p.id,date);if(v)return vKind(v)==='enf'?vSick(v):'está de vacaciones';return p.why==='vac'?'está de vacaciones':p.why==='enferma'?'se reportó enferma':p.why==='enfermo'?'se reportó enfermo':p.why==='baja'?'pidió la baja':'no vino'};
 function prodAuto(){return S.machines.filter(m=>m.on&&!m.hold).map(m=>m.n).join(', ')}
 function paradasAuto(){return S.machines.filter(m=>!m.on||m.hold).map(m=>'Máquina '+m.n+(m.reason?': '+m.reason:'')+(m.note?' – '+m.note:'')+(m.hold?(m.task==='rt'?' (detenida, operario en retrabajo)':m.task==='ut'?' (detenida, operario cubre como utility)':m.task==='zc'?' (detenida, operario cubre máquinas sin puesto)':' (detenida)'):'')).join('\n')}

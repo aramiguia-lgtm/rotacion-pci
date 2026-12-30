@@ -55,6 +55,16 @@ C.as = () => {
 };
 C.whoEmail = () => { const p = C.as(); return p ? p.email : normEmail(C.user && C.user.email) };
 C.whoName = () => { const p = C.as(); return p ? (p.nombre || p.email) : (C.name || '') };
+/* «Este aparato manda» (por grupo): un aparato (p. ej. el teléfono del supervisor) es el único que sube el grupo;
+   los demás solo reciben y no pueden pisarlo. En la nube va en grupos/{id}.amo = {dev, nombre, at}; el aparato que
+   manda lo recuerda también aquí (meta.amo[g]) por si otro aparato con una versión vieja borra el campo. */
+C.dev = dev;
+C.amo = {};
+const myAmo = g => !!getMeta().amo && !!getMeta().amo[String(g)];
+const setMyAmo = (g, on) => { const m = getMeta(); m.amo = m.amo || {}; if (on) m.amo[String(g)] = 1; else delete m.amo[String(g)]; setMeta(m) };
+C.isBoss = g => myAmo(g);
+C.follower = g => { g = String(g); const a = C.amo[g]; return !myAmo(g) && !!(a && a.dev && a.dev !== dev) };
+C.bossInfo = g => C.amo[String(g)] || null;
 const gref = g => shared() ? F.doc(db, 'grupos', docId(g)) : F.doc(db, 'usuarios', C.user.uid, 'grupos', docId(g));
 const hasGroup = g => C.role === 'admin' || C.groups.indexOf(normG(g)) >= 0;
 C.canWrite = g => {
@@ -72,6 +82,7 @@ C.syncs = g => !!C.user && (C.mode === 'personal' || (shared() && hasGroup(g)));
 
 C.changed = g => {
   g = String(g);
+  if (C.follower(g)) return;
   const m = getMeta(); m.dirty[g] = 1; setMeta(m);
   if (!C.canWrite(g)) return;
   clearTimeout(timers[g]); timers[g] = setTimeout(() => push(g), 1500);
@@ -114,29 +125,35 @@ function msg(e) {
   return 'Algo falló con la nube (' + (c || 'error') + '). Inténtalo otra vez.';
 }
 
-async function push(g) {
+async function push(g, take) {
   if (!C.canWrite(g)) return;
+  if (C.follower(g) && !take) { const m = getMeta(); delete m.dirty[g]; setMeta(m); return }
   let o = lsGet(LS + 'g:' + g); if (!o) return;
+  const boss = myAmo(g);
   /* Antes de subir se lee la nube: si otro aparato guardó algo que aquí no se vio, se une (personal extra,
      reemplazos) en vez de pisarlo. Sin conexión se sube como antes. */
   try {
     const d = await F.getDocFromServer(gref(g));
     if (d.exists()) {
       const x = d.data();
-      if (x.rev && x.rev !== getMeta().base[g] && window.cloudMerge) {
+      if (!boss && x.rev && x.rev !== getMeta().base[g] && window.cloudMerge) {
         let r = null; try { r = JSON.parse(x.data) } catch (e) { }
         const mg = r && window.cloudMerge(g, o, r);
         if (mg) { o = mg; lsSet(LS + 'g:' + g, o); try { window.cloudMerged && window.cloudMerged(g, o) } catch (e) { } o = lsGet(LS + 'g:' + g) || o }
       }
     }
   } catch (e) { }
+  /* El aparato que manda gana siempre: su copia sale como la más nueva, para que ningún otro la pise. */
+  if (boss) { const t = Date.now(); if (!(o.edit > t)) { o.edit = t; lsSet(LS + 'g:' + g, o) } }
   const rev = Date.now() + '-' + dev;
   const m = getMeta(); m.base[g] = rev; setMeta(m);
   C.pending++; ui();
   try {
     const data = JSON.stringify(o);
     if (data.length > 950000) throw { code: 'muy-grande (' + Math.round(data.length / 1024) + ' KB, el máximo de la nube es 1 MB)' };
-    await F.setDoc(gref(g), { g: String(g), data, edit: o.edit || 0, rev, dev, por: C.whoEmail(), nombre: C.whoName(), cuenta: C.user.email || '', at: F.serverTimestamp() });
+    const amo = boss ? { dev, nombre: C.whoName() || C.whoEmail(), at: Date.now() } : (C.amo[g] && C.amo[g].dev ? C.amo[g] : null);
+    await F.setDoc(gref(g), { g: String(g), data, edit: o.edit || 0, rev, dev, amo, por: C.whoEmail(), nombre: C.whoName(), cuenta: C.user.email || '', at: F.serverTimestamp() });
+    C.amo[g] = amo;
     const m2 = getMeta(); if (m2.base[g] === rev) delete m2.dirty[g]; setMeta(m2);
     C.last = Date.now(); C.err = '';
   } catch (e) { C.err = 'No se pudo guardar en la nube (' + (e && e.code || 'error') + '). Se reintentará al cambiar algo.'; }
@@ -146,9 +163,16 @@ async function push(g) {
 /* Llegó un grupo de la nube: se aplica, salvo que lo de aquí sea un cambio más nuevo sin subir. */
 function incoming(d) {
   const m = getMeta(); const g = String(d.g);
-  if (d.rev === m.base[g]) return;
+  const a = d.amo && d.amo.dev ? d.amo : null;
+  if (myAmo(g)) {
+    /* Otro aparato tomó el mando: este pasa a solo recibir. */
+    if (a && a.dev !== dev) { setMyAmo(g, false); delete m.amo[g]; C.amo[g] = a; ui() }
+    /* Este aparato manda: lo que subió otro (p. ej. con la app vieja) no se aplica; se vuelve a subir lo de aquí. */
+    else { C.amo[g] = { dev, nombre: (a && a.nombre) || '' }; if (d.rev === m.base[g] || d.dev === dev) return; if (C.canWrite(g)) { clearTimeout(timers[g]); timers[g] = setTimeout(() => push(g), 0) } return }
+  } else C.amo[g] = a;
+  if (d.rev === m.base[g]) { ui(); return }
   const local = lsGet(LS + 'g:' + g);
-  const mine = local && m.dirty[g] && C.canWrite(g);
+  const mine = local && m.dirty[g] && C.canWrite(g) && !C.follower(g);
   if (mine && (local.edit || 0) > (d.edit || 0)) { setTimeout(() => push(g), 0); return }
   let o; try { o = JSON.parse(d.data) } catch (e) { return }
   /* Lo de aquí sin subir es más viejo: gana la nube, pero se une el personal extra y los reemplazos de aquí. */
@@ -550,6 +574,7 @@ C.pull = async g => {
     const d = await F.getDocFromServer(gref(g));
     if (!d.exists()) return 'En la nube todavía no hay datos de este grupo. Súbelos desde el aparato que tiene los datos buenos.';
     const x = d.data(); let o; try { o = JSON.parse(x.data) } catch (e) { return 'Los datos de la nube están dañados.' }
+    if (!myAmo(g)) C.amo[g] = x.amo && x.amo.dev ? x.amo : null;
     const m = getMeta(); m.base[g] = x.rev; delete m.dirty[g]; setMeta(m);
     window.cloudApply && window.cloudApply(g, o, true);
     C.last = Date.now(); C.err = ''; ui();
@@ -559,9 +584,19 @@ C.pull = async g => {
 C.pushNow = async g => {
   g = String(g);
   if (!C.canWrite(g)) return C.readOnly() ? 'Tu acceso es solo para ver.' : 'No tienes permiso para cambiar este grupo en la nube.';
+  if (C.follower(g)) return 'Este aparato solo recibe: el grupo lo manda ' + ((C.amo[g] && C.amo[g].nombre) || 'otro aparato') + '. Si quieres que mande este, tócalo en ⚙️ → Grupo → «📱 Aparato que manda».';
   clearTimeout(timers[g]); C.err = '';
   await push(g);
   return C.err ? C.err : 'ok';
+};
+/* Tomar o soltar el mando del grupo. Tomarlo sube lo de este aparato tal cual (sin unir lo de la nube). */
+C.setBoss = async (g, on) => {
+  g = String(g);
+  if (!C.canWrite(g)) return C.readOnly() ? 'Tu acceso es solo para ver.' : 'No tienes permiso para cambiar este grupo en la nube.';
+  clearTimeout(timers[g]); C.err = '';
+  if (on) { setMyAmo(g, true); await push(g, true) }
+  else { setMyAmo(g, false); C.amo[g] = null; await push(g, true) }
+  ui(); return C.err ? C.err : 'ok';
 };
 /* En el teléfono, después de estar un rato en segundo plano, la conexión en vivo con la nube
    a veces queda colgada sin dar error: ni sube ni recibe. Se apaga y se vuelve a prender. */
@@ -582,7 +617,8 @@ C.sync = async (g, fresh) => {
     const local = lsGet(LS + 'g:' + g);
     const r = d.exists() ? d.data() : null;
     const dirty = !!getMeta().dirty[g];
-    if (C.canWrite(g) && (!r || (local && dirty && (local.edit || 0) > (r.edit || 0)))) { const x = await C.pushNow(g); return x === 'ok' ? 'up' : x }
+    if (r) C.amo[g] = r.amo && r.amo.dev ? r.amo : (myAmo(g) ? C.amo[g] : null);
+    if (C.canWrite(g) && ((myAmo(g) && (!r || dirty || r.dev !== dev)) || (!C.follower(g) && (!r || (local && dirty && (local.edit || 0) > (r.edit || 0)))))) { const x = await C.pushNow(g); return x === 'ok' ? 'up' : x }
     if (!r) return 'En la nube todavía no hay datos de este grupo.';
     return (await C.pull(g)) === 'ok' ? 'down' : 'No se pudo traer de la nube.';
   } catch (e) { return msg(e) }

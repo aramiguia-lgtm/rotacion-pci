@@ -514,12 +514,15 @@ C.seeAviso = async id => {
   const a = (C.avisos || []).find(x => x.id === id); if (!a) return;
   const k = C.myKey(); a.vistos = a.vistos || {}; a.vistos[k] = { n: C.whoName() || C.whoEmail(), t: Date.now() };
   try {
-    if (!C.avPending(a).length) await F.deleteDoc(F.doc(db, 'avisos', id));
-    else await F.setDoc(F.doc(db, 'avisos', id), { vistos: { [k]: a.vistos[k] } }, { merge: true });
+    // No se borra aunque todos lo vean: queda en el historial como constancia.
+    await F.setDoc(F.doc(db, 'avisos', id), { vistos: { [k]: a.vistos[k] } }, { merge: true });
   } catch (e) { C.err = msg(e) }
   ui();
 };
-C.delAviso = async id => { try { await F.deleteDoc(F.doc(db, 'avisos', id)) } catch (e) { C.err = msg(e) } ui() };
+/* «Quitar aviso» ya no lo borra: lo marca quitado (quién y cuándo) y deja de salir, pero queda en el historial. */
+C.delAviso = async id => { const q = { n: C.whoName() || C.whoEmail(), e: C.whoEmail(), t: Date.now() }; const a = (C.avisos || []).find(x => x.id === id); if (a) a.quit = q; try { await F.setDoc(F.doc(db, 'avisos', id), { quit: q }, { merge: true }) } catch (e) { C.err = msg(e) } ui() };
+/* Aviso que todavía sale: no lo han quitado y falta alguien por verlo. */
+C.avLive = a => !a.quit && C.avPending(a).length > 0;
 
 /* ---------- Plan de trabajo: los checks viven aparte para que los de solo ver puedan marcarlos ---------- */
 let chkSub = null, chkKey = '';
